@@ -217,9 +217,18 @@ class GameController(
     ): BridgeFailure? = runCommand {
         val session = requireHandle()
         val scores = bridge.answer(session, answer, answeredInSeconds)
+        // WHY the lock is asked for: the core refuses the reveal of a round
+        // whose answers are not locked in. The shell therefore asks the core
+        // to lock them in — and the core decides whether it may: a round with
+        // more than one player is only locked when every answer is in.
+        //
+        // WHY the failure is not reported: the core refuses the lock while
+        // an answer is missing, and that is not a failure of the round — it
+        // is the state of the round.
+        val locked = runCatching { bridge.lockAnswers(session) }.isSuccess
         mutableState.update {
             it.copy(
-                answersLocked = true,
+                answersLocked = locked,
                 players = scores.players.toPlayerScores(),
             )
         }
@@ -232,10 +241,109 @@ class GameController(
      */
     fun reveal(): BridgeFailure? = runCommand {
         val session = requireHandle()
+        // WHY the lock before the reveal: the core refuses the reveal of a
+        // round whose answers are not locked in. The shell asks for the lock
+        // and reports the failure if it does not succeed — without it the
+        // round could never be revealed.
+        bridge.lockAnswers(session)
         val reveal = bridge.reveal(session)
+        // WHY the year joins the timeline: the base decides what happens with
+        // the timeline, and the shell carries the decision out. The year of a
+        // correct answer joins the timeline of the round — and it has to be
+        // the base that holds the timeline, or the two drift apart and the
+        // base refuses the next answer.
+        val years = if (reveal.isCorrect) {
+            bridge.addTimelineYear(session, reveal.year)
+        } else {
+            mutableState.value.timelineYears
+        }
         mutableState.update {
             it.copy(
                 phase = GamePhase.Reveal,
+                timelineYears = years,
+                reveal = RevealContent(
+                    title = reveal.title,
+                    artist = reveal.artist,
+                    year = reveal.year,
+                    isCorrect = reveal.isCorrect,
+                    pointsAwarded = reveal.pointsAwarded.toInt(),
+                ),
+                players = it.players,
+            )
+        }
+    }
+
+    /**
+     * Adds a year to the timeline of the round.
+     *
+     * WHY the shell asks for it: the timeline of the round grows with every
+     * correct answer, and the years are the rule of the base. A shell that
+     * keeps its own timeline lets the two drift apart — and the core refuses
+     * the next answer when they differ.
+     *
+     * @param year the year that joins the timeline
+     * @return the failure of the base, if there was one
+     */
+    fun addTimelineYear(year: Int): BridgeFailure? = runCommand {
+        val session = requireHandle()
+        val years = bridge.addTimelineYear(session, year)
+        mutableState.update { it.copy(timelineYears = years) }
+    }
+
+    /**
+     * Removes a year from the timeline of the round.
+     *
+     * @param year the year that leaves the timeline
+     * @return the failure of the base, if there was one
+     */
+    fun removeTimelineYear(year: Int): BridgeFailure? = runCommand {
+        val session = requireHandle()
+        val years = bridge.removeTimelineYear(session, year)
+        mutableState.update { it.copy(timelineYears = years) }
+    }
+
+    /**
+     * Uses a helper of the round — the decade hint or the joker.
+     *
+     * WHY the base decides: the helpers cost points, and the cost is a rule
+     * of the base. The command returns the penalty in points.
+     *
+     * @param cheat the identifier of the helper
+     * @return the failure of the base, if there was one
+     */
+    fun useCheat(cheat: String): BridgeFailure? = runCommand {
+        val session = requireHandle()
+        bridge.cheat(session, cheat)
+    }
+
+    /**
+     * The decade of the song of the round — the hint of the Timeline mode.
+     *
+     * WHY the base answers: the decade is the year of the song, and the year
+     * is the answer of the mode. Only the base may turn it into a hint.
+     *
+     * @return the decade, or nothing when the round has no song
+     */
+    fun decadeHint(): Int? {
+        val session = handle ?: return null
+        return runCatching { bridge.decadeHint(session) }.getOrNull()
+    }
+
+    /**
+     * Ends the round without an answer — the timeout.
+     *
+     * WHY the shell needs it: a round that nobody answered has to be
+     * closable. Without this command the game stops at the second round.
+     *
+     * @return the failure of the base, if there was one
+     */
+    fun timeout(): BridgeFailure? = runCommand {
+        val session = requireHandle()
+        val reveal = bridge.timeout(session)
+        mutableState.update {
+            it.copy(
+                phase = GamePhase.Reveal,
+                answersLocked = true,
                 reveal = RevealContent(
                     title = reveal.title,
                     artist = reveal.artist,

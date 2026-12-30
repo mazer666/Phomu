@@ -70,6 +70,31 @@ pub enum PhomuRoundView {
     },
 }
 
+/// The identity of the song of the round.
+///
+/// WHY the identity is a record of its own: the question phase has no field
+/// for it — the identity is released only when the round asks for it
+/// (docs/design/PLATFORM-ARCHITECTURE.md § 10.2, rule C-1). The record
+/// exists so that a shell may ask for it.
+///
+/// EXAMPLE: the identity of the song of 1985 carries the title, the artist
+/// and the year `1985`.
+#[derive(
+    Debug, Clone, PartialEq, Eq, Default, uniffi::Record, serde::Serialize, serde::Deserialize,
+)]
+#[serde(rename_all = "camelCase")]
+pub struct PhomuSongIdentity {
+    /// The title of the song.
+    #[serde(default)]
+    pub title: String,
+    /// The artist of the song.
+    #[serde(default)]
+    pub artist: String,
+    /// The year of the release.
+    #[serde(default)]
+    pub year: i32,
+}
+
 impl PhomuRoundView {
     /// The phase the view belongs to.
     ///

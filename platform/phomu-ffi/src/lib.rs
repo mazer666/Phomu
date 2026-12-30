@@ -43,6 +43,8 @@ pub mod error;
 pub mod media;
 pub mod registry;
 pub mod session;
+pub mod session_admin;
+pub mod session_ops;
 pub mod surface;
 pub mod version;
 pub mod view;

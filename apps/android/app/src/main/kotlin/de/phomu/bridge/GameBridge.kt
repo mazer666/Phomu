@@ -9,10 +9,12 @@ import org.phomu.bridge.PhomuPackInfo
 import org.phomu.bridge.PhomuPlayer
 import org.phomu.bridge.PhomuPlayerScore
 import org.phomu.bridge.PhomuRevealView
+import org.phomu.bridge.PhomuRoundContext
 import org.phomu.bridge.PhomuRoundView
 import org.phomu.bridge.PhomuScoreSnapshot
 import org.phomu.bridge.PhomuSessionHandle
 import org.phomu.bridge.PhomuSessionSnapshot
+import org.phomu.bridge.PhomuSongIdentity
 import org.phomu.bridge.PhomuSongSummary
 import org.phomu.bridge.PhomuTeam
 import org.phomu.bridge.PhomuTeamScore
@@ -178,6 +180,201 @@ interface GameBridge {
      * @return the key
      */
     fun messageKey(event: String): String
+
+    /**
+     * Locks the answers of the round in.
+     *
+     * WHY the shell needs it: the reveal refuses a round whose answers are
+     * not locked in. Without this command the shell can never release the
+     * solution of a round.
+     *
+     * @param handle the handle of the session
+     * @return the snapshot of the session
+     */
+    fun lockAnswers(handle: PhomuSessionHandle): PhomuSessionSnapshot
+
+    /**
+     * Ends the round without an answer — the timeout.
+     *
+     * WHY the shell needs it: a round that nobody answered has to be
+     * closable. Without this command the shell stops at the second round.
+     *
+     * @param handle the handle of the session
+     * @return the view of the reveal
+     */
+    fun timeout(handle: PhomuSessionHandle): PhomuRevealView
+
+    /**
+     * Moves the round into another phase.
+     *
+     * @param handle the handle of the session
+     * @param phase the phase the round moves into
+     * @return the snapshot of the session
+     */
+    fun advancePhase(handle: PhomuSessionHandle, phase: String): PhomuSessionSnapshot
+
+    /**
+     * Submits an answer that the shell judged itself.
+     *
+     * @param handle the handle of the session
+     * @param playerId the player who answered
+     * @param answer the answer of the player
+     * @param isCorrect whether the shell thinks the answer is right
+     * @param pointsAwarded the points the shell awards
+     * @param answeredInSeconds the time the answer took
+     * @return the snapshot of the session
+     */
+    fun answerRaw(
+        handle: PhomuSessionHandle,
+        playerId: String,
+        answer: String,
+        isCorrect: Boolean,
+        pointsAwarded: Long,
+        answeredInSeconds: Int?,
+    ): PhomuSessionSnapshot
+
+    /**
+     * Credits or debits points of a player or a team.
+     *
+     * @param handle the handle of the session
+     * @param entityId the player or the team
+     * @param points the points
+     * @return the snapshot of the session
+     */
+    fun awardPoints(
+        handle: PhomuSessionHandle,
+        entityId: String,
+        points: Long,
+    ): PhomuSessionSnapshot
+
+    /**
+     * Starts the timeline of the round with the given years.
+     *
+     * @param handle the handle of the session
+     * @param years the years of the timeline
+     * @return the years of the timeline
+     */
+    fun initTimeline(handle: PhomuSessionHandle, years: List<Int>): List<Int>
+
+    /**
+     * Adds a year to the timeline of the round.
+     *
+     * @param handle the handle of the session
+     * @param year the year that joins the timeline
+     * @return the years of the timeline
+     */
+    fun addTimelineYear(handle: PhomuSessionHandle, year: Int): List<Int>
+
+    /**
+     * Removes a year from the timeline of the round.
+     *
+     * @param handle the handle of the session
+     * @param year the year that leaves the timeline
+     * @return the years of the timeline
+     */
+    fun removeTimelineYear(handle: PhomuSessionHandle, year: Int): List<Int>
+
+    /**
+     * The context of the round — the years of the timeline and the pack of
+     * the song.
+     *
+     * @param handle the handle of the session
+     * @return the context
+     */
+    fun context(handle: PhomuSessionHandle): PhomuRoundContext
+
+    /**
+     * The decade of the song of the round — the hint of the Timeline mode.
+     *
+     * @param handle the handle of the session
+     * @return the decade, or nothing when the round has no song
+     */
+    fun decadeHint(handle: PhomuSessionHandle): Int?
+
+    /**
+     * The options of the Vibe-Check with the cheat applied.
+     *
+     * @param handle the handle of the session
+     * @return the options
+     */
+    fun vibeOptionsWithCheat(handle: PhomuSessionHandle): List<String>
+
+    /**
+     * Uses a helper of the round — the decade hint or the joker.
+     *
+     * @param handle the handle of the session
+     * @param cheat the identifier of the helper
+     * @return the penalty of the helper in points
+     */
+    fun cheat(handle: PhomuSessionHandle, cheat: String): Long
+
+    /**
+     * The identity of the song of the round.
+     *
+     * WHY the shell needs it: the modes that need the identity during the
+     * round ask the base for it. The question carries no field for it.
+     *
+     * @param handle the handle of the session
+     * @return the identity of the song
+     */
+    fun disclose(handle: PhomuSessionHandle): PhomuSongIdentity
+
+    /**
+     * Skips a song that cannot be played.
+     *
+     * @param handle the handle of the session
+     * @return the view of the round
+     */
+    fun skipBrokenSong(handle: PhomuSessionHandle): PhomuRoundView
+
+    /**
+     * Assigns a player to a team — or removes the player from the team.
+     *
+     * @param handle the handle of the session
+     * @param playerId the player
+     * @param teamId the team, or nothing to remove the player from the team
+     * @return the snapshot of the session
+     */
+    fun assignPlayerToTeam(
+        handle: PhomuSessionHandle,
+        playerId: String,
+        teamId: String?,
+    ): PhomuSessionSnapshot
+
+    /**
+     * Removes a team and clears the memberships.
+     *
+     * @param handle the handle of the session
+     * @param teamId the team
+     * @return the snapshot of the session
+     */
+    fun removeTeam(handle: PhomuSessionHandle, teamId: String): PhomuSessionSnapshot
+
+    /**
+     * Sets every score back to zero.
+     *
+     * @param handle the handle of the session
+     * @return the snapshot of the session
+     */
+    fun resetScores(handle: PhomuSessionHandle): PhomuSessionSnapshot
+
+    /**
+     * Replaces the configuration of the session.
+     *
+     * @param handle the handle of the session
+     * @param config the configuration
+     * @return the snapshot of the session
+     */
+    fun setConfig(handle: PhomuSessionHandle, config: PhomuGameConfig): PhomuSessionSnapshot
+
+    /**
+     * Restores the state of the generator of the session.
+     *
+     * @param handle the handle of the session
+     * @param state the state of the generator
+     * @return the snapshot of the session
+     */
+    fun restoreRngState(handle: PhomuSessionHandle, state: Long): PhomuSessionSnapshot
 }
 
 /**

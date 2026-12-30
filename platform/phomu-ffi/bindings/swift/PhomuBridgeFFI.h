@@ -298,9 +298,54 @@ RustBuffer uniffi_phomu_ffi_fn_func_phomu_media_plan(RustBuffer handle, RustCall
 RustBuffer uniffi_phomu_ffi_fn_func_phomu_message_key(RustBuffer event, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_ADD_TIMELINE_YEAR
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_ADD_TIMELINE_YEAR
+RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_add_timeline_year(RustBuffer handle, int32_t year, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_ADVANCE_PHASE
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_ADVANCE_PHASE
+RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_advance_phase(RustBuffer handle, RustBuffer phase, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_ANSWER
 #define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_ANSWER
 RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_answer(RustBuffer handle, RustBuffer answer, RustBuffer answered_in_seconds, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_ANSWER_RAW
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_ANSWER_RAW
+RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_answer_raw(RustBuffer handle, RustBuffer player_id, RustBuffer answer, int8_t is_correct, int64_t points_awarded, RustBuffer answered_in_seconds, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_ASSIGN_PLAYER_TO_TEAM
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_ASSIGN_PLAYER_TO_TEAM
+RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_assign_player_to_team(RustBuffer handle, RustBuffer player_id, RustBuffer team_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_AWARD_POINTS
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_AWARD_POINTS
+RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_award_points(RustBuffer handle, RustBuffer entity_id, int64_t points, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_CHEAT
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_CHEAT
+int64_t uniffi_phomu_ffi_fn_func_phomu_session_cheat(RustBuffer handle, RustBuffer cheat, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_CONTEXT
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_CONTEXT
+RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_context(RustBuffer handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_DECADE_HINT
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_DECADE_HINT
+RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_decade_hint(RustBuffer handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_DISCLOSE
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_DISCLOSE
+RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_disclose(RustBuffer handle, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_DRAW
@@ -313,6 +358,16 @@ RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_draw(RustBuffer handle, RustBu
 RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_end(RustBuffer handle, RustBuffer winner_id, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_INIT_TIMELINE
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_INIT_TIMELINE
+RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_init_timeline(RustBuffer handle, RustBuffer years, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_LOCK_ANSWERS
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_LOCK_ANSWERS
+RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_lock_answers(RustBuffer handle, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_NEW
 #define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_NEW
 RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_new(RustBuffer config, RustBuffer players, RustBuffer teams, RustBuffer catalogue, uint64_t seed, uint64_t now_ms, RustCallStatus *_Nonnull out_status
@@ -323,9 +378,39 @@ RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_new(RustBuffer config, RustBuf
 RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_next_round(RustBuffer handle, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_REMOVE_TEAM
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_REMOVE_TEAM
+RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_remove_team(RustBuffer handle, RustBuffer team_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_REMOVE_TIMELINE_YEAR
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_REMOVE_TIMELINE_YEAR
+RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_remove_timeline_year(RustBuffer handle, int32_t year, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_RESET_SCORES
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_RESET_SCORES
+RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_reset_scores(RustBuffer handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_RESTORE_RNG_STATE
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_RESTORE_RNG_STATE
+RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_restore_rng_state(RustBuffer handle, uint64_t state, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_REVEAL
 #define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_REVEAL
 RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_reveal(RustBuffer handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_SET_CONFIG
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_SET_CONFIG
+RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_set_config(RustBuffer handle, RustBuffer config, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_SKIP_BROKEN_SONG
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_SKIP_BROKEN_SONG
+RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_skip_broken_song(RustBuffer handle, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_SNAPSHOT
@@ -336,6 +421,16 @@ RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_snapshot(RustBuffer handle, Ru
 #ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_START
 #define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_START
 RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_start(RustBuffer handle, uint64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_TIMEOUT
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_TIMEOUT
+RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_timeout(RustBuffer handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_VIBE_OPTIONS_WITH_CHEAT
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_VIBE_OPTIONS_WITH_CHEAT
+RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_vibe_options_with_cheat(RustBuffer handle, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_FFI_PHOMU_FFI_RUSTBUFFER_ALLOC
@@ -672,9 +767,63 @@ uint16_t uniffi_phomu_ffi_checksum_func_phomu_message_key(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_ADD_TIMELINE_YEAR
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_ADD_TIMELINE_YEAR
+uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_add_timeline_year(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_ADVANCE_PHASE
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_ADVANCE_PHASE
+uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_advance_phase(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_ANSWER
 #define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_ANSWER
 uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_answer(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_ANSWER_RAW
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_ANSWER_RAW
+uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_answer_raw(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_ASSIGN_PLAYER_TO_TEAM
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_ASSIGN_PLAYER_TO_TEAM
+uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_assign_player_to_team(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_AWARD_POINTS
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_AWARD_POINTS
+uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_award_points(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_CHEAT
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_CHEAT
+uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_cheat(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_CONTEXT
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_CONTEXT
+uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_context(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_DECADE_HINT
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_DECADE_HINT
+uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_decade_hint(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_DISCLOSE
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_DISCLOSE
+uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_disclose(void
     
 );
 #endif
@@ -690,6 +839,18 @@ uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_end(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_INIT_TIMELINE
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_INIT_TIMELINE
+uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_init_timeline(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_LOCK_ANSWERS
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_LOCK_ANSWERS
+uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_lock_answers(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_NEW
 #define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_NEW
 uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_new(void
@@ -702,9 +863,45 @@ uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_next_round(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_REMOVE_TEAM
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_REMOVE_TEAM
+uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_remove_team(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_REMOVE_TIMELINE_YEAR
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_REMOVE_TIMELINE_YEAR
+uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_remove_timeline_year(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_RESET_SCORES
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_RESET_SCORES
+uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_reset_scores(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_RESTORE_RNG_STATE
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_RESTORE_RNG_STATE
+uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_restore_rng_state(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_REVEAL
 #define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_REVEAL
 uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_reveal(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_SET_CONFIG
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_SET_CONFIG
+uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_set_config(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_SKIP_BROKEN_SONG
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_SKIP_BROKEN_SONG
+uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_skip_broken_song(void
     
 );
 #endif
@@ -717,6 +914,18 @@ uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_snapshot(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_START
 #define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_START
 uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_start(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_TIMEOUT
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_TIMEOUT
+uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_timeout(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_VIBE_OPTIONS_WITH_CHEAT
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_VIBE_OPTIONS_WITH_CHEAT
+uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_vibe_options_with_cheat(void
     
 );
 #endif

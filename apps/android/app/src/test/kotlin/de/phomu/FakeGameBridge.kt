@@ -17,6 +17,7 @@ import org.phomu.bridge.PhomuRoundView
 import org.phomu.bridge.PhomuScoreSnapshot
 import org.phomu.bridge.PhomuSessionHandle
 import org.phomu.bridge.PhomuSessionSnapshot
+import org.phomu.bridge.PhomuSongIdentity
 import org.phomu.bridge.PhomuSongSummary
 import org.phomu.bridge.PhomuTeam
 import org.phomu.bridge.PhomuTeamScore
@@ -45,6 +46,31 @@ class FakeGameBridge : GameBridge {
 
     /** The failure the fake bridge raises, if there is one. */
     var failure: PhomuException? = null
+
+    /** The years of the timeline of the round. */
+    var timelineYears: List<Int> = listOf(1970, 1980)
+
+    /** The snapshot the fake bridge returns. */
+    val snapshot: PhomuSessionSnapshot = PhomuSessionSnapshot(
+        phase = "question",
+        roundNumber = 1u,
+        currentMode = "timeline",
+        pointsPossible = 5u,
+        roundCount = 1u,
+        players = listOf(
+            PhomuPlayerScore(
+                id = "player-1",
+                name = "Alex",
+                score = 3L,
+                teamId = null,
+                isEliminated = false,
+                isSpectator = false,
+            ),
+        ),
+        teamScores = emptyList<PhomuTeamScore>(),
+        isGameOver = false,
+        winnerId = null,
+    )
 
     /** The view the fake bridge returns for the question phase. */
     var questionView: PhomuRoundView.Question = PhomuRoundView.Question(
@@ -123,26 +149,7 @@ class FakeGameBridge : GameBridge {
 
     override fun snapshot(handle: PhomuSessionHandle): PhomuSessionSnapshot {
         commands.add("snapshot")
-        return PhomuSessionSnapshot(
-            phase = "question",
-            roundNumber = 1u,
-            currentMode = "timeline",
-            pointsPossible = 5u,
-            roundCount = 1u,
-            players = listOf(
-                PhomuPlayerScore(
-                    id = "player-1",
-                    name = "Alex",
-                    score = 3L,
-                    teamId = null,
-                    isEliminated = false,
-                    isSpectator = false,
-                ),
-            ),
-            teamScores = emptyList<PhomuTeamScore>(),
-            isGameOver = false,
-            winnerId = null,
-        )
+        return snapshot
     }
 
     override fun start(handle: PhomuSessionHandle, nowMs: Long): PhomuRoundView {
@@ -231,6 +238,132 @@ class FakeGameBridge : GameBridge {
             startSeconds = 0u,
             endSeconds = 30u,
         )
+    }
+
+    override fun lockAnswers(handle: PhomuSessionHandle): PhomuSessionSnapshot {
+        commands.add("lockAnswers")
+        return snapshot
+    }
+
+    override fun timeout(handle: PhomuSessionHandle): PhomuRevealView {
+        commands.add("timeout")
+        return PhomuRevealView(
+            roundNumber = 1u,
+            mode = "timeline",
+            title = "The Answer",
+            artist = "The Artist",
+            year = 1985,
+            isCorrect = false,
+            pointsAwarded = 0u,
+        )
+    }
+
+    override fun advancePhase(handle: PhomuSessionHandle, phase: String): PhomuSessionSnapshot {
+        commands.add("advancePhase:$phase")
+        return snapshot
+    }
+
+    override fun answerRaw(
+        handle: PhomuSessionHandle,
+        playerId: String,
+        answer: String,
+        isCorrect: Boolean,
+        pointsAwarded: Long,
+        answeredInSeconds: Int?,
+    ): PhomuSessionSnapshot {
+        commands.add("answerRaw:$answer")
+        return snapshot
+    }
+
+    override fun awardPoints(
+        handle: PhomuSessionHandle,
+        entityId: String,
+        points: Long,
+    ): PhomuSessionSnapshot {
+        commands.add("awardPoints:$entityId")
+        return snapshot
+    }
+
+    override fun initTimeline(handle: PhomuSessionHandle, years: List<Int>): List<Int> {
+        commands.add("initTimeline")
+        timelineYears = years
+        return years
+    }
+
+    override fun addTimelineYear(handle: PhomuSessionHandle, year: Int): List<Int> {
+        commands.add("addTimelineYear:$year")
+        timelineYears = (timelineYears + year).sorted()
+        return timelineYears
+    }
+
+    override fun removeTimelineYear(handle: PhomuSessionHandle, year: Int): List<Int> {
+        commands.add("removeTimelineYear:$year")
+        timelineYears = timelineYears.filterNot { it == year }
+        return timelineYears
+    }
+
+    override fun context(handle: PhomuSessionHandle): PhomuRoundContext =
+        PhomuRoundContext(
+            timelineYears = timelineYears,
+            genre = "Pop",
+            pack = null,
+        )
+
+    override fun decadeHint(handle: PhomuSessionHandle): Int? {
+        commands.add("decadeHint")
+        return 1980
+    }
+
+    override fun vibeOptionsWithCheat(handle: PhomuSessionHandle): List<String> {
+        commands.add("vibeOptionsWithCheat")
+        return listOf("Chill", "Epic")
+    }
+
+    override fun cheat(handle: PhomuSessionHandle, cheat: String): Long {
+        commands.add("cheat:$cheat")
+        return -2L
+    }
+
+    override fun disclose(handle: PhomuSessionHandle): PhomuSongIdentity {
+        commands.add("disclose")
+        return PhomuSongIdentity(title = "The Answer", artist = "The Artist", year = 1985)
+    }
+
+    override fun skipBrokenSong(handle: PhomuSessionHandle): PhomuRoundView {
+        commands.add("skipBrokenSong")
+        return questionView
+    }
+
+    override fun assignPlayerToTeam(
+        handle: PhomuSessionHandle,
+        playerId: String,
+        teamId: String?,
+    ): PhomuSessionSnapshot {
+        commands.add("assignPlayerToTeam:$playerId")
+        return snapshot
+    }
+
+    override fun removeTeam(handle: PhomuSessionHandle, teamId: String): PhomuSessionSnapshot {
+        commands.add("removeTeam:$teamId")
+        return snapshot
+    }
+
+    override fun resetScores(handle: PhomuSessionHandle): PhomuSessionSnapshot {
+        commands.add("resetScores")
+        return snapshot
+    }
+
+    override fun setConfig(
+        handle: PhomuSessionHandle,
+        config: PhomuGameConfig,
+    ): PhomuSessionSnapshot {
+        commands.add("setConfig")
+        return snapshot
+    }
+
+    override fun restoreRngState(handle: PhomuSessionHandle, state: Long): PhomuSessionSnapshot {
+        commands.add("restoreRngState")
+        return snapshot
     }
 
     override fun messageKey(event: String): String {

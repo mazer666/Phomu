@@ -84,6 +84,86 @@ class RoundJourneyTest {
     }
 
     /**
+     * The base locks the answers in — the shell does not decide that.
+     *
+     * WHY the test exists: the base refuses the reveal of a round whose
+     * answers are not locked in. The shell therefore has to ask the base to
+     * lock them in — a shell that only remembers that the answers are locked
+     * in lets the base refuse the reveal, and the round can never end.
+     */
+    @Test
+    fun the_base_locks_the_answers_in() {
+        controller.start(
+            config = GameConfigFactory.create(listOf("timeline"), listOf("pack-one")),
+            players = emptyList(),
+            teams = emptyList(),
+            catalogue = null,
+        )
+        controller.draw()
+        val input = ModeAnswerInput.Timeline(slot = 0)
+        controller.answer(input.toWire(input.modeId), null)
+        controller.reveal()
+
+        assertTrue(
+            "the shell asked the base to lock the answers in",
+            bridge.commands.contains("lockAnswers"),
+        )
+    }
+
+    /**
+     * The year of a correct answer joins the timeline of the round.
+     *
+     * WHY the test exists: the base decides what happens with the timeline,
+     * and the shell carries the decision out. A shell that keeps its own
+     * timeline lets the two drift apart — and the base refuses the next
+     * answer when they differ.
+     */
+    @Test
+    fun the_year_of_a_correct_answer_joins_the_timeline() {
+        controller.start(
+            config = GameConfigFactory.create(listOf("timeline"), listOf("pack-one")),
+            players = emptyList(),
+            teams = emptyList(),
+            catalogue = null,
+        )
+        controller.draw()
+        val input = ModeAnswerInput.Timeline(slot = 0)
+        controller.answer(input.toWire(input.modeId), null)
+        controller.reveal()
+
+        assertTrue(
+            "the shell asked the base to add the year",
+            bridge.commands.any { it.startsWith("addTimelineYear:") },
+        )
+        assertTrue(
+            "the timeline of the shell carries the year",
+            controller.state.value.timelineYears.contains(1985),
+        )
+    }
+
+    /**
+     * A round that nobody answered has to be closable.
+     *
+     * WHY the test exists: without the timeout the shell stops at the second
+     * round — the base refuses every command of a round whose answers are
+     * not locked in.
+     */
+    @Test
+    fun a_round_without_an_answer_can_be_closed() {
+        controller.start(
+            config = GameConfigFactory.create(listOf("timeline"), listOf("pack-one")),
+            players = emptyList(),
+            teams = emptyList(),
+            catalogue = null,
+        )
+        controller.draw()
+
+        assertNull(controller.timeout())
+        assertEquals(GamePhase.Reveal, controller.state.value.phase)
+        assertNotNull(controller.state.value.reveal)
+    }
+
+    /**
      * The question phase carries no identity of the song.
      *
      * WHY the test exists: the anti-spoiler guarantee is structural — the

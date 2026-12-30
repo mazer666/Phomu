@@ -171,17 +171,7 @@ impl Session {
         } else {
             Prompt::Hidden { hints, options }
         };
-        // WHY the context carries no slots: the slots in which the song may
-        // be placed depend on the year of the song — and the year of the
-        // song is the answer of the round. Handing them to the shell in the
-        // question phase would hand out the solution (C-1). The shell learns
-        // whether its placement was right from the answer it submitted; the
-        // core judges it.
-        let context = crate::spoiler::view::RoundContext {
-            timeline_years: self.state.timeline_years.clone(),
-            genre: song.genre.clone(),
-            pack: song.packs.first().cloned(),
-        };
+        let context = self.round_context(song);
         QuestionView {
             round_number: self.state.current_round,
             mode,
@@ -208,6 +198,38 @@ impl Session {
     /// answers, and the Survivor lets a player buy the name of the artist.
     /// The identity therefore never travels with the question view model —
     /// it is released when the round asks for it
+    /// (docs/design/PLATFORM-ARCHITECTURE.md § 10.2, rule C-1).
+    ///
+    /// EXAMPLE: the pilot of a Hint-Master round asks for the identity and
+    /// gets the title and the artist of the song.
+    /// The context of the round: the years of the timeline, the genre of
+    /// the song and its pack.
+    ///
+    /// WHY the function is public: a shell that draws the timeline before
+    /// the first card needs the years of it, and the years are the rule of
+    /// the base. The bridge asks the base, and not the other way round.
+    ///
+    /// WHY the context carries no slots: the slots in which the song may be
+    /// placed depend on the year of the song — and the year of the song is
+    /// the answer of the round. Handing them to the shell in the question
+    /// phase would hand out the solution (C-1). The shell learns whether its
+    /// placement was right from the answer it submitted; the core judges it.
+    ///
+    /// EXAMPLE: the context of a Timeline round carries the years `1970`,
+    /// `1980` and `1990`.
+    pub fn round_context(&self, song: &Song) -> crate::spoiler::view::RoundContext {
+        crate::spoiler::view::RoundContext {
+            timeline_years: self.state.timeline_years.clone(),
+            genre: song.genre.clone(),
+            pack: song.packs.first().cloned(),
+        }
+    }
+
+    /// The identity of the song of the round.
+    ///
+    /// WHY the identity is released on demand: the question phase has no
+    /// field for it. The modes that need the identity during the round ask
+    /// the base for it, and it is released when the round asks for it
     /// (docs/design/PLATFORM-ARCHITECTURE.md § 10.2, rule C-1).
     ///
     /// EXAMPLE: the pilot of a Hint-Master round asks for the identity and

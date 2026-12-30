@@ -8,10 +8,12 @@ import org.phomu.bridge.PhomuMediaPlan
 import org.phomu.bridge.PhomuPackInfo
 import org.phomu.bridge.PhomuPlayer
 import org.phomu.bridge.PhomuRevealView
+import org.phomu.bridge.PhomuRoundContext
 import org.phomu.bridge.PhomuRoundView
 import org.phomu.bridge.PhomuScoreSnapshot
 import org.phomu.bridge.PhomuSessionHandle
 import org.phomu.bridge.PhomuSessionSnapshot
+import org.phomu.bridge.PhomuSongIdentity
 import org.phomu.bridge.PhomuSongSummary
 import org.phomu.bridge.PhomuTeam
 import org.phomu.bridge.phomuAbiAccepts
@@ -21,14 +23,33 @@ import org.phomu.bridge.phomuCatalogPacks
 import org.phomu.bridge.phomuCatalogSongs
 import org.phomu.bridge.phomuMediaPlan
 import org.phomu.bridge.phomuMessageKey
+import org.phomu.bridge.phomuSessionAddTimelineYear
+import org.phomu.bridge.phomuSessionAdvancePhase
 import org.phomu.bridge.phomuSessionAnswer
+import org.phomu.bridge.phomuSessionAnswerRaw
+import org.phomu.bridge.phomuSessionAssignPlayerToTeam
+import org.phomu.bridge.phomuSessionAwardPoints
+import org.phomu.bridge.phomuSessionCheat
+import org.phomu.bridge.phomuSessionContext
+import org.phomu.bridge.phomuSessionDecadeHint
+import org.phomu.bridge.phomuSessionDisclose
 import org.phomu.bridge.phomuSessionDraw
 import org.phomu.bridge.phomuSessionEnd
+import org.phomu.bridge.phomuSessionInitTimeline
+import org.phomu.bridge.phomuSessionLockAnswers
 import org.phomu.bridge.phomuSessionNew
 import org.phomu.bridge.phomuSessionNextRound
+import org.phomu.bridge.phomuSessionRemoveTeam
+import org.phomu.bridge.phomuSessionRemoveTimelineYear
+import org.phomu.bridge.phomuSessionResetScores
+import org.phomu.bridge.phomuSessionRestoreRngState
 import org.phomu.bridge.phomuSessionReveal
+import org.phomu.bridge.phomuSessionSetConfig
+import org.phomu.bridge.phomuSessionSkipBrokenSong
 import org.phomu.bridge.phomuSessionSnapshot
 import org.phomu.bridge.phomuSessionStart
+import org.phomu.bridge.phomuSessionTimeout
+import org.phomu.bridge.phomuSessionVibeOptionsWithCheat
 
 /**
  * The bridge of the base, as the generated UniFFI bindings.
@@ -122,6 +143,83 @@ class UniFfiGameBridge : GameBridge {
         phomuMediaPlan(handle)
 
     override fun messageKey(event: String): String = phomuMessageKey(event)
+
+    override fun lockAnswers(handle: PhomuSessionHandle): PhomuSessionSnapshot =
+        phomuSessionLockAnswers(handle)
+
+    override fun timeout(handle: PhomuSessionHandle): PhomuRevealView =
+        phomuSessionTimeout(handle)
+
+    override fun advancePhase(handle: PhomuSessionHandle, phase: String): PhomuSessionSnapshot =
+        phomuSessionAdvancePhase(handle, phase)
+
+    override fun answerRaw(
+        handle: PhomuSessionHandle,
+        playerId: String,
+        answer: String,
+        isCorrect: Boolean,
+        pointsAwarded: Long,
+        answeredInSeconds: Int?,
+    ): PhomuSessionSnapshot =
+        phomuSessionAnswerRaw(
+            handle,
+            playerId,
+            answer,
+            isCorrect,
+            pointsAwarded,
+            answeredInSeconds?.toUInt(),
+        )
+
+    override fun awardPoints(
+        handle: PhomuSessionHandle,
+        entityId: String,
+        points: Long,
+    ): PhomuSessionSnapshot = phomuSessionAwardPoints(handle, entityId, points)
+
+    override fun initTimeline(handle: PhomuSessionHandle, years: List<Int>): List<Int> =
+        phomuSessionInitTimeline(handle, years)
+
+    override fun addTimelineYear(handle: PhomuSessionHandle, year: Int): List<Int> =
+        phomuSessionAddTimelineYear(handle, year)
+
+    override fun removeTimelineYear(handle: PhomuSessionHandle, year: Int): List<Int> =
+        phomuSessionRemoveTimelineYear(handle, year)
+
+    override fun context(handle: PhomuSessionHandle): PhomuRoundContext =
+        phomuSessionContext(handle)
+
+    override fun decadeHint(handle: PhomuSessionHandle): Int? =
+        phomuSessionDecadeHint(handle)?.toInt()
+
+    override fun vibeOptionsWithCheat(handle: PhomuSessionHandle): List<String> =
+        phomuSessionVibeOptionsWithCheat(handle)
+
+    override fun cheat(handle: PhomuSessionHandle, cheat: String): Long =
+        phomuSessionCheat(handle, cheat)
+
+    override fun disclose(handle: PhomuSessionHandle): PhomuSongIdentity =
+        phomuSessionDisclose(handle)
+
+    override fun skipBrokenSong(handle: PhomuSessionHandle): PhomuRoundView =
+        phomuSessionSkipBrokenSong(handle)
+
+    override fun assignPlayerToTeam(
+        handle: PhomuSessionHandle,
+        playerId: String,
+        teamId: String?,
+    ): PhomuSessionSnapshot = phomuSessionAssignPlayerToTeam(handle, playerId, teamId)
+
+    override fun removeTeam(handle: PhomuSessionHandle, teamId: String): PhomuSessionSnapshot =
+        phomuSessionRemoveTeam(handle, teamId)
+
+    override fun resetScores(handle: PhomuSessionHandle): PhomuSessionSnapshot =
+        phomuSessionResetScores(handle)
+
+    override fun setConfig(handle: PhomuSessionHandle, config: PhomuGameConfig): PhomuSessionSnapshot =
+        phomuSessionSetConfig(handle, config)
+
+    override fun restoreRngState(handle: PhomuSessionHandle, state: Long): PhomuSessionSnapshot =
+        phomuSessionRestoreRngState(handle, state.toULong())
 }
 
 /**

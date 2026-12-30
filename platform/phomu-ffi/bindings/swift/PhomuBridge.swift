@@ -565,9 +565,14 @@ public struct PhomuAnswer {
      */
     public var knewWhat: String?
     /**
-     * Whether the picked line was the invented one — the Lyrics mode.
+     * The line the player picked — the Lyrics mode.
+     *
+     * WHY the line and not the flag: the shell cannot know which line is
+     * the invented one — that is the answer of the round. The shell names
+     * the line it picked, and the base decides (the web shell does it the
+     * same way).
      */
-    public var pickedFake: Bool?
+    public var pickedLine: String?
     /**
      * Whether the player recognised the song — the bonus round of the Lyrics
      * mode.
@@ -620,8 +625,13 @@ public struct PhomuAnswer {
          * Hint-Master mode.
          */knewWhat: String?, 
         /**
-         * Whether the picked line was the invented one — the Lyrics mode.
-         */pickedFake: Bool?, 
+         * The line the player picked — the Lyrics mode.
+         *
+         * WHY the line and not the flag: the shell cannot know which line is
+         * the invented one — that is the answer of the round. The shell names
+         * the line it picked, and the base decides (the web shell does it the
+         * same way).
+         */pickedLine: String?, 
         /**
          * Whether the player recognised the song — the bonus round of the Lyrics
          * mode.
@@ -652,7 +662,7 @@ public struct PhomuAnswer {
         self.timelineSlot = timelineSlot
         self.hintLevel = hintLevel
         self.knewWhat = knewWhat
-        self.pickedFake = pickedFake
+        self.pickedLine = pickedLine
         self.claimed = claimed
         self.mood = mood
         self.cheatUsed = cheatUsed
@@ -683,7 +693,7 @@ extension PhomuAnswer: Equatable, Hashable {
         if lhs.knewWhat != rhs.knewWhat {
             return false
         }
-        if lhs.pickedFake != rhs.pickedFake {
+        if lhs.pickedLine != rhs.pickedLine {
             return false
         }
         if lhs.claimed != rhs.claimed {
@@ -718,7 +728,7 @@ extension PhomuAnswer: Equatable, Hashable {
         hasher.combine(timelineSlot)
         hasher.combine(hintLevel)
         hasher.combine(knewWhat)
-        hasher.combine(pickedFake)
+        hasher.combine(pickedLine)
         hasher.combine(claimed)
         hasher.combine(mood)
         hasher.combine(cheatUsed)
@@ -743,7 +753,7 @@ public struct FfiConverterTypePhomuAnswer: FfiConverterRustBuffer {
                 timelineSlot: FfiConverterOptionUInt32.read(from: &buf), 
                 hintLevel: FfiConverterOptionUInt32.read(from: &buf), 
                 knewWhat: FfiConverterOptionString.read(from: &buf), 
-                pickedFake: FfiConverterOptionBool.read(from: &buf), 
+                pickedLine: FfiConverterOptionString.read(from: &buf), 
                 claimed: FfiConverterOptionBool.read(from: &buf), 
                 mood: FfiConverterOptionString.read(from: &buf), 
                 cheatUsed: FfiConverterOptionBool.read(from: &buf), 
@@ -760,7 +770,7 @@ public struct FfiConverterTypePhomuAnswer: FfiConverterRustBuffer {
         FfiConverterOptionUInt32.write(value.timelineSlot, into: &buf)
         FfiConverterOptionUInt32.write(value.hintLevel, into: &buf)
         FfiConverterOptionString.write(value.knewWhat, into: &buf)
-        FfiConverterOptionBool.write(value.pickedFake, into: &buf)
+        FfiConverterOptionString.write(value.pickedLine, into: &buf)
         FfiConverterOptionBool.write(value.claimed, into: &buf)
         FfiConverterOptionString.write(value.mood, into: &buf)
         FfiConverterOptionBool.write(value.cheatUsed, into: &buf)
@@ -2407,6 +2417,112 @@ public func FfiConverterTypePhomuRevealView_lower(_ value: PhomuRevealView) -> R
 
 
 /**
+ * The context of the round — what the mode needs to draw itself.
+ *
+ * WHY the shell cannot compute it: the slots of the timeline depend on the
+ * year of the song, and the year of the song is the answer of the round.
+ * The base therefore computes them.
+ *
+ * EXAMPLE: the context of a Timeline round carries the slots `0`, `1` and
+ * `2` and the years `1970`, `1980` and `1990`.
+ */
+public struct PhomuRoundContext {
+    /**
+     * The years that lie on the timeline.
+     */
+    public var timelineYears: [Int32]
+    /**
+     * The genre of the song.
+     */
+    public var genre: String
+    /**
+     * The pack the song belongs to.
+     */
+    public var pack: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * The years that lie on the timeline.
+         */timelineYears: [Int32], 
+        /**
+         * The genre of the song.
+         */genre: String, 
+        /**
+         * The pack the song belongs to.
+         */pack: String?) {
+        self.timelineYears = timelineYears
+        self.genre = genre
+        self.pack = pack
+    }
+}
+
+#if compiler(>=6)
+extension PhomuRoundContext: Sendable {}
+#endif
+
+
+extension PhomuRoundContext: Equatable, Hashable {
+    public static func ==(lhs: PhomuRoundContext, rhs: PhomuRoundContext) -> Bool {
+        if lhs.timelineYears != rhs.timelineYears {
+            return false
+        }
+        if lhs.genre != rhs.genre {
+            return false
+        }
+        if lhs.pack != rhs.pack {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(timelineYears)
+        hasher.combine(genre)
+        hasher.combine(pack)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePhomuRoundContext: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PhomuRoundContext {
+        return
+            try PhomuRoundContext(
+                timelineYears: FfiConverterSequenceInt32.read(from: &buf), 
+                genre: FfiConverterString.read(from: &buf), 
+                pack: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PhomuRoundContext, into buf: inout [UInt8]) {
+        FfiConverterSequenceInt32.write(value.timelineYears, into: &buf)
+        FfiConverterString.write(value.genre, into: &buf)
+        FfiConverterOptionString.write(value.pack, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePhomuRoundContext_lift(_ buf: RustBuffer) throws -> PhomuRoundContext {
+    return try FfiConverterTypePhomuRoundContext.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePhomuRoundContext_lower(_ value: PhomuRoundContext) -> RustBuffer {
+    return FfiConverterTypePhomuRoundContext.lower(value)
+}
+
+
+/**
  * The scores after the answers of a round.
  */
 public struct PhomuScoreSnapshot {
@@ -2778,6 +2894,113 @@ public func FfiConverterTypePhomuSessionSnapshot_lift(_ buf: RustBuffer) throws 
 #endif
 public func FfiConverterTypePhomuSessionSnapshot_lower(_ value: PhomuSessionSnapshot) -> RustBuffer {
     return FfiConverterTypePhomuSessionSnapshot.lower(value)
+}
+
+
+/**
+ * The identity of the song of the round.
+ *
+ * WHY the identity is a record of its own: the question phase has no field
+ * for it — the identity is released only when the round asks for it
+ * (docs/design/PLATFORM-ARCHITECTURE.md § 10.2, rule C-1). The record
+ * exists so that a shell may ask for it.
+ *
+ * EXAMPLE: the identity of the song of 1985 carries the title, the artist
+ * and the year `1985`.
+ */
+public struct PhomuSongIdentity {
+    /**
+     * The title of the song.
+     */
+    public var title: String
+    /**
+     * The artist of the song.
+     */
+    public var artist: String
+    /**
+     * The year of the release.
+     */
+    public var year: Int32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * The title of the song.
+         */title: String, 
+        /**
+         * The artist of the song.
+         */artist: String, 
+        /**
+         * The year of the release.
+         */year: Int32) {
+        self.title = title
+        self.artist = artist
+        self.year = year
+    }
+}
+
+#if compiler(>=6)
+extension PhomuSongIdentity: Sendable {}
+#endif
+
+
+extension PhomuSongIdentity: Equatable, Hashable {
+    public static func ==(lhs: PhomuSongIdentity, rhs: PhomuSongIdentity) -> Bool {
+        if lhs.title != rhs.title {
+            return false
+        }
+        if lhs.artist != rhs.artist {
+            return false
+        }
+        if lhs.year != rhs.year {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(title)
+        hasher.combine(artist)
+        hasher.combine(year)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePhomuSongIdentity: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PhomuSongIdentity {
+        return
+            try PhomuSongIdentity(
+                title: FfiConverterString.read(from: &buf), 
+                artist: FfiConverterString.read(from: &buf), 
+                year: FfiConverterInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PhomuSongIdentity, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.artist, into: &buf)
+        FfiConverterInt32.write(value.year, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePhomuSongIdentity_lift(_ buf: RustBuffer) throws -> PhomuSongIdentity {
+    return try FfiConverterTypePhomuSongIdentity.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePhomuSongIdentity_lower(_ value: PhomuSongIdentity) -> RustBuffer {
+    return FfiConverterTypePhomuSongIdentity.lower(value)
 }
 
 
@@ -3929,6 +4152,9 @@ public enum PhomuRoundView {
          * The options the mode offers.
          */options: [String], 
         /**
+         * The context of the round — what the mode needs to draw itself.
+         */context: PhomuRoundContext, 
+        /**
          * The number of points the round is worth.
          */pointsPossible: UInt32, 
         /**
@@ -3969,7 +4195,7 @@ public struct FfiConverterTypePhomuRoundView: FfiConverterRustBuffer {
         case 1: return .drawing(roundNumber: try FfiConverterUInt32.read(from: &buf), mode: try FfiConverterString.read(from: &buf), autoDraw: try FfiConverterBool.read(from: &buf)
         )
         
-        case 2: return .question(roundNumber: try FfiConverterUInt32.read(from: &buf), mode: try FfiConverterString.read(from: &buf), hints: try FfiConverterSequenceString.read(from: &buf), options: try FfiConverterSequenceString.read(from: &buf), pointsPossible: try FfiConverterUInt32.read(from: &buf), answersLocked: try FfiConverterBool.read(from: &buf)
+        case 2: return .question(roundNumber: try FfiConverterUInt32.read(from: &buf), mode: try FfiConverterString.read(from: &buf), hints: try FfiConverterSequenceString.read(from: &buf), options: try FfiConverterSequenceString.read(from: &buf), context: try FfiConverterTypePhomuRoundContext.read(from: &buf), pointsPossible: try FfiConverterUInt32.read(from: &buf), answersLocked: try FfiConverterBool.read(from: &buf)
         )
         
         case 3: return .scoring(roundNumber: try FfiConverterUInt32.read(from: &buf), mode: try FfiConverterString.read(from: &buf), winnerId: try FfiConverterOptionString.read(from: &buf)
@@ -3990,12 +4216,13 @@ public struct FfiConverterTypePhomuRoundView: FfiConverterRustBuffer {
             FfiConverterBool.write(autoDraw, into: &buf)
             
         
-        case let .question(roundNumber,mode,hints,options,pointsPossible,answersLocked):
+        case let .question(roundNumber,mode,hints,options,context,pointsPossible,answersLocked):
             writeInt(&buf, Int32(2))
             FfiConverterUInt32.write(roundNumber, into: &buf)
             FfiConverterString.write(mode, into: &buf)
             FfiConverterSequenceString.write(hints, into: &buf)
             FfiConverterSequenceString.write(options, into: &buf)
+            FfiConverterTypePhomuRoundContext.write(context, into: &buf)
             FfiConverterUInt32.write(pointsPossible, into: &buf)
             FfiConverterBool.write(answersLocked, into: &buf)
             
@@ -4052,6 +4279,30 @@ fileprivate struct FfiConverterOptionUInt32: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterUInt32.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionInt32: FfiConverterRustBuffer {
+    typealias SwiftType = Int32?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterInt32.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterInt32.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -4126,6 +4377,31 @@ fileprivate struct FfiConverterOptionTypePhomuCatalogHandle: FfiConverterRustBuf
         case 1: return try FfiConverterTypePhomuCatalogHandle.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceInt32: FfiConverterRustBuffer {
+    typealias SwiftType = [Int32]
+
+    public static func write(_ value: [Int32], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterInt32.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [Int32] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [Int32]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterInt32.read(from: &buf))
+        }
+        return seq
     }
 }
 
@@ -4401,7 +4677,7 @@ public func phomuAbiAccepts(minMajor: UInt16, minMinor: UInt16, minPatch: UInt16
 /**
  * The version of the exported surface.
  *
- * EXAMPLE: `"1.0.0"`.
+ * EXAMPLE: `"1.1.0"`.
  */
 public func phomuAbiVersion() -> String  {
     return try!  FfiConverterString.lift(try! rustCall() {
@@ -4503,6 +4779,36 @@ public func phomuMessageKey(event: String) -> String  {
 })
 }
 /**
+ * Add a year to the timeline of the round.
+ *
+ * # Errors
+ * Returns the failure of the base when the handle is unknown.
+ */
+public func phomuSessionAddTimelineYear(handle: PhomuSessionHandle, year: Int32)throws  -> [Int32]  {
+    return try  FfiConverterSequenceInt32.lift(try rustCallWithError(FfiConverterTypePhomuError_lift) {
+    uniffi_phomu_ffi_fn_func_phomu_session_add_timeline_year(
+        FfiConverterTypePhomuSessionHandle_lower(handle),
+        FfiConverterInt32.lower(year),$0
+    )
+})
+}
+/**
+ * Move the round into another phase.
+ *
+ * # Errors
+ * Returns the failure of the base when the handle is unknown, when the
+ * automaton does not allow the transition, and when the answers of the
+ * round are not locked in.
+ */
+public func phomuSessionAdvancePhase(handle: PhomuSessionHandle, phase: String)throws  -> PhomuSessionSnapshot  {
+    return try  FfiConverterTypePhomuSessionSnapshot_lift(try rustCallWithError(FfiConverterTypePhomuError_lift) {
+    uniffi_phomu_ffi_fn_func_phomu_session_advance_phase(
+        FfiConverterTypePhomuSessionHandle_lower(handle),
+        FfiConverterString.lower(phase),$0
+    )
+})
+}
+/**
  * Submit the answer of the active player.
  *
  * # Errors
@@ -4514,6 +4820,134 @@ public func phomuSessionAnswer(handle: PhomuSessionHandle, answer: PhomuAnswer, 
         FfiConverterTypePhomuSessionHandle_lower(handle),
         FfiConverterTypePhomuAnswer_lower(answer),
         FfiConverterOptionUInt32.lower(answeredInSeconds),$0
+    )
+})
+}
+/**
+ * Submit an answer that the shell judged itself.
+ *
+ * WHY the command exists: the modes that ask for a free answer are judged
+ * by the base. A mode whose answer the shell knows best is submitted with
+ * this command; the shell states what it thinks, and the base decides.
+ *
+ * # Errors
+ * Returns the failure of the base when the handle is unknown, when the
+ * round does not accept answers, or when the player is unknown.
+ */
+public func phomuSessionAnswerRaw(handle: PhomuSessionHandle, playerId: String, answer: String, isCorrect: Bool, pointsAwarded: Int64, answeredInSeconds: UInt32?)throws  -> PhomuSessionSnapshot  {
+    return try  FfiConverterTypePhomuSessionSnapshot_lift(try rustCallWithError(FfiConverterTypePhomuError_lift) {
+    uniffi_phomu_ffi_fn_func_phomu_session_answer_raw(
+        FfiConverterTypePhomuSessionHandle_lower(handle),
+        FfiConverterString.lower(playerId),
+        FfiConverterString.lower(answer),
+        FfiConverterBool.lower(isCorrect),
+        FfiConverterInt64.lower(pointsAwarded),
+        FfiConverterOptionUInt32.lower(answeredInSeconds),$0
+    )
+})
+}
+/**
+ * Assign a player to a team — or remove the player from the team.
+ *
+ * # Errors
+ * Returns the failure of the base when the handle is unknown, when the
+ * player is unknown, or when the team is unknown.
+ */
+public func phomuSessionAssignPlayerToTeam(handle: PhomuSessionHandle, playerId: String, teamId: String?)throws  -> PhomuSessionSnapshot  {
+    return try  FfiConverterTypePhomuSessionSnapshot_lift(try rustCallWithError(FfiConverterTypePhomuError_lift) {
+    uniffi_phomu_ffi_fn_func_phomu_session_assign_player_to_team(
+        FfiConverterTypePhomuSessionHandle_lower(handle),
+        FfiConverterString.lower(playerId),
+        FfiConverterOptionString.lower(teamId),$0
+    )
+})
+}
+/**
+ * Credit or debit points of a player or a team.
+ *
+ * # Errors
+ * Returns the failure of the base when the handle is unknown or when the
+ * session knows neither a player nor a team with that identifier.
+ */
+public func phomuSessionAwardPoints(handle: PhomuSessionHandle, entityId: String, points: Int64)throws  -> PhomuSessionSnapshot  {
+    return try  FfiConverterTypePhomuSessionSnapshot_lift(try rustCallWithError(FfiConverterTypePhomuError_lift) {
+    uniffi_phomu_ffi_fn_func_phomu_session_award_points(
+        FfiConverterTypePhomuSessionHandle_lower(handle),
+        FfiConverterString.lower(entityId),
+        FfiConverterInt64.lower(points),$0
+    )
+})
+}
+/**
+ * Use a helper of the round — the decade hint or the joker.
+ *
+ * WHY the base decides: the helpers cost points, and the cost is a rule of
+ * the base. The command returns the penalty in points.
+ *
+ * # Errors
+ * Returns the failure of the base when the handle is unknown, when the
+ * cheat is not one the round allows, or when it has already been used.
+ */
+public func phomuSessionCheat(handle: PhomuSessionHandle, cheat: String)throws  -> Int64  {
+    return try  FfiConverterInt64.lift(try rustCallWithError(FfiConverterTypePhomuError_lift) {
+    uniffi_phomu_ffi_fn_func_phomu_session_cheat(
+        FfiConverterTypePhomuSessionHandle_lower(handle),
+        FfiConverterString.lower(cheat),$0
+    )
+})
+}
+/**
+ * The context of the round — the years of the timeline and the pack of the
+ * song.
+ *
+ * WHY the command exists: a shell that draws the timeline before the first
+ * card needs the years of it, and the years are the rule of the base
+ * (docs/design/PLATFORM-ARCHITECTURE.md § 10.2, rule C-1).
+ *
+ * # Errors
+ * Returns the failure of the base when the handle is unknown or when the
+ * round has no song.
+ */
+public func phomuSessionContext(handle: PhomuSessionHandle)throws  -> PhomuRoundContext  {
+    return try  FfiConverterTypePhomuRoundContext_lift(try rustCallWithError(FfiConverterTypePhomuError_lift) {
+    uniffi_phomu_ffi_fn_func_phomu_session_context(
+        FfiConverterTypePhomuSessionHandle_lower(handle),$0
+    )
+})
+}
+/**
+ * The decade of the song of the round — the hint of the Timeline mode.
+ *
+ * WHY the base answers and not the shell: the decade is the year of the
+ * song, and the year is the answer of the mode. Only the base may turn it
+ * into a hint.
+ *
+ * # Errors
+ * Returns the failure of the base when the handle is unknown.
+ */
+public func phomuSessionDecadeHint(handle: PhomuSessionHandle)throws  -> Int32?  {
+    return try  FfiConverterOptionInt32.lift(try rustCallWithError(FfiConverterTypePhomuError_lift) {
+    uniffi_phomu_ffi_fn_func_phomu_session_decade_hint(
+        FfiConverterTypePhomuSessionHandle_lower(handle),$0
+    )
+})
+}
+/**
+ * The identity of the song of the round.
+ *
+ * WHY the command exists: the modes that need the identity during the
+ * round — the Vibe-Check, the Hint-Master — ask the base for it. The
+ * question phase has no field for it (docs/design/PLATFORM-ARCHITECTURE.md
+ * § 10.2, rule C-1).
+ *
+ * # Errors
+ * Returns the failure of the base when the handle is unknown or when the
+ * round has no song.
+ */
+public func phomuSessionDisclose(handle: PhomuSessionHandle)throws  -> PhomuSongIdentity  {
+    return try  FfiConverterTypePhomuSongIdentity_lift(try rustCallWithError(FfiConverterTypePhomuError_lift) {
+    uniffi_phomu_ffi_fn_func_phomu_session_disclose(
+        FfiConverterTypePhomuSessionHandle_lower(handle),$0
     )
 })
 }
@@ -4550,6 +4984,47 @@ public func phomuSessionEnd(handle: PhomuSessionHandle, winnerId: String?)throws
 })
 }
 /**
+ * Start the timeline of the round with the given years.
+ *
+ * WHY the command exists: the timeline of the round is the rule of the
+ * base, and the years of it are the years of the packs the party chose.
+ * The base prepares them itself when it draws a song — but a shell that
+ * wants to show the timeline before the first card has to be able to set
+ * them.
+ *
+ * # Errors
+ * Returns the failure of the base when the handle is unknown or when the
+ * years are not three distinct numbers.
+ */
+public func phomuSessionInitTimeline(handle: PhomuSessionHandle, years: [Int32])throws  -> [Int32]  {
+    return try  FfiConverterSequenceInt32.lift(try rustCallWithError(FfiConverterTypePhomuError_lift) {
+    uniffi_phomu_ffi_fn_func_phomu_session_init_timeline(
+        FfiConverterTypePhomuSessionHandle_lower(handle),
+        FfiConverterSequenceInt32.lower(years),$0
+    )
+})
+}
+/**
+ * Lock the answers of the round in.
+ *
+ * WHY the command exists: the reveal refuses a round whose answers are
+ * not locked in — that is the rule that keeps the solution away from the
+ * players while an answer could still arrive (GAME-002). A shell that
+ * cannot lock the answers in cannot release the solution at all.
+ *
+ * # Errors
+ * Returns the failure of the base when the handle is unknown, when the
+ * round does not accept answers, or when fewer answers are in than the
+ * round expects.
+ */
+public func phomuSessionLockAnswers(handle: PhomuSessionHandle)throws  -> PhomuSessionSnapshot  {
+    return try  FfiConverterTypePhomuSessionSnapshot_lift(try rustCallWithError(FfiConverterTypePhomuError_lift) {
+    uniffi_phomu_ffi_fn_func_phomu_session_lock_answers(
+        FfiConverterTypePhomuSessionHandle_lower(handle),$0
+    )
+})
+}
+/**
  * Create a session.
  *
  * # Errors
@@ -4582,6 +5057,67 @@ public func phomuSessionNextRound(handle: PhomuSessionHandle, nowMs: UInt64)thro
 })
 }
 /**
+ * Remove a team and clear the memberships.
+ *
+ * # Errors
+ * Returns the failure of the base when the handle is unknown or when the
+ * team is unknown.
+ */
+public func phomuSessionRemoveTeam(handle: PhomuSessionHandle, teamId: String)throws  -> PhomuSessionSnapshot  {
+    return try  FfiConverterTypePhomuSessionSnapshot_lift(try rustCallWithError(FfiConverterTypePhomuError_lift) {
+    uniffi_phomu_ffi_fn_func_phomu_session_remove_team(
+        FfiConverterTypePhomuSessionHandle_lower(handle),
+        FfiConverterString.lower(teamId),$0
+    )
+})
+}
+/**
+ * Remove a year from the timeline of the round.
+ *
+ * # Errors
+ * Returns the failure of the base when the handle is unknown or when the
+ * timeline does not carry the year.
+ */
+public func phomuSessionRemoveTimelineYear(handle: PhomuSessionHandle, year: Int32)throws  -> [Int32]  {
+    return try  FfiConverterSequenceInt32.lift(try rustCallWithError(FfiConverterTypePhomuError_lift) {
+    uniffi_phomu_ffi_fn_func_phomu_session_remove_timeline_year(
+        FfiConverterTypePhomuSessionHandle_lower(handle),
+        FfiConverterInt32.lower(year),$0
+    )
+})
+}
+/**
+ * Set every score back to zero.
+ *
+ * # Errors
+ * Returns the failure of the base when the handle is unknown.
+ */
+public func phomuSessionResetScores(handle: PhomuSessionHandle)throws  -> PhomuSessionSnapshot  {
+    return try  FfiConverterTypePhomuSessionSnapshot_lift(try rustCallWithError(FfiConverterTypePhomuError_lift) {
+    uniffi_phomu_ffi_fn_func_phomu_session_reset_scores(
+        FfiConverterTypePhomuSessionHandle_lower(handle),$0
+    )
+})
+}
+/**
+ * Restore the state of the generator of the session.
+ *
+ * WHY the command exists: a session that was persisted has to continue
+ * with the same generator — otherwise the next song would be a different
+ * one than the round promised.
+ *
+ * # Errors
+ * Returns the failure of the base when the handle is unknown.
+ */
+public func phomuSessionRestoreRngState(handle: PhomuSessionHandle, state: UInt64)throws  -> PhomuSessionSnapshot  {
+    return try  FfiConverterTypePhomuSessionSnapshot_lift(try rustCallWithError(FfiConverterTypePhomuError_lift) {
+    uniffi_phomu_ffi_fn_func_phomu_session_restore_rng_state(
+        FfiConverterTypePhomuSessionHandle_lower(handle),
+        FfiConverterUInt64.lower(state),$0
+    )
+})
+}
+/**
  * Release the solution of the round.
  *
  * WHY the reveal has its own type: the question phase must not be able to
@@ -4593,6 +5129,38 @@ public func phomuSessionNextRound(handle: PhomuSessionHandle, nowMs: UInt64)thro
 public func phomuSessionReveal(handle: PhomuSessionHandle)throws  -> PhomuRevealView  {
     return try  FfiConverterTypePhomuRevealView_lift(try rustCallWithError(FfiConverterTypePhomuError_lift) {
     uniffi_phomu_ffi_fn_func_phomu_session_reveal(
+        FfiConverterTypePhomuSessionHandle_lower(handle),$0
+    )
+})
+}
+/**
+ * Replace the configuration of the session.
+ *
+ * # Errors
+ * Returns the failure of the base when the handle is unknown.
+ */
+public func phomuSessionSetConfig(handle: PhomuSessionHandle, config: PhomuGameConfig)throws  -> PhomuSessionSnapshot  {
+    return try  FfiConverterTypePhomuSessionSnapshot_lift(try rustCallWithError(FfiConverterTypePhomuError_lift) {
+    uniffi_phomu_ffi_fn_func_phomu_session_set_config(
+        FfiConverterTypePhomuSessionHandle_lower(handle),
+        FfiConverterTypePhomuGameConfig_lower(config),$0
+    )
+})
+}
+/**
+ * Skip a song that cannot be played.
+ *
+ * WHY the command exists: a song whose data is broken — a missing cover, a
+ * link that leads nowhere — has to be skippable. The base picks the next
+ * song and the round continues.
+ *
+ * # Errors
+ * Returns the failure of the base when the handle is unknown or when no
+ * song is left.
+ */
+public func phomuSessionSkipBrokenSong(handle: PhomuSessionHandle)throws  -> PhomuRoundView  {
+    return try  FfiConverterTypePhomuRoundView_lift(try rustCallWithError(FfiConverterTypePhomuError_lift) {
+    uniffi_phomu_ffi_fn_func_phomu_session_skip_broken_song(
         FfiConverterTypePhomuSessionHandle_lower(handle),$0
     )
 })
@@ -4624,6 +5192,42 @@ public func phomuSessionStart(handle: PhomuSessionHandle, nowMs: UInt64)throws  
     )
 })
 }
+/**
+ * End the round without an answer — the timeout.
+ *
+ * WHY the command exists: a round that nobody answered has to be closable —
+ * because it timed out, because a player left the table or because a card
+ * was mis-scanned. Without this command every other command refuses and the
+ * game stops (docs/qa/QA-11-RUST-BASE.md, QA-RST-002).
+ *
+ * # Errors
+ * Returns the failure of the base when the handle is unknown, when the
+ * round is not in a phase that a timeout can end, or when the game has
+ * already ended.
+ */
+public func phomuSessionTimeout(handle: PhomuSessionHandle)throws  -> PhomuRevealView  {
+    return try  FfiConverterTypePhomuRevealView_lift(try rustCallWithError(FfiConverterTypePhomuError_lift) {
+    uniffi_phomu_ffi_fn_func_phomu_session_timeout(
+        FfiConverterTypePhomuSessionHandle_lower(handle),$0
+    )
+})
+}
+/**
+ * The options of the Vibe-Check with the cheat applied.
+ *
+ * WHY the base builds them: the cheated list has to keep the correct mood
+ * of the song, and only the base knows which mood that is.
+ *
+ * # Errors
+ * Returns the failure of the base when the handle is unknown.
+ */
+public func phomuSessionVibeOptionsWithCheat(handle: PhomuSessionHandle)throws  -> [String]  {
+    return try  FfiConverterSequenceString.lift(try rustCallWithError(FfiConverterTypePhomuError_lift) {
+    uniffi_phomu_ffi_fn_func_phomu_session_vibe_options_with_cheat(
+        FfiConverterTypePhomuSessionHandle_lower(handle),$0
+    )
+})
+}
 
 private enum InitializationResult {
     case ok
@@ -4643,7 +5247,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_phomu_ffi_checksum_func_phomu_abi_accepts() != 31963) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_phomu_ffi_checksum_func_phomu_abi_version() != 1317) {
+    if (uniffi_phomu_ffi_checksum_func_phomu_abi_version() != 46792) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_phomu_ffi_checksum_func_phomu_abi_versions() != 25775) {
@@ -4667,7 +5271,34 @@ private let initializationResult: InitializationResult = {
     if (uniffi_phomu_ffi_checksum_func_phomu_message_key() != 12864) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_phomu_ffi_checksum_func_phomu_session_add_timeline_year() != 50212) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_phomu_ffi_checksum_func_phomu_session_advance_phase() != 21962) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_phomu_ffi_checksum_func_phomu_session_answer() != 45823) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_phomu_ffi_checksum_func_phomu_session_answer_raw() != 21026) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_phomu_ffi_checksum_func_phomu_session_assign_player_to_team() != 50862) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_phomu_ffi_checksum_func_phomu_session_award_points() != 32695) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_phomu_ffi_checksum_func_phomu_session_cheat() != 34058) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_phomu_ffi_checksum_func_phomu_session_context() != 2555) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_phomu_ffi_checksum_func_phomu_session_decade_hint() != 55381) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_phomu_ffi_checksum_func_phomu_session_disclose() != 30200) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_phomu_ffi_checksum_func_phomu_session_draw() != 21863) {
@@ -4676,19 +5307,49 @@ private let initializationResult: InitializationResult = {
     if (uniffi_phomu_ffi_checksum_func_phomu_session_end() != 33620) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_phomu_ffi_checksum_func_phomu_session_init_timeline() != 36773) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_phomu_ffi_checksum_func_phomu_session_lock_answers() != 63835) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_phomu_ffi_checksum_func_phomu_session_new() != 25222) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_phomu_ffi_checksum_func_phomu_session_next_round() != 59417) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_phomu_ffi_checksum_func_phomu_session_remove_team() != 56542) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_phomu_ffi_checksum_func_phomu_session_remove_timeline_year() != 19525) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_phomu_ffi_checksum_func_phomu_session_reset_scores() != 47) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_phomu_ffi_checksum_func_phomu_session_restore_rng_state() != 59007) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_phomu_ffi_checksum_func_phomu_session_reveal() != 63488) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_phomu_ffi_checksum_func_phomu_session_set_config() != 35274) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_phomu_ffi_checksum_func_phomu_session_skip_broken_song() != 52057) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_phomu_ffi_checksum_func_phomu_session_snapshot() != 20147) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_phomu_ffi_checksum_func_phomu_session_start() != 55823) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_phomu_ffi_checksum_func_phomu_session_timeout() != 57332) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_phomu_ffi_checksum_func_phomu_session_vibe_options_with_cheat() != 21733) {
         return InitializationResult.apiChecksumMismatch
     }
 

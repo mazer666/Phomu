@@ -211,6 +211,12 @@
       "state_changing": true,
       "bridge": "phomu_session_draw",
       "exemption": null
+    },
+    {
+      "name": "Session::round_context",
+      "state_changing": false,
+      "bridge": "phomu_session_context",
+      "exemption": null
     }
   ]
 }

@@ -745,6 +745,44 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -778,21 +816,59 @@ fun uniffi_phomu_ffi_checksum_func_phomu_media_plan(
 ): Short
 fun uniffi_phomu_ffi_checksum_func_phomu_message_key(
 ): Short
+fun uniffi_phomu_ffi_checksum_func_phomu_session_add_timeline_year(
+): Short
+fun uniffi_phomu_ffi_checksum_func_phomu_session_advance_phase(
+): Short
 fun uniffi_phomu_ffi_checksum_func_phomu_session_answer(
+): Short
+fun uniffi_phomu_ffi_checksum_func_phomu_session_answer_raw(
+): Short
+fun uniffi_phomu_ffi_checksum_func_phomu_session_assign_player_to_team(
+): Short
+fun uniffi_phomu_ffi_checksum_func_phomu_session_award_points(
+): Short
+fun uniffi_phomu_ffi_checksum_func_phomu_session_cheat(
+): Short
+fun uniffi_phomu_ffi_checksum_func_phomu_session_context(
+): Short
+fun uniffi_phomu_ffi_checksum_func_phomu_session_decade_hint(
+): Short
+fun uniffi_phomu_ffi_checksum_func_phomu_session_disclose(
 ): Short
 fun uniffi_phomu_ffi_checksum_func_phomu_session_draw(
 ): Short
 fun uniffi_phomu_ffi_checksum_func_phomu_session_end(
 ): Short
+fun uniffi_phomu_ffi_checksum_func_phomu_session_init_timeline(
+): Short
+fun uniffi_phomu_ffi_checksum_func_phomu_session_lock_answers(
+): Short
 fun uniffi_phomu_ffi_checksum_func_phomu_session_new(
 ): Short
 fun uniffi_phomu_ffi_checksum_func_phomu_session_next_round(
 ): Short
+fun uniffi_phomu_ffi_checksum_func_phomu_session_remove_team(
+): Short
+fun uniffi_phomu_ffi_checksum_func_phomu_session_remove_timeline_year(
+): Short
+fun uniffi_phomu_ffi_checksum_func_phomu_session_reset_scores(
+): Short
+fun uniffi_phomu_ffi_checksum_func_phomu_session_restore_rng_state(
+): Short
 fun uniffi_phomu_ffi_checksum_func_phomu_session_reveal(
+): Short
+fun uniffi_phomu_ffi_checksum_func_phomu_session_set_config(
+): Short
+fun uniffi_phomu_ffi_checksum_func_phomu_session_skip_broken_song(
 ): Short
 fun uniffi_phomu_ffi_checksum_func_phomu_session_snapshot(
 ): Short
 fun uniffi_phomu_ffi_checksum_func_phomu_session_start(
+): Short
+fun uniffi_phomu_ffi_checksum_func_phomu_session_timeout(
+): Short
+fun uniffi_phomu_ffi_checksum_func_phomu_session_vibe_options_with_cheat(
 ): Short
 fun ffi_phomu_ffi_uniffi_contract_version(
 ): Int
@@ -857,21 +933,59 @@ fun uniffi_phomu_ffi_fn_func_phomu_media_plan(`handle`: RustBuffer.ByValue,uniff
 ): RustBuffer.ByValue
 fun uniffi_phomu_ffi_fn_func_phomu_message_key(`event`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_phomu_ffi_fn_func_phomu_session_add_timeline_year(`handle`: RustBuffer.ByValue,`year`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_phomu_ffi_fn_func_phomu_session_advance_phase(`handle`: RustBuffer.ByValue,`phase`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_phomu_ffi_fn_func_phomu_session_answer(`handle`: RustBuffer.ByValue,`answer`: RustBuffer.ByValue,`answeredInSeconds`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_phomu_ffi_fn_func_phomu_session_answer_raw(`handle`: RustBuffer.ByValue,`playerId`: RustBuffer.ByValue,`answer`: RustBuffer.ByValue,`isCorrect`: Byte,`pointsAwarded`: Long,`answeredInSeconds`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_phomu_ffi_fn_func_phomu_session_assign_player_to_team(`handle`: RustBuffer.ByValue,`playerId`: RustBuffer.ByValue,`teamId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_phomu_ffi_fn_func_phomu_session_award_points(`handle`: RustBuffer.ByValue,`entityId`: RustBuffer.ByValue,`points`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_phomu_ffi_fn_func_phomu_session_cheat(`handle`: RustBuffer.ByValue,`cheat`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Long
+fun uniffi_phomu_ffi_fn_func_phomu_session_context(`handle`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_phomu_ffi_fn_func_phomu_session_decade_hint(`handle`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_phomu_ffi_fn_func_phomu_session_disclose(`handle`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_phomu_ffi_fn_func_phomu_session_draw(`handle`: RustBuffer.ByValue,`source`: RustBuffer.ByValue,`song`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_phomu_ffi_fn_func_phomu_session_end(`handle`: RustBuffer.ByValue,`winnerId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_phomu_ffi_fn_func_phomu_session_init_timeline(`handle`: RustBuffer.ByValue,`years`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_phomu_ffi_fn_func_phomu_session_lock_answers(`handle`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_phomu_ffi_fn_func_phomu_session_new(`config`: RustBuffer.ByValue,`players`: RustBuffer.ByValue,`teams`: RustBuffer.ByValue,`catalogue`: RustBuffer.ByValue,`seed`: Long,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_phomu_ffi_fn_func_phomu_session_next_round(`handle`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_phomu_ffi_fn_func_phomu_session_remove_team(`handle`: RustBuffer.ByValue,`teamId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_phomu_ffi_fn_func_phomu_session_remove_timeline_year(`handle`: RustBuffer.ByValue,`year`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_phomu_ffi_fn_func_phomu_session_reset_scores(`handle`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_phomu_ffi_fn_func_phomu_session_restore_rng_state(`handle`: RustBuffer.ByValue,`state`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_phomu_ffi_fn_func_phomu_session_reveal(`handle`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_phomu_ffi_fn_func_phomu_session_set_config(`handle`: RustBuffer.ByValue,`config`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_phomu_ffi_fn_func_phomu_session_skip_broken_song(`handle`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_phomu_ffi_fn_func_phomu_session_snapshot(`handle`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_phomu_ffi_fn_func_phomu_session_start(`handle`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_phomu_ffi_fn_func_phomu_session_timeout(`handle`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_phomu_ffi_fn_func_phomu_session_vibe_options_with_cheat(`handle`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun ffi_phomu_ffi_rustbuffer_alloc(`size`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1026,7 +1140,34 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_phomu_ffi_checksum_func_phomu_message_key() != 12864.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_add_timeline_year() != 50212.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_advance_phase() != 21962.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_answer() != 45823.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_answer_raw() != 21026.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_assign_player_to_team() != 50862.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_award_points() != 32695.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_cheat() != 34058.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_context() != 2555.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_decade_hint() != 55381.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_disclose() != 30200.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_draw() != 21863.toShort()) {
@@ -1035,19 +1176,49 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_end() != 33620.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_init_timeline() != 36773.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_lock_answers() != 63835.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_new() != 25222.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_next_round() != 59417.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_remove_team() != 56542.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_remove_timeline_year() != 19525.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_reset_scores() != 47.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_restore_rng_state() != 59007.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_reveal() != 63488.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_set_config() != 35274.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_skip_broken_song() != 52057.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_snapshot() != 20147.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_start() != 55823.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_timeout() != 57332.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_vibe_options_with_cheat() != 21733.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
 }
@@ -2489,6 +2660,62 @@ public object FfiConverterTypePhomuSessionSnapshot: FfiConverterRustBuffer<Phomu
             FfiConverterSequenceTypePhomuTeamScore.write(value.`teamScores`, buf)
             FfiConverterBoolean.write(value.`isGameOver`, buf)
             FfiConverterOptionalString.write(value.`winnerId`, buf)
+    }
+}
+
+
+
+/**
+ * The identity of the song of the round.
+ *
+ * WHY the identity is a record of its own: the question phase has no field
+ * for it — the identity is released only when the round asks for it
+ * (docs/design/PLATFORM-ARCHITECTURE.md § 10.2, rule C-1). The record
+ * exists so that a shell may ask for it.
+ *
+ * EXAMPLE: the identity of the song of 1985 carries the title, the artist
+ * and the year `1985`.
+ */
+data class PhomuSongIdentity (
+    /**
+     * The title of the song.
+     */
+    var `title`: kotlin.String, 
+    /**
+     * The artist of the song.
+     */
+    var `artist`: kotlin.String, 
+    /**
+     * The year of the release.
+     */
+    var `year`: kotlin.Int
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePhomuSongIdentity: FfiConverterRustBuffer<PhomuSongIdentity> {
+    override fun read(buf: ByteBuffer): PhomuSongIdentity {
+        return PhomuSongIdentity(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: PhomuSongIdentity) = (
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterString.allocationSize(value.`artist`) +
+            FfiConverterInt.allocationSize(value.`year`)
+    )
+
+    override fun write(value: PhomuSongIdentity, buf: ByteBuffer) {
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterString.write(value.`artist`, buf)
+            FfiConverterInt.write(value.`year`, buf)
     }
 }
 
@@ -4129,6 +4356,38 @@ public object FfiConverterOptionalUInt: FfiConverterRustBuffer<kotlin.UInt?> {
 /**
  * @suppress
  */
+public object FfiConverterOptionalInt: FfiConverterRustBuffer<kotlin.Int?> {
+    override fun read(buf: ByteBuffer): kotlin.Int? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterInt.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.Int?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterInt.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.Int?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterInt.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalBoolean: FfiConverterRustBuffer<kotlin.Boolean?> {
     override fun read(buf: ByteBuffer): kotlin.Boolean? {
         if (buf.get().toInt() == 0) {
@@ -4679,6 +4938,40 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     
 
         /**
+         * Add a year to the timeline of the round.
+         *
+         * # Errors
+         * Returns the failure of the base when the handle is unknown.
+         */
+    @Throws(PhomuException::class) fun `phomuSessionAddTimelineYear`(`handle`: PhomuSessionHandle, `year`: kotlin.Int): List<kotlin.Int> {
+            return FfiConverterSequenceInt.lift(
+    uniffiRustCallWithError(PhomuException) { _status ->
+    UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_session_add_timeline_year(
+        FfiConverterTypePhomuSessionHandle.lower(`handle`),FfiConverterInt.lower(`year`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Move the round into another phase.
+         *
+         * # Errors
+         * Returns the failure of the base when the handle is unknown, when the
+         * automaton does not allow the transition, and when the answers of the
+         * round are not locked in.
+         */
+    @Throws(PhomuException::class) fun `phomuSessionAdvancePhase`(`handle`: PhomuSessionHandle, `phase`: kotlin.String): PhomuSessionSnapshot {
+            return FfiConverterTypePhomuSessionSnapshot.lift(
+    uniffiRustCallWithError(PhomuException) { _status ->
+    UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_session_advance_phase(
+        FfiConverterTypePhomuSessionHandle.lower(`handle`),FfiConverterString.lower(`phase`),_status)
+}
+    )
+    }
+    
+
+        /**
          * Submit the answer of the active player.
          *
          * # Errors
@@ -4689,6 +4982,145 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCallWithError(PhomuException) { _status ->
     UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_session_answer(
         FfiConverterTypePhomuSessionHandle.lower(`handle`),FfiConverterTypePhomuAnswer.lower(`answer`),FfiConverterOptionalUInt.lower(`answeredInSeconds`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Submit an answer that the shell judged itself.
+         *
+         * WHY the command exists: the modes that ask for a free answer are judged
+         * by the base. A mode whose answer the shell knows best is submitted with
+         * this command; the shell states what it thinks, and the base decides.
+         *
+         * # Errors
+         * Returns the failure of the base when the handle is unknown, when the
+         * round does not accept answers, or when the player is unknown.
+         */
+    @Throws(PhomuException::class) fun `phomuSessionAnswerRaw`(`handle`: PhomuSessionHandle, `playerId`: kotlin.String, `answer`: kotlin.String, `isCorrect`: kotlin.Boolean, `pointsAwarded`: kotlin.Long, `answeredInSeconds`: kotlin.UInt?): PhomuSessionSnapshot {
+            return FfiConverterTypePhomuSessionSnapshot.lift(
+    uniffiRustCallWithError(PhomuException) { _status ->
+    UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_session_answer_raw(
+        FfiConverterTypePhomuSessionHandle.lower(`handle`),FfiConverterString.lower(`playerId`),FfiConverterString.lower(`answer`),FfiConverterBoolean.lower(`isCorrect`),FfiConverterLong.lower(`pointsAwarded`),FfiConverterOptionalUInt.lower(`answeredInSeconds`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Assign a player to a team — or remove the player from the team.
+         *
+         * # Errors
+         * Returns the failure of the base when the handle is unknown, when the
+         * player is unknown, or when the team is unknown.
+         */
+    @Throws(PhomuException::class) fun `phomuSessionAssignPlayerToTeam`(`handle`: PhomuSessionHandle, `playerId`: kotlin.String, `teamId`: kotlin.String?): PhomuSessionSnapshot {
+            return FfiConverterTypePhomuSessionSnapshot.lift(
+    uniffiRustCallWithError(PhomuException) { _status ->
+    UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_session_assign_player_to_team(
+        FfiConverterTypePhomuSessionHandle.lower(`handle`),FfiConverterString.lower(`playerId`),FfiConverterOptionalString.lower(`teamId`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Credit or debit points of a player or a team.
+         *
+         * # Errors
+         * Returns the failure of the base when the handle is unknown or when the
+         * session knows neither a player nor a team with that identifier.
+         */
+    @Throws(PhomuException::class) fun `phomuSessionAwardPoints`(`handle`: PhomuSessionHandle, `entityId`: kotlin.String, `points`: kotlin.Long): PhomuSessionSnapshot {
+            return FfiConverterTypePhomuSessionSnapshot.lift(
+    uniffiRustCallWithError(PhomuException) { _status ->
+    UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_session_award_points(
+        FfiConverterTypePhomuSessionHandle.lower(`handle`),FfiConverterString.lower(`entityId`),FfiConverterLong.lower(`points`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Use a helper of the round — the decade hint or the joker.
+         *
+         * WHY the base decides: the helpers cost points, and the cost is a rule of
+         * the base. The command returns the penalty in points.
+         *
+         * # Errors
+         * Returns the failure of the base when the handle is unknown, when the
+         * cheat is not one the round allows, or when it has already been used.
+         */
+    @Throws(PhomuException::class) fun `phomuSessionCheat`(`handle`: PhomuSessionHandle, `cheat`: kotlin.String): kotlin.Long {
+            return FfiConverterLong.lift(
+    uniffiRustCallWithError(PhomuException) { _status ->
+    UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_session_cheat(
+        FfiConverterTypePhomuSessionHandle.lower(`handle`),FfiConverterString.lower(`cheat`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The context of the round — the years of the timeline and the pack of the
+         * song.
+         *
+         * WHY the command exists: a shell that draws the timeline before the first
+         * card needs the years of it, and the years are the rule of the base
+         * (docs/design/PLATFORM-ARCHITECTURE.md § 10.2, rule C-1).
+         *
+         * # Errors
+         * Returns the failure of the base when the handle is unknown or when the
+         * round has no song.
+         */
+    @Throws(PhomuException::class) fun `phomuSessionContext`(`handle`: PhomuSessionHandle): PhomuRoundContext {
+            return FfiConverterTypePhomuRoundContext.lift(
+    uniffiRustCallWithError(PhomuException) { _status ->
+    UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_session_context(
+        FfiConverterTypePhomuSessionHandle.lower(`handle`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The decade of the song of the round — the hint of the Timeline mode.
+         *
+         * WHY the base answers and not the shell: the decade is the year of the
+         * song, and the year is the answer of the mode. Only the base may turn it
+         * into a hint.
+         *
+         * # Errors
+         * Returns the failure of the base when the handle is unknown.
+         */
+    @Throws(PhomuException::class) fun `phomuSessionDecadeHint`(`handle`: PhomuSessionHandle): kotlin.Int? {
+            return FfiConverterOptionalInt.lift(
+    uniffiRustCallWithError(PhomuException) { _status ->
+    UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_session_decade_hint(
+        FfiConverterTypePhomuSessionHandle.lower(`handle`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The identity of the song of the round.
+         *
+         * WHY the command exists: the modes that need the identity during the
+         * round — the Vibe-Check, the Hint-Master — ask the base for it. The
+         * question phase has no field for it (docs/design/PLATFORM-ARCHITECTURE.md
+         * § 10.2, rule C-1).
+         *
+         * # Errors
+         * Returns the failure of the base when the handle is unknown or when the
+         * round has no song.
+         */
+    @Throws(PhomuException::class) fun `phomuSessionDisclose`(`handle`: PhomuSessionHandle): PhomuSongIdentity {
+            return FfiConverterTypePhomuSongIdentity.lift(
+    uniffiRustCallWithError(PhomuException) { _status ->
+    UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_session_disclose(
+        FfiConverterTypePhomuSessionHandle.lower(`handle`),_status)
 }
     )
     }
@@ -4730,6 +5162,52 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     
 
         /**
+         * Start the timeline of the round with the given years.
+         *
+         * WHY the command exists: the timeline of the round is the rule of the
+         * base, and the years of it are the years of the packs the party chose.
+         * The base prepares them itself when it draws a song — but a shell that
+         * wants to show the timeline before the first card has to be able to set
+         * them.
+         *
+         * # Errors
+         * Returns the failure of the base when the handle is unknown or when the
+         * years are not three distinct numbers.
+         */
+    @Throws(PhomuException::class) fun `phomuSessionInitTimeline`(`handle`: PhomuSessionHandle, `years`: List<kotlin.Int>): List<kotlin.Int> {
+            return FfiConverterSequenceInt.lift(
+    uniffiRustCallWithError(PhomuException) { _status ->
+    UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_session_init_timeline(
+        FfiConverterTypePhomuSessionHandle.lower(`handle`),FfiConverterSequenceInt.lower(`years`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Lock the answers of the round in.
+         *
+         * WHY the command exists: the reveal refuses a round whose answers are
+         * not locked in — that is the rule that keeps the solution away from the
+         * players while an answer could still arrive (GAME-002). A shell that
+         * cannot lock the answers in cannot release the solution at all.
+         *
+         * # Errors
+         * Returns the failure of the base when the handle is unknown, when the
+         * round does not accept answers, or when fewer answers are in than the
+         * round expects.
+         */
+    @Throws(PhomuException::class) fun `phomuSessionLockAnswers`(`handle`: PhomuSessionHandle): PhomuSessionSnapshot {
+            return FfiConverterTypePhomuSessionSnapshot.lift(
+    uniffiRustCallWithError(PhomuException) { _status ->
+    UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_session_lock_answers(
+        FfiConverterTypePhomuSessionHandle.lower(`handle`),_status)
+}
+    )
+    }
+    
+
+        /**
          * Create a session.
          *
          * # Errors
@@ -4762,6 +5240,76 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     
 
         /**
+         * Remove a team and clear the memberships.
+         *
+         * # Errors
+         * Returns the failure of the base when the handle is unknown or when the
+         * team is unknown.
+         */
+    @Throws(PhomuException::class) fun `phomuSessionRemoveTeam`(`handle`: PhomuSessionHandle, `teamId`: kotlin.String): PhomuSessionSnapshot {
+            return FfiConverterTypePhomuSessionSnapshot.lift(
+    uniffiRustCallWithError(PhomuException) { _status ->
+    UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_session_remove_team(
+        FfiConverterTypePhomuSessionHandle.lower(`handle`),FfiConverterString.lower(`teamId`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Remove a year from the timeline of the round.
+         *
+         * # Errors
+         * Returns the failure of the base when the handle is unknown or when the
+         * timeline does not carry the year.
+         */
+    @Throws(PhomuException::class) fun `phomuSessionRemoveTimelineYear`(`handle`: PhomuSessionHandle, `year`: kotlin.Int): List<kotlin.Int> {
+            return FfiConverterSequenceInt.lift(
+    uniffiRustCallWithError(PhomuException) { _status ->
+    UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_session_remove_timeline_year(
+        FfiConverterTypePhomuSessionHandle.lower(`handle`),FfiConverterInt.lower(`year`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Set every score back to zero.
+         *
+         * # Errors
+         * Returns the failure of the base when the handle is unknown.
+         */
+    @Throws(PhomuException::class) fun `phomuSessionResetScores`(`handle`: PhomuSessionHandle): PhomuSessionSnapshot {
+            return FfiConverterTypePhomuSessionSnapshot.lift(
+    uniffiRustCallWithError(PhomuException) { _status ->
+    UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_session_reset_scores(
+        FfiConverterTypePhomuSessionHandle.lower(`handle`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Restore the state of the generator of the session.
+         *
+         * WHY the command exists: a session that was persisted has to continue
+         * with the same generator — otherwise the next song would be a different
+         * one than the round promised.
+         *
+         * # Errors
+         * Returns the failure of the base when the handle is unknown.
+         */
+    @Throws(PhomuException::class) fun `phomuSessionRestoreRngState`(`handle`: PhomuSessionHandle, `state`: kotlin.ULong): PhomuSessionSnapshot {
+            return FfiConverterTypePhomuSessionSnapshot.lift(
+    uniffiRustCallWithError(PhomuException) { _status ->
+    UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_session_restore_rng_state(
+        FfiConverterTypePhomuSessionHandle.lower(`handle`),FfiConverterULong.lower(`state`),_status)
+}
+    )
+    }
+    
+
+        /**
          * Release the solution of the round.
          *
          * WHY the reveal has its own type: the question phase must not be able to
@@ -4774,6 +5322,43 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
             return FfiConverterTypePhomuRevealView.lift(
     uniffiRustCallWithError(PhomuException) { _status ->
     UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_session_reveal(
+        FfiConverterTypePhomuSessionHandle.lower(`handle`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Replace the configuration of the session.
+         *
+         * # Errors
+         * Returns the failure of the base when the handle is unknown.
+         */
+    @Throws(PhomuException::class) fun `phomuSessionSetConfig`(`handle`: PhomuSessionHandle, `config`: PhomuGameConfig): PhomuSessionSnapshot {
+            return FfiConverterTypePhomuSessionSnapshot.lift(
+    uniffiRustCallWithError(PhomuException) { _status ->
+    UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_session_set_config(
+        FfiConverterTypePhomuSessionHandle.lower(`handle`),FfiConverterTypePhomuGameConfig.lower(`config`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Skip a song that cannot be played.
+         *
+         * WHY the command exists: a song whose data is broken — a missing cover, a
+         * link that leads nowhere — has to be skippable. The base picks the next
+         * song and the round continues.
+         *
+         * # Errors
+         * Returns the failure of the base when the handle is unknown or when no
+         * song is left.
+         */
+    @Throws(PhomuException::class) fun `phomuSessionSkipBrokenSong`(`handle`: PhomuSessionHandle): PhomuRoundView {
+            return FfiConverterTypePhomuRoundView.lift(
+    uniffiRustCallWithError(PhomuException) { _status ->
+    UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_session_skip_broken_song(
         FfiConverterTypePhomuSessionHandle.lower(`handle`),_status)
 }
     )
@@ -4807,6 +5392,48 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCallWithError(PhomuException) { _status ->
     UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_session_start(
         FfiConverterTypePhomuSessionHandle.lower(`handle`),FfiConverterULong.lower(`nowMs`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * End the round without an answer — the timeout.
+         *
+         * WHY the command exists: a round that nobody answered has to be closable —
+         * because it timed out, because a player left the table or because a card
+         * was mis-scanned. Without this command every other command refuses and the
+         * game stops (docs/qa/QA-11-RUST-BASE.md, QA-RST-002).
+         *
+         * # Errors
+         * Returns the failure of the base when the handle is unknown, when the
+         * round is not in a phase that a timeout can end, or when the game has
+         * already ended.
+         */
+    @Throws(PhomuException::class) fun `phomuSessionTimeout`(`handle`: PhomuSessionHandle): PhomuRevealView {
+            return FfiConverterTypePhomuRevealView.lift(
+    uniffiRustCallWithError(PhomuException) { _status ->
+    UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_session_timeout(
+        FfiConverterTypePhomuSessionHandle.lower(`handle`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * The options of the Vibe-Check with the cheat applied.
+         *
+         * WHY the base builds them: the cheated list has to keep the correct mood
+         * of the song, and only the base knows which mood that is.
+         *
+         * # Errors
+         * Returns the failure of the base when the handle is unknown.
+         */
+    @Throws(PhomuException::class) fun `phomuSessionVibeOptionsWithCheat`(`handle`: PhomuSessionHandle): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCallWithError(PhomuException) { _status ->
+    UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_session_vibe_options_with_cheat(
+        FfiConverterTypePhomuSessionHandle.lower(`handle`),_status)
 }
     )
     }

@@ -41,6 +41,25 @@ pub const EXPORTED_FUNCTIONS: &[&str] = &[
     "phomu_session_end",
     "phomu_media_plan",
     "phomu_message_key",
+    "phomu_session_lock_answers",
+    "phomu_session_timeout",
+    "phomu_session_advance_phase",
+    "phomu_session_answer_raw",
+    "phomu_session_award_points",
+    "phomu_session_add_timeline_year",
+    "phomu_session_remove_timeline_year",
+    "phomu_session_init_timeline",
+    "phomu_session_decade_hint",
+    "phomu_session_vibe_options_with_cheat",
+    "phomu_session_cheat",
+    "phomu_session_disclose",
+    "phomu_session_skip_broken_song",
+    "phomu_session_assign_player_to_team",
+    "phomu_session_remove_team",
+    "phomu_session_reset_scores",
+    "phomu_session_set_config",
+    "phomu_session_restore_rng_state",
+    "phomu_session_context",
 ];
 
 /// Every type the bridge exports.
@@ -61,6 +80,7 @@ pub const EXPORTED_TYPES: &[&str] = &[
     "PhomuScoreSnapshot",
     "PhomuSessionHandle",
     "PhomuSessionSnapshot",
+    "PhomuSongIdentity",
     "PhomuSongSummary",
     "PhomuTeam",
 ];
@@ -71,8 +91,8 @@ pub const EXPORTED_TYPES: &[&str] = &[
 /// fingerprint has to change when a symbol is added, renamed or removed — and
 /// nothing else.
 ///
-/// EXAMPLE: the fingerprint of the surface of version 1.1.0 is
-/// `0x2e486765000e97b0`.
+/// EXAMPLE: the fingerprint of the surface of version 1.2.0 is
+/// `0x86417a67055af8b6`.
 pub fn surface_fingerprint() -> u64 {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     for symbol in EXPORTED_FUNCTIONS.iter().chain(EXPORTED_TYPES.iter()) {

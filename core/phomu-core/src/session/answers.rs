@@ -55,6 +55,31 @@ impl Cheat {
             Cheat::VibeCheckOptions => "vibe-check-options",
         }
     }
+
+    /// The cheat of an identifier.
+    ///
+    /// WHY the function exists: a shell names the helper it wants — the
+    /// decade hint of the Timeline mode, the joker, the music cheat of the
+    /// Hint-Master. The identifier is the same in the locale files and on
+    /// the wire, so a shell that does not know the enumeration can still
+    /// name the helper it wants.
+    ///
+    /// EXAMPLE: `Cheat::from_str("timeline-joker")` is
+    /// `Some(Cheat::TimelineJoker)`.
+    #[expect(
+        clippy::should_implement_trait,
+        reason = "a total lookup that returns Option; an unknown identifier is a value to report, not an error to raise"
+    )]
+    pub fn from_str(value: &str) -> Option<Self> {
+        match value {
+            "timeline-decade-hint" => Some(Cheat::TimelineDecadeHint),
+            "timeline-joker" => Some(Cheat::TimelineJoker),
+            "hint-master-music" => Some(Cheat::HintMasterMusic),
+            "survivor-artist" => Some(Cheat::SurvivorArtist),
+            "vibe-check-options" => Some(Cheat::VibeCheckOptions),
+            _ => None,
+        }
+    }
 }
 
 impl Session {
