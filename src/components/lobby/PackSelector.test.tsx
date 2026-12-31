@@ -7,6 +7,17 @@ import { createRoot, type Root } from 'react-dom/client';
 import { PackSelector } from './PackSelector';
 import { PHOMU_CONFIG } from '@/config/game-config';
 import i18n from '@/i18n/config';
+import type { PhomuSong } from '@/types/song';
+
+const mockCatalogueState = vi.hoisted(() => ({
+  records: [] as PhomuSong[],
+  isLoading: false,
+  failure: null as string | null,
+}));
+
+vi.mock('@/hooks/useCatalogueRecords', () => ({
+  useCatalogueRecords: () => mockCatalogueState,
+}));
 
 const ALL_PACKS = PHOMU_CONFIG.SONG_PACKS;
 
@@ -19,6 +30,11 @@ describe('PackSelector', () => {
       globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
     ).IS_REACT_ACT_ENVIRONMENT = true;
     await i18n.changeLanguage('de');
+    mockCatalogueState.records = Array.from({ length: 42 }, (_, index) => ({
+      id: `song-${index}`,
+    })) as PhomuSong[];
+    mockCatalogueState.isLoading = false;
+    mockCatalogueState.failure = null;
 
     container = document.createElement('div');
     document.body.appendChild(container);
@@ -101,5 +117,24 @@ describe('PackSelector', () => {
       resetBtn!.click();
     });
     expect(onChangeReset).toHaveBeenCalledWith([ALL_PACKS[0]!.id]);
+  });
+
+  it('renders the dynamic catalogue song count in the footer badge', () => {
+    mockCatalogueState.records = Array.from({ length: 42 }, (_, index) => ({
+      id: `song-${index}`,
+    })) as PhomuSong[];
+
+    renderSelector([ALL_PACKS[0]!.id]);
+
+    expect(container.textContent).toContain('Über 42 Songs bereit zum Spielen');
+  });
+
+  it('omits the footer badge while the catalogue has zero loaded records', () => {
+    mockCatalogueState.records = [];
+    mockCatalogueState.isLoading = true;
+
+    renderSelector([ALL_PACKS[0]!.id]);
+
+    expect(container.textContent).not.toContain('Songs bereit zum Spielen');
   });
 });

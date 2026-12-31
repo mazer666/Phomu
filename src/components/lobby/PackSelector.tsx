@@ -5,6 +5,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PHOMU_CONFIG } from '@/config/game-config';
 import { Icon } from '@/components/art/Icon';
+import { useCatalogueRecords } from '@/hooks/useCatalogueRecords';
 
 interface PackSelectorProps {
   selectedPacks: string[];
@@ -13,6 +14,7 @@ interface PackSelectorProps {
 
 export function PackSelector({ selectedPacks, onChange }: PackSelectorProps) {
   const { t } = useTranslation();
+  const { records } = useCatalogueRecords();
   const allPacks = PHOMU_CONFIG.SONG_PACKS;
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -231,12 +233,16 @@ export function PackSelector({ selectedPacks, onChange }: PackSelectorProps) {
       </div>
 
       {/* Footer badge */}
-      <div className="flex items-center gap-2 justify-center bg-white/5 py-2 rounded-xl border border-white/5">
-        <span className="animate-pulse"><Icon name="star" size={20} /></span>
-        <p className="text-[9px] opacity-50 font-black uppercase tracking-wider">
-          {t('lobby.packs.footer', { count: 1000 })}
-        </p>
-      </div>
+      {records.length > 0 && (
+        <div className="flex items-center gap-2 justify-center bg-white/5 py-2 rounded-xl border border-white/5">
+          <span className="animate-pulse">
+            <Icon name="star" size={20} />
+          </span>
+          <p className="text-[9px] opacity-50 font-black uppercase tracking-wider">
+            {t('lobby.packs.footer', { count: records.length })}
+          </p>
+        </div>
+      )}
     </div>
   );
 }
