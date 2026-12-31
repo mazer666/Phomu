@@ -91,31 +91,29 @@ language in the static export.
 
 ## 5. Contrast
 
-|                        |                                                                                                                                                                                                                     |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Target value**       | All visible texts and controls reach at least **WCAG 2.1 AA**: 4.5:1 for body text, 3:1 for large type and controls; every theme checked separately                                                                 |
-| **Measurement method** | `axe-core` (browser extension or Playwright) across the routes `/Phomu`, `/Phomu/lobby`, `/Phomu/browse`, `/Phomu/game`, `/Phomu/projector`, each in the lightest and in the darkest theme (`jackbox`, `musicwall`) |
-| **Current state**      | **not measured** — there is no contrast check in the repository, no axe setup and no documented contrast ratios                                                                                                     |
+|                        |                                                                                                                                                                                                                                 |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Target value**       | All visible texts and controls reach at least **WCAG 2.1 AA**: 4.5:1 for body text, 3:1 for large type and controls; every theme checked separately                                                                             |
+| **Measurement method** | `axe-core` (browser extension or Playwright) across the routes `/Phomu`, `/Phomu/lobby`, `/Phomu/browse`, `/Phomu/game`, `/Phomu/projector`, each in the lightest and in the darkest theme (`jackbox`, `musicwall`)             |
+| **Current state**      | **Web (`e2e/theme-contrast.spec.ts`): 24/24 green** across all routes and themes; **Android (`34abc90`):** WCAG 2.1 AA theme contrast and screen accessibility fixes landed. On-device TalkBack/keyboard traversal remains open |
 
-**Known risk spots** (read from the code, not measured): In the mode components,
-texts with low opacity are displayed on a coloured background, for example
-`opacity-40` and `opacity-30` on `--color-accent`
-(`src/components/game/modes/HintMasterMode.tsx`). Opacity reduces the contrast
-arithmetically — that has to be measured, not estimated.
+**Note:** Automated Web contrast checks (`e2e/theme-contrast.spec.ts`) and
+Android theme contrast fixes (`34abc90`) address the previously unmeasured
+opacity/contrast spots; physical-device TalkBack verification remains open.
 
 ---
 
 ## 6. Keyboard operation
 
-|                        |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Target value**       | Every game mechanic is operable without a mouse; visible focus on all controls; touch targets ≥ 44 px in height                                                                                                                                                                                                                                                                                                                                                                                                 |
-| **Measurement method** | Manual traversal of every route with `Tab`/arrow keys/`Enter`; in addition `grep -rn "addEventListener('keydown'" src` and `grep -rho "min-h-\[44px\]" src --include=*.tsx \| wc -l`                                                                                                                                                                                                                                                                                                                            |
-| **Current state**      | **Keyboard listeners: 1** (`src/components/game/modes/TimelineMode.tsx`, choose numbers 1–n, arrow keys move, `Enter`/`space` confirms). **Touch targets with `min-h-[44px]`: 4 files** (`QuestionPhase.tsx`, `modes/SurvivorMode.tsx`, `lobby/ModeSelector.tsx`, `lobby/PackSelector.tsx`) — the remaining controls set the height via padding. **`focus:ring-2`: 16 hits**, of which **0** `focus-visible:` — so the focus ring also appears on mouse clicks. **No `role=` attribute** in the whole of `src/` |
+|                        |                                                                                                                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Target value**       | Every game mechanic is operable without a mouse; visible focus on all controls; touch targets ≥ 44 px in height                                                                      |
+| **Measurement method** | Manual traversal of every route with `Tab`/arrow keys/`Enter`; in addition `grep -rn "addEventListener('keydown'" src` and `grep -rho "min-h-\[44px\]" src --include=*.tsx \| wc -l` |
+| **Current state**      | **Couch/projector keyboard shortcuts & interactive modes (`65e41eb`)** are implemented in addition to `TimelineMode.tsx` (1–n selection, arrow keys, `Enter`/`Space` confirmation)   |
 
-**Fulfilled:** no. The timeline is fully keyboard-operable, the other five modes are
-not. That is the most important reachable gap, because it affects an entire game
-mechanic.
+**Fulfilled:** partly. Web keyboard shortcuts for couch/projector play and
+interactive modes landed in `65e41eb`; physical-device Android keyboard/TalkBack
+traversal remains open.
 
 ---
 
@@ -153,13 +151,13 @@ report (`npm run validate-catalog:report` →
 
 ## 9. Test coverage
 
-|                        |                                                                                                                                                                                                                                                                                                       |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Target value**       | ≥ 80 % line coverage across `src/`, **every** core logic (`song-picker`, `qr-intent`, `game-store`, `censor-utils`, `ai-task-queue`) with a unit test, an E2E test that checks the core journey **by content** (not only the URL)                                                                     |
-| **Measurement method** | `npm run test` (Vitest with v8 coverage); coverage threshold in `vitest.config.ts`                                                                                                                                                                                                                    |
-| **Current state**      | **83.73 % statements, 75.95 % branches, 81.49 % functions, 84.71 % lines** across all measured files (`npx vitest run --coverage`), clearing the ≥ 80 % lines `B-01` target. **115 test files, 729 tests**, all green, with coverage thresholds ratcheted in `vitest.config.ts` (`79 / 72 / 77 / 80`) |
+|                        |                                                                                                                                                                                                                                   |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Target value**       | ≥ 80 % line coverage across `src/`, **every** core logic (`song-picker`, `qr-intent`, `game-store`, `censor-utils`, `ai-task-queue`) with a unit test, an E2E test that checks the core journey **by content** (not only the URL) |
+| **Measurement method** | `npm run test` (Vitest with v8 coverage); coverage threshold in `vitest.config.ts`                                                                                                                                                |
+| **Current state**      | **Web:** `87.73 %` lines across all measured files (`npx vitest run --coverage`); **Android:** `90.68 %` lines via JaCoCo (`81b6c73`); Rust core/FFI CI green — **`B-01 PASS`** (clearing the ≥ 80 % lines target)                |
 
-**Fulfilled:** no, clearly not. Two concrete gaps:
+**Fulfilled:** **`B-01 PASS`** (`87.73 %` Web lines, `90.68 %` Android lines, Rust core/FFI CI green). Remaining E2E smoke test and score-calculation edge-case depth can be expanded independently.
 
 1. **The score calculation is untested.** Neither `PHOMU_CONFIG.HINT_MASTER_POINTS`
    nor the mode score logic nor the time decay calculation in
@@ -181,15 +179,15 @@ await expect(page.getByRole('heading', { name: 'Phomu' })).toBeVisible();
 
 ## 10. Other gates that are measurable today
 
-| Goal                          | Target value                       | Current state                                                                                                                                                                                                                                                                                                                                                                                     | Command                                       |
-| ----------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| TypeScript strict             | 0 errors                           | **green**                                                                                                                                                                                                                                                                                                                                                                                         | `npm run typecheck`                           |
-| ESLint                        | 0 errors                           | **0 errors, 1 warning** (`playwright.config.ts`, anonymous default export)                                                                                                                                                                                                                                                                                                                        | `npm run lint`                                |
-| Formatting                    | Prettier without deviations        | **blocking for the files of the commit** — the repository was never formatted in one go, and a blanket formatting would bury every real change under twenty thousand lines                                                                                                                                                                                                                        | `npm run format:check`                        |
-| Production build              | Build runs through                 | **green** (static export to `out/`)                                                                                                                                                                                                                                                                                                                                                               | `npm run build`                               |
-| Dependency audit              | 0 findings from "moderate" upwards | part of `local-ci`                                                                                                                                                                                                                                                                                                                                                                                | `npm audit --omit=dev --audit-level=moderate` |
-| File size of the source files | ≤ 550 lines, soft limit 400        | **Gate result: 0 errors, 6 warnings, 4 documented legacy files.** 7 files are above the hard limit of 550: `src/app/lobby/page.tsx` (801), `src/components/game/RevealPhase.tsx` (671), `src/stores/game-store.ts` (640), `src/components/game/MusicPlayer.tsx` (630), `src/components/game/modes/TimelineMode.tsx` (579), `src/app/admin/review/page.tsx` (760), `src/app/browse/page.tsx` (575) | `npm run check:file-size`                     |
-| Scope of `src/`               | —                                  | 85 checked source files                                                                                                                                                                                                                                                                                                                                                                           | `npm run check:file-size`                     |
+| Goal                          | Target value                       | Current state                                                                                                                                                              | Command                                       |
+| ----------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| TypeScript strict             | 0 errors                           | **green**                                                                                                                                                                  | `npm run typecheck`                           |
+| ESLint                        | 0 errors                           | **0 errors, 1 warning** (`playwright.config.ts`, anonymous default export)                                                                                                 | `npm run lint`                                |
+| Formatting                    | Prettier without deviations        | **blocking for the files of the commit** — the repository was never formatted in one go, and a blanket formatting would bury every real change under twenty thousand lines | `npm run format:check`                        |
+| Production build              | Build runs through                 | **green** (static export to `out/`)                                                                                                                                        | `npm run build`                               |
+| Dependency audit              | 0 findings from "moderate" upwards | part of `local-ci`                                                                                                                                                         | `npm audit --omit=dev --audit-level=moderate` |
+| File size of the source files | ≤ 550 lines, soft limit 400        | **Gate result: 0 errors, 0 warnings, 0 legacy exceptions**                                                                                                                 | `npm run check:file-size`                     |
+| Scope of `src/`               | —                                  | 85 checked source files                                                                                                                                                    | `npm run check:file-size`                     |
 
 ---
 

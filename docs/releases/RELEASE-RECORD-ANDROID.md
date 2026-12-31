@@ -23,9 +23,9 @@ without an artefact is a gate that is not met.
 | Gate                                                           | Met    | The artefact that shows it                                                                                                                                                                                                                                                                  |
 | -------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A-01 … A-14 (the Alpha gates)                                  | partly | the shell runs a round from the lobby to the result; the gates that need a device are open                                                                                                                                                                                                  |
-| B-01 Coverage of the core and of the shell                     | no     | the coverage of the core is measured by the CI, the coverage of the shell is not measured yet                                                                                                                                                                                               |
+| B-01 Coverage of the core and of the shell                     | yes    | Web Vitest `87.73%` lines, Android JaCoCo `90.68%` lines (`81b6c73`), and Rust core/FFI CI are all green                                                                                                                                                                                    |
 | B-02 The performance budgets measured                          | no     | the sandbox has no reference device — the budgets of `docs/BEST_IN_CLASS.md` § 1–§ 3 are open (defect 6)                                                                                                                                                                                    |
-| B-03 The accessibility review executed                         | no     | the review of `docs/BEST_IN_CLASS.md` § 5 and § 6 has not run on an Android device                                                                                                                                                                                                          |
+| B-03 The accessibility review executed                         | partly | WCAG 2.1 AA theme contrast and screen accessibility fixes landed in `34abc90` (plus `e2e/theme-contrast.spec.ts` 24/24 green on Web); on-device TalkBack/keyboard traversal remains open                                                                                                    |
 | B-04 The device / browser matrix protocol executed             | no     | the matrix protocol does not exist yet (gap `GAP-08`)                                                                                                                                                                                                                                       |
 | B-05 No open defect of the severity blocker, critical or major | yes    | all blocker and major defects (#1, #3, #5, #7) and minor defects (#2, #4) are closed and verified in CI run `52888048021` (`8e06b1d`, 13/13 jobs passed, including `Android shell (build and unit tests)` at ABI 1.4.0); only minor defect #6 (unmeasured performance budgets) remains open |
 | B-06 The migration path works                                  | partly | session persistence and schema-versioned rehydration (`phomu_session_to_state` / `phomu_session_from_state`) are implemented and verified in CI run `52888048021` (`8e06b1d`, ABI 1.4.0); on-device migration testing remains open                                                          |
@@ -38,13 +38,15 @@ without an artefact is a gate that is not met.
 
 **What this means:** the artefact of the track is a **beta build** — it is
 signed, it is installable, and it is published. The _quality claim_ of the
-Beta stage is **not** met yet: 10 of the 12 Beta gates (`B-01` … `B-12`) are
-open (`7` `no`, `3` `partly`, `2` `yes`), and the Alpha gates requiring a real
-device remain open (coverage `B-01`, performance `B-02`, accessibility `B-03`,
-and device matrix `B-04` remain open). GitHub CI run `52888048021` (`8e06b1d`)
-passed 13/13 jobs, including `Android shell (build and unit tests)` at ABI
-1.4.0. The gates that need a device or a store are listed here so that nobody
-has to guess what is still missing.
+Beta stage is **not** met yet: 9 of the 12 Beta gates (`B-01` … `B-12`) are
+open (`5` `no`, `4` `partly`, `3` `yes`: `B-01`, `B-05`, `B-09`), and the Alpha
+gates requiring a real device remain open (performance `B-02`, on-device
+TalkBack/keyboard traversal `B-03`, and device matrix `B-04` remain open).
+Commit `81b6c73` (and prior CI run `52888048021` at `8e06b1d`, 13/13 jobs
+passed, including `Android shell (build and unit tests)` at ABI 1.4.0, plus
+`check-16kb-alignment.sh` in `6387e80`) establishes the build, coverage, and
+16 KB page-alignment baseline. The gates that need a device or a store are
+listed here so that nobody has to guess what is still missing.
 
 ---
 

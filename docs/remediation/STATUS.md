@@ -8,7 +8,7 @@ what is still open, and what the owner has to decide.
 **Source of truth:** [`docs/qa/QA-09-REMEDIATION-BACKLOG.md`](../qa/QA-09-REMEDIATION-BACKLOG.md)
 — 28 items, 50 findings, estimated 18–26 working days.
 
-**Last updated:** 2026-10-27
+**Last updated:** 2026-12-31
 
 ---
 
@@ -53,27 +53,28 @@ the backlog is met, and the measurement is reproducible. Not "looks right".
 
 ## Stage 2 — Best-in-class core
 
-| Item | Finding                            | State                        | Evidence                                                                                                                                                                                                                                                                                                               |
-| ---- | ---------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2.1  | QA-ARC-001                         | **done**                     | The file-size gate gets three channels: new file over the soft limit is an error, a legacy file that grew is an error, a legacy file that shrank updates the recorded state                                                                                                                                            |
-| 2.2  | QA-ARC-002                         | **partly**                   | The files that grew are split and the file-size gate is green. Seven legacy files remain over the limit as documented exceptions; the split order is in the backlog                                                                                                                                                    |
-| 2.3  | QA-UX-001, QA-UX-002               | **open**                     | Live regions, focus management, roles and the keyboard path                                                                                                                                                                                                                                                            |
-| 2.4  | QA-ARC-005, QA-ARC-006             | **done**                     | The boundary check covers the raw catalogue and the config/utils/store edges                                                                                                                                                                                                                                           |
-| 2.5  | QA-UX-004, QA-SPO-004b             | **open**                     | The catalogue content becomes localised: `hints: { de, en }`                                                                                                                                                                                                                                                           |
-| 2.6  | QA-SEC-001, QA-SEC-002, QA-SPO-001 | **decided, partly executed** | The hosting model is **Cloudflare Pages** (ADR-0010, runbook in `docs/deployment/CLOUDFLARE.md`). QA-SEC-001 is closed. The three owner steps — account, token, repository secrets — are listed in the runbook. QA-SEC-002 and QA-SPO-001 need the functions, and the admin API needs an R2 bucket for the cover files |
-| 2.7  | QA-PERF-001                        | **open**                     | The covers move out of the repository and the payload of one round stays under 60 KB                                                                                                                                                                                                                                   |
-| 2.8  | QA-DOC-001                         | **done**                     | The project is under **AGPL-3.0-or-later**, GitHub reports `spdx_id: AGPL-3.0`. The licence consistency gate (`npm run check:license`) keeps it that way                                                                                                                                                               |
-| 2.9  | QA-ARC-007                         | **done**                     | The file-size gate covers `.rs` files                                                                                                                                                                                                                                                                                  |
-| 2.10 | QA scope gap                       | **done**                     | `docs/qa/QA-11-RUST-BASE.md` audits the Rust base with real cargo output                                                                                                                                                                                                                                               |
-| 2.11 | QA-RST-001, QA-RST-002, QA-RST-003 | **done**                     | The three P1 findings of the Rust base are closed — the bridge surface is declared and gated ([`docs/qa/QA-12-BRIDGE-SURFACE.md`](../qa/QA-12-BRIDGE-SURFACE.md))                                                                                                                                                      |
+| Item | Finding                            | State                        | Evidence                                                                                                                                                                                                                                                                                                                                                                           |
+| ---- | ---------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2.1  | QA-ARC-001                         | **done**                     | The file-size gate gets three channels: new file over the soft limit is an error, a legacy file that grew is an error, a legacy file that shrank updates the recorded state                                                                                                                                                                                                        |
+| 2.2  | QA-ARC-002                         | **done**                     | All legacy file-size exceptions are resolved (`npm run check:file-size`: 0 errors, 0 warnings, 0 legacy exceptions)                                                                                                                                                                                                                                                                |
+| 2.3  | QA-UX-001, QA-UX-002               | **partly**                   | Web keyboard shortcuts (`65e41eb` couch/projector shortcuts and interactive modes), focus management, live regions, and WCAG 2.1 AA theme contrast (`e2e/theme-contrast.spec.ts`: 24/24 green; Android `34abc90` a11y/contrast fixes) are in place; on-device TalkBack/keyboard traversal remains open                                                                             |
+| 2.4  | QA-ARC-005, QA-ARC-006             | **done**                     | The boundary check covers the raw catalogue and the config/utils/store edges                                                                                                                                                                                                                                                                                                       |
+| 2.5  | QA-UX-004, QA-SPO-004b             | **open**                     | The catalogue content becomes localised: `hints: { de, en }`                                                                                                                                                                                                                                                                                                                       |
+| 2.6  | QA-SEC-001, QA-SEC-002, QA-SPO-001 | **decided, partly executed** | The hosting model is **Cloudflare Pages** (ADR-0010, runbook in `docs/deployment/CLOUDFLARE.md`). QA-SEC-001 is closed, QA-SEC-002 is closed by removal (`CR-0002` Option B, static export `output: 'export'`), and QA-SPO-001 is closed via the WebAssembly Rust core (`1.1`). Only the three owner deployment steps — account, token, repository secrets — remain in the runbook |
+| 2.7  | QA-PERF-001                        | **open**                     | The covers move out of the repository and the payload of one round stays under 60 KB                                                                                                                                                                                                                                                                                               |
+| 2.8  | QA-DOC-001                         | **done**                     | The project is under **AGPL-3.0-or-later**, GitHub reports `spdx_id: AGPL-3.0`. The licence consistency gate (`npm run check:license`) keeps it that way                                                                                                                                                                                                                           |
+| 2.9  | QA-ARC-007                         | **done**                     | The file-size gate covers `.rs` files                                                                                                                                                                                                                                                                                                                                              |
+| 2.10 | QA scope gap                       | **done**                     | `docs/qa/QA-11-RUST-BASE.md` audits the Rust base with real cargo output                                                                                                                                                                                                                                                                                                           |
+| 2.11 | QA-RST-001, QA-RST-002, QA-RST-003 | **done**                     | The three P1 findings of the Rust base are closed — the bridge surface is declared and gated ([`docs/qa/QA-12-BRIDGE-SURFACE.md`](../qa/QA-12-BRIDGE-SURFACE.md))                                                                                                                                                                                                                  |
 
 ---
 
 ## Stage 3 — Excellence
 
-| Item    | Finding                                                    | State    | Evidence                                                 |
-| ------- | ---------------------------------------------------------- | -------- | -------------------------------------------------------- |
-| 3.1–3.7 | QA-DOC-003, performance budgets, E2E depth, licence polish | **open** | The stage is not started; it depends on the stages above |
+| Item         | Finding                                          | State      | Evidence                                                                                                                                                                                                                     |
+| ------------ | ------------------------------------------------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 3.1–3.4, 3.6 | QA-DOC-003, performance budgets, licence polish  | **open**   | Performance budgets on reference mobile hardware and remaining Stage 3 items depend on reference-device testing                                                                                                              |
+| 3.5, 3.7     | E2E depth, coverage, contrast, responsive checks | **partly** | Web Vitest `87.73%` lines, Android JaCoCo `90.68%` lines (`81b6c73`), `e2e/theme-contrast.spec.ts` (24/24 green), `e2e/game-table.spec.ts`, and `npm run check:all` (12 gates) are green; on-device Android E2E remains open |
 
 ---
 
@@ -87,9 +88,9 @@ The audit of the Rust base ([`docs/qa/QA-11-RUST-BASE.md`](../qa/QA-11-RUST-BASE
 | **QA-RST-002** — an unanswered round could not be closed through the exported surface                         | **done** | `Session::force_reveal` is exported as `phomu_session_timeout` (`platform/phomu-wasm/src/exports_session.rs:200`); the transition table is tested against the dead ends of the automaton in `core/phomu-core/tests/phase_escape.rs`                                 | `cargo test -p phomu-core`     |
 | **QA-RST-003** — 20 of the public operations of the session were unreachable from every shell                 | **done** | Every public operation of the session is declared in `platform/bridge-surface.json` with a bridge symbol or with a written exemption; the gate `scripts/check-bridge-surface.mjs` fails when an operation has neither, and its negative self-test has been seen red | `npm run check:bridge-surface` |
 
-The gate is the sixth of the eight gates of `npm run check:all`, and its negative self-test is `npm run check:bridge-surface:test`. The report is [`docs/qa/QA-12-BRIDGE-SURFACE.md`](../qa/QA-12-BRIDGE-SURFACE.md).
+The gate is part of the 12 gates of `npm run check:all`, and its negative self-test is `npm run check:bridge-surface:test`. The report is [`docs/qa/QA-12-BRIDGE-SURFACE.md`](../qa/QA-12-BRIDGE-SURFACE.md).
 
-**What stays open.** One operation of the session — `Session::from_state`, the rehydration of a stored state — is still not exported by any bridge. It is declared with a written exemption and named as **OPEN-BS-01** in the report; the decision whether the persisted state belongs to the wire model of the bridges belongs to the owner. The remaining findings of QA-11 (QA-RST-004 … QA-RST-011) are open and are not touched by this entry.
+**What stays open.** `Session::from_state` / `phomu_session_from_state` is now exported in ABI 1.3.0+ (`platform/phomu-ffi/src/session_persist.rs`), closing the former `OPEN-BS-01` persistence gap. The remaining findings of QA-11 (QA-RST-004 … QA-RST-011) are open and are not touched by this entry.
 
 ---
 
@@ -118,11 +119,10 @@ What still needs the owner, and what still needs work:
 
 - Three steps with the account: the Pages project, an API token with the
   permission _Cloudflare Pages: Edit_, and the two repository secrets.
-- **QA-SEC-002** — the admin API needs an **R2 bucket** for the cover files
-  before it can run as a Pages Function; the Workers runtime has no file
-  system.
-- **QA-SPO-001** — the round API is the same story: the base has to evaluate
-  the round on the server, so that the solution stays there.
+- **QA-SEC-002** is closed by removal (`CR-0002` Option B — static export
+  `output: 'export'`, no admin API or R2 bucket needed).
+- **QA-SPO-001** is closed via the WebAssembly Rust core (`1.1`), so no
+  server-side round API is required.
 
 **What the platform wave changes here:** the native shells need no server at
 all — the game rules are in the shared Rust core and run on the device. The
