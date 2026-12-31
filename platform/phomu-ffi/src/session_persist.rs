@@ -17,7 +17,12 @@ use crate::error::{PhomuError, failure, to_bridge_error};
 use crate::registry::{SessionEntry, catalogue_of, insert_session, session_of};
 
 /// Maximum permitted byte length of a persisted session JSON payload (256 KiB).
-pub const MAX_PERSISTED_STATE_BYTES: usize = 256 * 1024;
+///
+/// WHY the constant lives in the base: the WebAssembly bridge persists a
+/// session with the same limit, and a state that one bridge accepts and the
+/// other refuses is a state that does not travel
+/// (docs/design/BUILD-CONTRACT.md § 5.1, rule K-1).
+pub use phomu_core::facade::MAX_PERSISTED_STATE_BYTES;
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

@@ -7,6 +7,22 @@
 //! numbers belong here so that the lobby of every platform shows the same
 //! limits (docs/design/BUILD-CONTRACT.md § 5.1, rule K-1).
 
+/// The maximum length of a persisted session state, in bytes (256 KiB).
+///
+/// WHY the limit exists: the state of a session leaves the base as JSON and
+/// comes back from the storage of the shell. It is parsed before anything
+/// else is read from it, so a state that is longer than the limit is
+/// refused before it is parsed — the base never allocates for a length
+/// that nobody bounded.
+///
+/// WHY the number lives here: the two bridges persist a session and both
+/// have to refuse the same length, otherwise a state that one bridge
+/// accepts is rejected by the other (docs/design/BUILD-CONTRACT.md § 5.1,
+/// rule K-1).
+///
+/// EXAMPLE: a state of 300 KiB is refused by both bridges.
+pub const MAX_PERSISTED_STATE_BYTES: usize = 256 * 1024;
+
 /// The score a player needs to win a game (`src/config/game-config.ts:54`).
 ///
 /// EXAMPLE: a player with 10 points has won a game with the target 10.

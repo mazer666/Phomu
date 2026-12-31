@@ -34,6 +34,7 @@ pub mod config;
 pub mod exports;
 pub mod exports_session;
 pub mod json;
+pub mod persist;
 pub mod round;
 pub mod session;
 pub mod session_admin;

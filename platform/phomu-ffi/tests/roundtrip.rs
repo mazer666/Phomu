@@ -105,8 +105,8 @@ fn teams() -> Vec<PhomuTeam> {
 
 #[test]
 fn the_abi_version_is_part_of_the_surface() {
-    assert_eq!(phomu_abi_version(), "1.4.0");
-    assert_eq!(phomu_abi_versions(), vec!["1.4.0".to_string()]);
+    assert_eq!(phomu_abi_version(), "1.5.0");
+    assert_eq!(phomu_abi_versions(), vec!["1.5.0".to_string()]);
     assert!(phomu_abi_accepts(1, 0, 0, 1, 99, 0));
     assert!(!phomu_abi_accepts(2, 0, 0, 2, 99, 0));
     assert!(!phomu_abi_accepts(0, 1, 0, 0, 99, 0));
@@ -118,7 +118,7 @@ fn the_surface_fingerprint_is_stable() {
     // surface. A change of the surface therefore has to come with a change
     // of this number and with a bump of the ABI version
     // (docs/adr/ADR-0008-abi-version-and-the-exported-surface.md).
-    assert_eq!(surface_fingerprint(), 0xb93cdfafeb10de10);
+    assert_eq!(surface_fingerprint(), 0x3ed0_685e_7b8d_7784);
     assert!(EXPORTED_FUNCTIONS.contains(&"phomu_abi_version"));
 }
 

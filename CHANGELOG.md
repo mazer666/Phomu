@@ -32,6 +32,25 @@ document state, not as a version history.
 - The progress bar of the scoreboard no longer breaks when the win condition
   is zero.
 
+### Security — The YouTube link of the catalogue is checked by its host
+
+- Accept a YouTube value only as an HTTP or HTTPS URL whose host is one of
+  `youtube.com`, `www.youtube.com`, `m.youtube.com` or `youtu.be` and whose
+  path carries the video. A value that only mentions YouTube — such as
+  `javascript:alert(1)//youtube.com/watch?v=123` or
+  `http://evil.example/?youtube.com/watch?v=x` — is refused.
+
+### Added — The web shell persists a session
+
+- Export `phomu_session_to_state` and `phomu_session_from_state` in the
+  WebAssembly bridge. The state crosses as JSON in the same format as the
+  UniFFI bridge, is bounded at 256 KiB and refuses unknown fields.
+- Export `phomu_session_submit` in the UniFFI bridge as the name of the
+  declaration `platform/bridge-surface.json`; `phomu_session_answer` keeps
+  working unchanged.
+- Raise the ABI version to 1.5.0: the exported surface of the bridges grew
+  (`docs/adr/ADR-0008-abi-version-and-the-exported-surface.md`).
+
 ### Changed — Contextual game actions
 
 - Use the same compact bottom-row position for drawing, revealing, continuing

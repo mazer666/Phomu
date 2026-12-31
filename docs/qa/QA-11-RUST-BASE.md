@@ -538,7 +538,7 @@ The corpus marks 6 vectors as not portable; 4 of them also appear in the intenti
 
 ### QA-RST-001 — P1 — The WebAssembly bridge exports three functions; a shell cannot play a game through it
 
-> **Status: closed (2026-10-27).** The WebAssembly bridge exports **37** symbols, the whole game loop among them. The surface is declared as data (`platform/phomu-wasm/src/surface.rs`), the export section of the built module is compared against that declaration by `platform/phomu-wasm/tests/export_surface.rs`, and the fingerprint of the surface is asserted. The operation-level view of the surface — and the gate that keeps it in step — is in [`QA-12-BRIDGE-SURFACE.md`](QA-12-BRIDGE-SURFACE.md) § 6.
+> **Status: closed (2026-10-27).** The WebAssembly bridge exports **39** symbols, the whole game loop among them. The surface is declared as data (`platform/phomu-wasm/src/surface.rs`), the export section of the built module is compared against that declaration by `platform/phomu-wasm/tests/export_surface.rs`, and the fingerprint of the surface is asserted. The operation-level view of the surface — and the gate that keeps it in step — is in [`QA-12-BRIDGE-SURFACE.md`](QA-12-BRIDGE-SURFACE.md) § 6.
 
 **Location:** `platform/phomu-wasm/src/lib.rs:96,102,209` (the only three `#[wasm_bindgen]` attributes in the crate); `platform/phomu-wasm/src/lib.rs:111,138,156,164,172` (five `phomu_*` functions without the attribute); `platform/phomu-wasm/src/session.rs:39-306` (the whole game loop, without the attribute).
 

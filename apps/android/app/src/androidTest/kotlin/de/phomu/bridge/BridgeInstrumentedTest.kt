@@ -58,7 +58,7 @@ class BridgeInstrumentedTest {
     fun plays_a_round_on_the_device() {
         val bridge = UniFfiGameBridge()
 
-        assertEquals("the version of the base", "1.4.0", bridge.abiVersion())
+        assertEquals("the version of the base", "1.5.0", bridge.abiVersion())
         assertTrue(
             "the shell accepts the version of the base",
             AbiBracket.accepts(bridge),

@@ -7,16 +7,39 @@
 //! not know the wire format; the bridge is the place where the two meet.
 
 use phomu_core::facade::{
-    AiQueueStrategy, DeviceMode, DifficultyFilter, EndingCondition, GameConfig, GameMode,
-    HintReleasePolicy, MusicProvider, OverrideGovernance, TeamMode, TimeDecayConfig,
+    AiQueueStrategy, DeviceMode, DifficultyFilter, EliminationRule, EndingCondition, GameConfig,
+    GameMode, HintReleasePolicy, MusicProvider, OverrideGovernance, TeamMode, TimeDecayConfig,
 };
 use phomu_errors::ErrorCode;
 use serde_json::Value;
 
 use crate::BridgeError;
 
+/// The name of the difficulty filter.
+///
+/// WHY the name is the wire name: the persisted state of a session carries
+/// the configuration of the session, and it has to be readable by both
+/// bridges (BRIDGE-110).
+pub(crate) fn difficulty_name(filter: DifficultyFilter) -> String {
+    match filter {
+        DifficultyFilter::All => "all".to_string(),
+        DifficultyFilter::Only(difficulty) => difficulty.as_str().to_string(),
+    }
+}
+
+/// The name of the elimination rule.
+///
+/// WHY the threshold is part of the name: the rule is a value of the
+/// configuration, and a persisted state has to carry it whole.
+pub(crate) fn elimination_rule_name(rule: EliminationRule) -> String {
+    match rule {
+        EliminationRule::None => "none".to_string(),
+        EliminationRule::BelowScore { threshold } => format!("below-score:{threshold}"),
+    }
+}
+
 /// The name of the way the players are grouped.
-fn team_mode_name(mode: TeamMode) -> &'static str {
+pub(crate) fn team_mode_name(mode: TeamMode) -> &'static str {
     match mode {
         TeamMode::Individual => "individual",
         TeamMode::Fixed => "fixed",
@@ -25,7 +48,7 @@ fn team_mode_name(mode: TeamMode) -> &'static str {
 }
 
 /// The name of the way the game is played.
-fn device_mode_name(mode: DeviceMode) -> &'static str {
+pub(crate) fn device_mode_name(mode: DeviceMode) -> &'static str {
     match mode {
         DeviceMode::PassThePhone => "pass-the-phone",
         DeviceMode::MultiDevice => "multi-device",
@@ -33,7 +56,7 @@ fn device_mode_name(mode: DeviceMode) -> &'static str {
 }
 
 /// The name of the condition that ends the game.
-fn ending_condition_name(condition: EndingCondition) -> &'static str {
+pub(crate) fn ending_condition_name(condition: EndingCondition) -> &'static str {
     match condition {
         EndingCondition::Points => "points",
         EndingCondition::Rounds => "rounds",
@@ -42,7 +65,7 @@ fn ending_condition_name(condition: EndingCondition) -> &'static str {
 }
 
 /// The name of the override governance.
-fn override_governance_name(governance: OverrideGovernance) -> &'static str {
+pub(crate) fn override_governance_name(governance: OverrideGovernance) -> &'static str {
     match governance {
         OverrideGovernance::Host => "host",
         OverrideGovernance::CoHost => "co-host",
@@ -51,7 +74,7 @@ fn override_governance_name(governance: OverrideGovernance) -> &'static str {
 }
 
 /// The name of the hint release policy.
-fn hint_release_policy_name(policy: HintReleasePolicy) -> &'static str {
+pub(crate) fn hint_release_policy_name(policy: HintReleasePolicy) -> &'static str {
     match policy {
         HintReleasePolicy::AutoPublish => "auto-publish",
         HintReleasePolicy::ManualReview => "manual-review",
@@ -59,7 +82,7 @@ fn hint_release_policy_name(policy: HintReleasePolicy) -> &'static str {
 }
 
 /// The name of the queue strategy.
-fn ai_queue_strategy_name(strategy: AiQueueStrategy) -> &'static str {
+pub(crate) fn ai_queue_strategy_name(strategy: AiQueueStrategy) -> &'static str {
     match strategy {
         AiQueueStrategy::QueueRetryPending => "queue-retry-pending",
         AiQueueStrategy::FailFast => "fail-fast",
@@ -128,10 +151,38 @@ fn list(config: &Value, field: &str) -> Vec<String> {
 
 /// Turn the configuration of the shell into the configuration of the base.
 ///
+/// WHY the defaults of the base fill the lists that the shell left empty:
+/// the lobby sends what the player chose, and a session without a mode
+/// cannot start.
+///
 /// # Errors
 /// Returns the failure `InvalidConfiguration` when an identifier of the
 /// configuration is not one the base knows.
 pub fn to_core_config(config: &Value) -> Result<GameConfig, BridgeError> {
+    core_config_of(config, true)
+}
+
+/// Turn the configuration of a persisted state into the configuration of the
+/// base.
+///
+/// WHY the reading is strict: a persisted state carries the configuration
+/// the session really ran with. An empty list in it means "no pack", and
+/// not "the default of the base" — the state would describe another game
+/// than the one that was played.
+///
+/// # Errors
+/// Returns the failure `InvalidConfiguration` when an identifier of the
+/// configuration is not one the base knows.
+pub fn to_core_config_strict(config: &Value) -> Result<GameConfig, BridgeError> {
+    core_config_of(config, false)
+}
+
+/// Turn a configuration document into the configuration of the base.
+///
+/// WHY the flag: the shell may leave a list empty, and the base then uses
+/// its default. A persisted state may not — it carries what the session
+/// really ran with.
+fn core_config_of(config: &Value, use_defaults: bool) -> Result<GameConfig, BridgeError> {
     let defaults = GameConfig::default();
     let mut selected_modes = Vec::new();
     for mode in list(config, "selectedModes") {
@@ -139,7 +190,7 @@ pub fn to_core_config(config: &Value) -> Result<GameConfig, BridgeError> {
             .push(GameMode::from_str(&mode).ok_or_else(|| invalid("selectedModes", &mode))?);
     }
 
-    if list(config, "selectedModes").is_empty() {
+    if use_defaults && list(config, "selectedModes").is_empty() {
         selected_modes = defaults.selected_modes.clone();
     }
     let team_mode = match text_or(config, "teamMode", team_mode_name(defaults.team_mode)).as_str() {
@@ -237,7 +288,7 @@ pub fn to_core_config(config: &Value) -> Result<GameConfig, BridgeError> {
 
     Ok(GameConfig {
         selected_modes,
-        selected_packs: if list(config, "selectedPacks").is_empty() {
+        selected_packs: if use_defaults && list(config, "selectedPacks").is_empty() {
             defaults.selected_packs.clone()
         } else {
             list(config, "selectedPacks")

@@ -190,5 +190,5 @@ fn the_surface_fingerprint_is_stable() {
     // WHY a number: the fingerprint changes with every symbol of the
     // surface. A change of the surface therefore has to change this number,
     // and the change has to come with a version bump.
-    assert_eq!(surface_fingerprint(), 0xb9fc_e6e0_3c69_6dcb);
+    assert_eq!(surface_fingerprint(), 0xb1a2_b61c_ffee_8c84);
 }

@@ -43,10 +43,10 @@ class FakeGameBridge : GameBridge {
     val commands: MutableList<String> = mutableListOf()
 
     /** The version the fake bridge reports. */
-    var version: String = "1.4.0"
+    var version: String = "1.5.0"
 
     /** The ABI versions the fake bridge reports. */
-    var abiVersionsResult: List<String> = listOf("1.4.0")
+    var abiVersionsResult: List<String> = listOf("1.5.0")
 
     /** Whether the fake bridge accepts the bracket of the shell. */
     var accepts: Boolean = true

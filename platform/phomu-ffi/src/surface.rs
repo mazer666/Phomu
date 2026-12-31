@@ -36,6 +36,7 @@ pub const EXPORTED_FUNCTIONS: &[&str] = &[
     "phomu_session_start",
     "phomu_session_draw",
     "phomu_session_answer",
+    "phomu_session_submit",
     "phomu_session_reveal",
     "phomu_session_next_round",
     "phomu_session_end",
@@ -100,8 +101,8 @@ pub const EXPORTED_TYPES: &[&str] = &[
 /// fingerprint has to change when a symbol is added, renamed or removed — and
 /// nothing else.
 ///
-/// EXAMPLE: the fingerprint of the surface of version 1.4.0 is
-/// `0xb93cdfafeb10de10`.
+/// EXAMPLE: the fingerprint of the surface of version 1.5.0 is
+/// `0x3ed0685e7b8d7784`.
 pub fn surface_fingerprint() -> u64 {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     for symbol in EXPORTED_FUNCTIONS.iter().chain(EXPORTED_TYPES.iter()) {

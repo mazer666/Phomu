@@ -795,6 +795,8 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -887,6 +889,8 @@ fun uniffi_phomu_ffi_checksum_func_phomu_session_skip_broken_song(
 fun uniffi_phomu_ffi_checksum_func_phomu_session_snapshot(
 ): Short
 fun uniffi_phomu_ffi_checksum_func_phomu_session_start(
+): Short
+fun uniffi_phomu_ffi_checksum_func_phomu_session_submit(
 ): Short
 fun uniffi_phomu_ffi_checksum_func_phomu_session_timeout(
 ): Short
@@ -1016,6 +1020,8 @@ fun uniffi_phomu_ffi_fn_func_phomu_session_skip_broken_song(`handle`: RustBuffer
 fun uniffi_phomu_ffi_fn_func_phomu_session_snapshot(`handle`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_phomu_ffi_fn_func_phomu_session_start(`handle`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_phomu_ffi_fn_func_phomu_session_submit(`handle`: RustBuffer.ByValue,`answer`: RustBuffer.ByValue,`answeredInSeconds`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_phomu_ffi_fn_func_phomu_session_timeout(`handle`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1264,6 +1270,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_start() != 55823.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_submit() != 40770.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_timeout() != 57332.toShort()) {
@@ -5959,6 +5968,34 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCallWithError(PhomuException) { _status ->
     UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_session_start(
         FfiConverterTypePhomuSessionHandle.lower(`handle`),FfiConverterULong.lower(`nowMs`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Submit the answer of the active player.
+         *
+         * WHY the second name exists: the declaration of the surface names the
+         * operation `Session::submit_answer` and the symbol `phomu_session_submit`
+         * (`platform/bridge-surface.json`). The bridge also carries the older
+         * symbol `phomu_session_answer`, which the Android shell calls. Both
+         * symbols reach the same operation — the shell of every platform can use
+         * the name of the declaration, and the shell that already uses the older
+         * name keeps working.
+         *
+         * WHY the alias decides nothing: it hands the answer to the command that
+         * already existed. The rules stay in the base
+         * (docs/design/BUILD-CONTRACT.md § 2.4).
+         *
+         * # Errors
+         * Returns a failure when the answer does not fit the mode of the round.
+         */
+    @Throws(PhomuException::class) fun `phomuSessionSubmit`(`handle`: PhomuSessionHandle, `answer`: PhomuAnswer, `answeredInSeconds`: kotlin.UInt?): PhomuScoreSnapshot {
+            return FfiConverterTypePhomuScoreSnapshot.lift(
+    uniffiRustCallWithError(PhomuException) { _status ->
+    UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_session_submit(
+        FfiConverterTypePhomuSessionHandle.lower(`handle`),FfiConverterTypePhomuAnswer.lower(`answer`),FfiConverterOptionalUInt.lower(`answeredInSeconds`),_status)
 }
     )
     }

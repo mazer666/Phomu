@@ -47,10 +47,10 @@ fn compress(catalogue: &str) -> Vec<u8> {
 
 #[test]
 fn the_version_is_part_of_the_module() {
-    assert_eq!(phomu_wasm::exports::phomu_abi_version(), "1.4.0");
+    assert_eq!(phomu_wasm::exports::phomu_abi_version(), "1.5.0");
     assert_eq!(
         phomu_wasm::exports::phomu_abi_versions(),
-        vec!["1.4.0".to_string()]
+        vec!["1.5.0".to_string()]
     );
 }
 
@@ -236,4 +236,75 @@ fn the_media_plan_and_message_keys_use_canonical_wire_names() {
     );
     assert_eq!(phomu_wasm::exports::phomu_message_key("AnswerCorrect"), "");
     assert_eq!(phomu_wasm::exports::phomu_message_key("does-not-exist"), "");
+}
+
+#[test]
+fn a_session_survives_the_trip_through_the_storage() {
+    let catalogue = phomu_wasm::catalogue_exports::phomu_catalog_open_json(CATALOGUE)
+        .expect("the catalogue is read");
+    let handle = new_session(&json!({}), &players(), &[], Some(catalogue), 42, 0)
+        .expect("the session is created");
+    start_game(handle, 0).expect("the game starts");
+    draw_song(handle, "random").expect("a song is drawn");
+
+    let state = phomu_wasm::persist::phomu_session_to_state(handle).expect("the state is written");
+    let restored = phomu_wasm::persist::phomu_session_from_state(&state, Some(catalogue))
+        .expect("the state is read");
+    assert_ne!(
+        restored, handle,
+        "the restored session is a session of its own"
+    );
+
+    // The state of the restored session is the state that was written.
+    let restored_state =
+        phomu_wasm::persist::phomu_session_to_state(restored).expect("the state is written again");
+    assert_eq!(state, restored_state);
+
+    // The restored session carries the players of the game.
+    let snapshot = phomu_wasm::exports::phomu_session_snapshot(restored)
+        .expect("the state of the session is read");
+    let snapshot: Value = serde_json::from_str(&snapshot).expect("valid snapshot JSON");
+    assert_eq!(snapshot["players"].as_array().map(Vec::len), Some(2));
+}
+
+#[test]
+fn a_state_that_is_longer_than_the_limit_is_refused() {
+    // WHY the padding: the limit is checked before the document is parsed,
+    // so a state that is too long never reaches the parser.
+    let padding = "x".repeat(300 * 1024);
+    let state = format!("{{\"padding\":\"{padding}\"}}");
+    let error = phomu_wasm::persist::phomu_session_from_state(&state, None)
+        .expect_err("the state is too long");
+    assert_eq!(error.code, 1001);
+    assert_eq!(error.message_key, "errors.invalidConfiguration");
+}
+
+#[test]
+fn a_state_that_is_malformed_is_refused() {
+    let error = phomu_wasm::persist::phomu_session_from_state("{\"schemaVersion\":", None)
+        .expect_err("the state is not JSON");
+    assert_eq!(error.code, 1001);
+    assert_eq!(error.message_key, "errors.invalidConfiguration");
+
+    let error = phomu_wasm::persist::phomu_session_from_state("{}", None)
+        .expect_err("the state carries no field");
+    assert_eq!(error.code, 1001);
+}
+
+#[test]
+fn a_state_with_an_unknown_field_is_refused() {
+    let catalogue = phomu_wasm::catalogue_exports::phomu_catalog_open_json(CATALOGUE)
+        .expect("the catalogue is read");
+    let handle = new_session(&json!({}), &players(), &[], Some(catalogue), 42, 0)
+        .expect("the session is created");
+    let state = phomu_wasm::persist::phomu_session_to_state(handle).expect("the state is written");
+
+    let mut document: Value = serde_json::from_str(&state).expect("valid state JSON");
+    document["anUnknownField"] = json!("something");
+    let tampered = serde_json::to_string(&document).expect("the state is written");
+
+    let error = phomu_wasm::persist::phomu_session_from_state(&tampered, Some(catalogue))
+        .expect_err("the state carries a field the base does not know");
+    assert_eq!(error.code, 1001);
+    assert_eq!(error.message_key, "errors.invalidConfiguration");
 }

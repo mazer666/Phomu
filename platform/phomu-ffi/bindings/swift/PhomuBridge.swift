@@ -5760,6 +5760,33 @@ public func phomuSessionStart(handle: PhomuSessionHandle, nowMs: UInt64)throws  
 })
 }
 /**
+ * Submit the answer of the active player.
+ *
+ * WHY the second name exists: the declaration of the surface names the
+ * operation `Session::submit_answer` and the symbol `phomu_session_submit`
+ * (`platform/bridge-surface.json`). The bridge also carries the older
+ * symbol `phomu_session_answer`, which the Android shell calls. Both
+ * symbols reach the same operation — the shell of every platform can use
+ * the name of the declaration, and the shell that already uses the older
+ * name keeps working.
+ *
+ * WHY the alias decides nothing: it hands the answer to the command that
+ * already existed. The rules stay in the base
+ * (docs/design/BUILD-CONTRACT.md § 2.4).
+ *
+ * # Errors
+ * Returns a failure when the answer does not fit the mode of the round.
+ */
+public func phomuSessionSubmit(handle: PhomuSessionHandle, answer: PhomuAnswer, answeredInSeconds: UInt32?)throws  -> PhomuScoreSnapshot  {
+    return try  FfiConverterTypePhomuScoreSnapshot_lift(try rustCallWithError(FfiConverterTypePhomuError_lift) {
+    uniffi_phomu_ffi_fn_func_phomu_session_submit(
+        FfiConverterTypePhomuSessionHandle_lower(handle),
+        FfiConverterTypePhomuAnswer_lower(answer),
+        FfiConverterOptionUInt32.lower(answeredInSeconds),$0
+    )
+})
+}
+/**
  * End the round without an answer — the timeout.
  *
  * WHY the command exists: a round that nobody answered has to be closable —
@@ -5940,6 +5967,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_phomu_ffi_checksum_func_phomu_session_start() != 55823) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_phomu_ffi_checksum_func_phomu_session_submit() != 40770) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_phomu_ffi_checksum_func_phomu_session_timeout() != 57332) {

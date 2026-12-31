@@ -46,6 +46,9 @@ pub const EXPORTED_FUNCTIONS: &[&str] = &[
     // The state of the session.
     "phomu_session_snapshot",
     "phomu_media_plan",
+    // The persistence of the session.
+    "phomu_session_to_state",
+    "phomu_session_from_state",
     // The game loop.
     "phomu_session_new",
     "phomu_session_start",

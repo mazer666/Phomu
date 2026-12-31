@@ -23,8 +23,9 @@
 
 use phomu_core::facade::{Cheat, ErrorCode};
 
+use crate::answer::PhomuAnswer;
 use crate::core_api::{from_core_round_view, from_core_snapshot};
-use crate::dto::{PhomuSessionHandle, PhomuSessionSnapshot};
+use crate::dto::{PhomuScoreSnapshot, PhomuSessionHandle, PhomuSessionSnapshot};
 use crate::error::{PhomuError, failure, to_bridge_error};
 use crate::registry::session_of;
 use crate::view::{PhomuRevealView, PhomuRoundContext, PhomuRoundView, PhomuSongIdentity};
@@ -276,6 +277,31 @@ pub fn phomu_session_skip_broken_song(
         .skip_broken_song()
         .map_err(|error| to_bridge_error(&error))?;
     from_core_round_view(&view)
+}
+
+/// Submit the answer of the active player.
+///
+/// WHY the second name exists: the declaration of the surface names the
+/// operation `Session::submit_answer` and the symbol `phomu_session_submit`
+/// (`platform/bridge-surface.json`). The bridge also carries the older
+/// symbol `phomu_session_answer`, which the Android shell calls. Both
+/// symbols reach the same operation — the shell of every platform can use
+/// the name of the declaration, and the shell that already uses the older
+/// name keeps working.
+///
+/// WHY the alias decides nothing: it hands the answer to the command that
+/// already existed. The rules stay in the base
+/// (docs/design/BUILD-CONTRACT.md § 2.4).
+///
+/// # Errors
+/// Returns a failure when the answer does not fit the mode of the round.
+#[uniffi::export]
+pub fn phomu_session_submit(
+    handle: PhomuSessionHandle,
+    answer: PhomuAnswer,
+    answered_in_seconds: Option<u32>,
+) -> Result<PhomuScoreSnapshot, PhomuError> {
+    crate::session::phomu_session_answer(handle, answer, answered_in_seconds)
 }
 
 /// The context of the round — the years of the timeline and the pack of the

@@ -75,10 +75,10 @@ class BridgeRoundTripTest {
     fun the_version_of_the_base_lies_inside_the_bracket() {
         val bridge = UniFfiGameBridge()
 
-        assertEquals("the version of the base", "1.4.0", bridge.abiVersion())
+        assertEquals("the version of the base", "1.5.0", bridge.abiVersion())
         assertTrue(
-            "abiVersions includes 1.4.0",
-            bridge.abiVersions().contains("1.4.0"),
+            "abiVersions includes 1.5.0",
+            bridge.abiVersions().contains("1.5.0"),
         )
         assertTrue(
             "the shell accepts the version of the base",

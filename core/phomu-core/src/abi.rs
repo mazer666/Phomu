@@ -18,7 +18,7 @@ pub const ABI_VERSION_MAJOR: u16 = 1;
 ///
 /// A change of the minor version means that an export was added or that an
 /// optional field of a DTO was added.
-pub const ABI_VERSION_MINOR: u16 = 4;
+pub const ABI_VERSION_MINOR: u16 = 5;
 
 /// The patch version of the exported surface.
 ///
@@ -110,7 +110,7 @@ mod tests {
 
     #[test]
     fn the_version_is_formatted_as_three_numbers() {
-        assert_eq!(abi_version(), "1.4.0");
+        assert_eq!(abi_version(), "1.5.0");
     }
 
     #[test]
@@ -128,7 +128,7 @@ mod tests {
     #[test]
     fn the_parts_of_the_version_are_the_declared_constants() {
         assert_eq!(ABI_VERSION_MAJOR, 1);
-        assert_eq!(ABI_VERSION_MINOR, 4);
+        assert_eq!(ABI_VERSION_MINOR, 5);
         assert_eq!(ABI_VERSION_PATCH, 0);
     }
 }

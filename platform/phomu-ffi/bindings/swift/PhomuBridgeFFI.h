@@ -448,6 +448,11 @@ RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_snapshot(RustBuffer handle, Ru
 RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_start(RustBuffer handle, uint64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_SUBMIT
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_SUBMIT
+RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_submit(RustBuffer handle, RustBuffer answer, RustBuffer answered_in_seconds, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_TIMEOUT
 #define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_TIMEOUT
 RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_timeout(RustBuffer handle, RustCallStatus *_Nonnull out_status
@@ -974,6 +979,12 @@ uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_snapshot(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_START
 #define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_START
 uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_start(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_SUBMIT
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_SUBMIT
+uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_submit(void
     
 );
 #endif
