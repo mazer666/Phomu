@@ -61,6 +61,10 @@ const mockState = vi.hoisted(() => ({
     sfxVolume: 0.5,
   },
   headerProps: null as null | { onTimeUp: () => void; onExit: () => void },
+  floatingActionsProps: null as null | {
+    onShowScoreboard: () => void;
+    onShowSettings: () => void;
+  },
   phaseAreaProps: null as null | {
     onDraw: () => Promise<void>;
     onAnswered: (ok: boolean, pts: number, sec?: number) => void;
@@ -90,13 +94,27 @@ vi.mock('@/components/game/LastRoundBanner', () => ({
   LastRoundBanner: () => createElement('div'),
 }));
 vi.mock('@/components/game/Scoreboard', () => ({
-  Scoreboard: () => createElement('div'),
+  Scoreboard: (props: { isOpen: boolean }) =>
+    createElement('div', {
+      'data-testid': 'scoreboard',
+      'data-open': String(props.isOpen),
+    }),
 }));
 vi.mock('@/components/game/InGameSettingsPanel', () => ({
-  InGameSettingsPanel: () => createElement('div'),
+  InGameSettingsPanel: (props: { isOpen: boolean }) =>
+    createElement('div', {
+      'data-testid': 'in-game-settings',
+      'data-open': String(props.isOpen),
+    }),
 }));
 vi.mock('@/components/game/GameFloatingActions', () => ({
-  GameFloatingActions: () => createElement('div'),
+  GameFloatingActions: (props: {
+    onShowScoreboard: () => void;
+    onShowSettings: () => void;
+  }) => {
+    mockState.floatingActionsProps = props;
+    return createElement('div');
+  },
 }));
 vi.mock('@/components/game/GameBody', () => ({
   GameBody: ({ children }: { children?: ReactNode }) =>
@@ -215,5 +233,100 @@ describe('GamePage', () => {
     });
     expect(mockState.coreRound.endRoundWithoutAnswer).toHaveBeenCalledTimes(1);
     expect(mockState.store.advancePhase).toHaveBeenCalledWith('reveal');
+  });
+
+  it('toggles scoreboard on S key and ignores it inside input or when a modal is open', async () => {
+    await act(async () => {
+      root.render(createElement(GamePage));
+    });
+
+    const scoreboard = () =>
+      container.querySelector('[data-testid="scoreboard"]');
+    expect(scoreboard()?.getAttribute('data-open')).toBe('false');
+
+    await act(async () => {
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 's', bubbles: true })
+      );
+    });
+    expect(scoreboard()?.getAttribute('data-open')).toBe('true');
+
+    await act(async () => {
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'S', bubbles: true })
+      );
+    });
+    expect(scoreboard()?.getAttribute('data-open')).toBe('false');
+
+    // Ignored when dispatched from an <input>
+    const input = document.createElement('input');
+    container.appendChild(input);
+    await act(async () => {
+      input.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 's', bubbles: true })
+      );
+    });
+    expect(scoreboard()?.getAttribute('data-open')).toBe('false');
+
+    // Ignored when modifier key is held
+    await act(async () => {
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true })
+      );
+    });
+    expect(scoreboard()?.getAttribute('data-open')).toBe('false');
+
+    // Ignored when in-game settings modal is open
+    await act(async () => {
+      mockState.floatingActionsProps?.onShowSettings();
+    });
+    await act(async () => {
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 's', bubbles: true })
+      );
+    });
+    expect(scoreboard()?.getAttribute('data-open')).toBe('false');
+  });
+
+  it('triggers draw-card on Enter/Space in drawing phase and next round in reveal phase', async () => {
+    mockState.store.roundPhase = 'drawing';
+    await act(async () => {
+      root.render(createElement(GamePage));
+    });
+
+    const drawBtn = document.createElement('button');
+    drawBtn.setAttribute('data-testid', 'draw-card');
+    const onDrawClick = vi.fn();
+    drawBtn.addEventListener('click', onDrawClick);
+    container.appendChild(drawBtn);
+
+    // Ignored when target is already a <button>
+    await act(async () => {
+      drawBtn.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })
+      );
+    });
+    expect(onDrawClick).not.toHaveBeenCalled();
+
+    // Triggered when dispatched on window/non-button
+    await act(async () => {
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: ' ', bubbles: true })
+      );
+    });
+    expect(onDrawClick).toHaveBeenCalledTimes(1);
+
+    // Reveal phase triggers handleNextRound -> closeRound
+    mockState.store.roundPhase = 'reveal';
+    await act(async () => {
+      root.render(createElement(GamePage));
+    });
+
+    await act(async () => {
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })
+      );
+    });
+    expect(mockState.coreRound.closeRound).toHaveBeenCalledTimes(1);
   });
 });

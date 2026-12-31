@@ -50,8 +50,21 @@ export function QRScannerModal({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [prevOpen, setPrevOpen] = useState(isOpen);
   const [manualCode, setManualCode] = useState('');
+
+  if (isOpen !== prevOpen) {
+    setPrevOpen(isOpen);
+    setCameraError(null);
+  }
+
+  const isUnsupported =
+    isOpen &&
+    (!getBarcodeDetectorConstructor() ||
+      typeof navigator === 'undefined' ||
+      typeof navigator.mediaDevices?.getUserMedia !== 'function');
+  const displayedError = isUnsupported ? t('game.qr.cameraError') : cameraError;
 
   // Focus management and Escape key handling
   useEffect(() => {
@@ -83,13 +96,6 @@ export function QRScannerModal({
       return;
     }
 
-    let cancelled = false;
-    let detected = false;
-    let stream: MediaStream | null = null;
-    let rafId: number | null = null;
-
-    setError(null);
-
     const DetectorCtor = getBarcodeDetectorConstructor();
     const getUserMedia =
       typeof navigator !== 'undefined'
@@ -97,9 +103,14 @@ export function QRScannerModal({
         : undefined;
 
     if (!DetectorCtor || typeof getUserMedia !== 'function') {
-      setError(t('game.qr.cameraError'));
       return;
     }
+
+    let cancelled = false;
+    let detected = false;
+    let stream: MediaStream | null = null;
+    let rafId: number | null = null;
+    const videoEl = videoRef.current;
 
     const detector = new DetectorCtor({ formats: ['qr_code'] });
 
@@ -108,10 +119,9 @@ export function QRScannerModal({
         return;
       }
 
-      const video = videoRef.current;
-      if (video && video.readyState >= 2) {
+      if (videoEl && videoEl.readyState >= 2) {
         try {
-          const barcodes = await detector.detect(video);
+          const barcodes = await detector.detect(videoEl);
           if (cancelled || detected) {
             return;
           }
@@ -147,9 +157,9 @@ export function QRScannerModal({
 
         stream = mediaStream;
 
-        if (videoRef.current) {
-          videoRef.current.srcObject = mediaStream;
-          await videoRef.current.play?.().catch(() => {});
+        if (videoEl) {
+          videoEl.srcObject = mediaStream;
+          await videoEl.play?.().catch(() => {});
         }
 
         rafId = window.requestAnimationFrame(() => {
@@ -158,7 +168,7 @@ export function QRScannerModal({
       } catch (err) {
         if (!cancelled) {
           console.error('QR Initialization failed', err);
-          setError(t('game.qr.cameraError'));
+          setCameraError(t('game.qr.cameraError'));
         }
       }
     };
@@ -173,8 +183,8 @@ export function QRScannerModal({
       if (stream) {
         stream.getTracks().forEach((track) => track.stop());
       }
-      if (videoRef.current) {
-        videoRef.current.srcObject = null;
+      if (videoEl) {
+        videoEl.srcObject = null;
       }
     };
   }, [isOpen, onClose, onScan, t]);
@@ -239,12 +249,12 @@ export function QRScannerModal({
               />
             </div>
 
-            {error && (
+            {displayedError && (
               <p
                 role="alert"
                 className="mt-4 text-red-500 font-bold text-sm bg-red-500/10 px-4 py-2 rounded-xl"
               >
-                {error}
+                {displayedError}
               </p>
             )}
 
