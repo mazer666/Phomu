@@ -337,4 +337,56 @@ mod tests {
         parameters.now_ms = u64::MAX;
         assert_eq!(evaluate_ending(&parameters), EndingDecision::continues());
     }
+
+    #[test]
+    fn the_points_condition_breaks_ties_deterministically() {
+        let players = vec![player("a", 12), player("b", 12)];
+        let mut parameters = parameters(EndingCondition::Points, &players, &[]);
+        parameters.current_turn_index = 1;
+        assert_eq!(
+            evaluate_ending(&parameters),
+            EndingDecision::ends_with("b".to_string())
+        );
+    }
+
+    #[test]
+    fn team_mode_evaluates_points_rounds_and_time_against_teams() {
+        let mut t1 = Team::new("t1", "Alpha");
+        t1.score = 4;
+        let mut t2 = Team::new("t2", "Beta");
+        t2.score = 11;
+        let teams = vec![t1, t2];
+
+        let mut points_params = parameters(EndingCondition::Points, &[], &teams);
+        points_params.individual = false;
+        points_params.current_turn_index = 1;
+        assert_eq!(
+            evaluate_ending(&points_params),
+            EndingDecision::ends_with("t2".to_string())
+        );
+
+        let mut rounds_params = parameters(EndingCondition::Rounds, &[], &teams);
+        rounds_params.individual = false;
+        rounds_params.current_turn_index = 1;
+        rounds_params.current_round = 3;
+        assert_eq!(evaluate_ending(&rounds_params), EndingDecision::continues());
+        rounds_params.current_round = 4;
+        assert_eq!(evaluate_ending(&rounds_params), EndingDecision::ends());
+
+        let mut time_params = parameters(EndingCondition::Time, &[], &teams);
+        time_params.individual = false;
+        time_params.current_turn_index = 1;
+        time_params.game_start_ms = Some(1_000);
+        time_params.now_ms = 1_000 + 60 * 60_000;
+        assert_eq!(evaluate_ending(&time_params), EndingDecision::ends());
+    }
+
+    #[test]
+    fn zero_turn_count_never_ends_the_game() {
+        let players = vec![player("a", 100)];
+        let mut parameters = parameters(EndingCondition::Points, &players, &[]);
+        parameters.turn_count = 0;
+        parameters.current_turn_index = 0;
+        assert_eq!(evaluate_ending(&parameters), EndingDecision::continues());
+    }
 }

@@ -24,3 +24,6 @@ pub mod scores;
 pub mod state;
 
 mod timeline_setup;
+
+#[cfg(test)]
+mod rounds_tests;

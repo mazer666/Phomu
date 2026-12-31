@@ -180,4 +180,36 @@ mod tests {
         let valid = valid_slots(1985, &[1970, 1980]);
         assert!(joker_slots(&valid, 3).is_empty());
     }
+
+    #[test]
+    fn empty_timeline_accepts_slot_zero() {
+        assert_eq!(canonical_slot(1985, &[]), 0);
+        let slots = valid_slots(1985, &[]);
+        assert_eq!(slots.len(), 1);
+        assert!(slots.contains(&0));
+        let effect = apply_year(&[], 1985);
+        assert!(!effect.is_duplicate);
+        assert!(!effect.removal_offered);
+    }
+
+    #[test]
+    fn boundary_duplicates_accept_both_adjacent_slots() {
+        let first_dup = valid_slots(1970, &[1970, 1980, 1990]);
+        assert_eq!(first_dup.len(), 2);
+        assert!(first_dup.contains(&0));
+        assert!(first_dup.contains(&1));
+
+        let last_dup = valid_slots(1990, &[1970, 1980, 1990]);
+        assert_eq!(last_dup.len(), 2);
+        assert!(last_dup.contains(&2));
+        assert!(last_dup.contains(&3));
+    }
+
+    #[test]
+    fn nine_years_does_not_yet_offer_removal() {
+        let years: Vec<i32> = (0..9).collect();
+        let effect = apply_year(&years, 99);
+        assert!(!effect.is_duplicate);
+        assert!(!effect.removal_offered);
+    }
 }

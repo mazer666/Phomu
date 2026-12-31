@@ -5,7 +5,9 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use super::{GameMode, ModeAnswer, ModeContext, deterministic_shuffle, evaluate_mode_answer};
+use super::{
+    GameMode, ModeAnswer, ModeContext, deterministic_shuffle, evaluate_mode_answer, max_points,
+};
 use crate::modes::KnewWhat;
 use phomu_catalog::{Difficulty, Links, Song};
 
@@ -130,4 +132,83 @@ fn the_shuffle_is_deterministic() {
         deterministic_shuffle(&items, 7)
     );
     assert_eq!(deterministic_shuffle(&items, 7).len(), 4);
+}
+
+#[test]
+fn cover_confusion_self_assess_scores_both_outcomes_and_requires_input() {
+    let correct = evaluate_mode_answer(
+        GameMode::CoverConfusion,
+        &ModeAnswer::CoverConfusion {
+            hints_used: 0,
+            picked_artist: None,
+            self_assess: Some(true),
+        },
+        &song(),
+        &ModeContext::new(&[], 5),
+    )
+    .expect("self_assess Some(true) is valid");
+    assert!(correct.is_correct);
+    assert_eq!(correct.points, super::cover_confusion::points_for_hints(0));
+
+    let incorrect = evaluate_mode_answer(
+        GameMode::CoverConfusion,
+        &ModeAnswer::CoverConfusion {
+            hints_used: 0,
+            picked_artist: None,
+            self_assess: Some(false),
+        },
+        &song(),
+        &ModeContext::new(&[], 5),
+    )
+    .expect("self_assess Some(false) is valid");
+    assert!(!incorrect.is_correct);
+    assert_eq!(incorrect.points, 0);
+
+    let missing = evaluate_mode_answer(
+        GameMode::CoverConfusion,
+        &ModeAnswer::CoverConfusion {
+            hints_used: 0,
+            picked_artist: None,
+            self_assess: None,
+        },
+        &song(),
+        &ModeContext::new(&[], 5),
+    );
+    assert!(missing.is_err());
+}
+
+#[test]
+fn max_points_returns_expected_values_for_all_modes() {
+    let timeline = [1970, 1980, 1990];
+    let cap = 5;
+    for mode in GameMode::ALL {
+        let expected = match mode {
+            GameMode::Timeline => 4,
+            GameMode::HintMaster => super::hint_master::points_for_level(1),
+            GameMode::Lyrics => phomu_config::LYRICS_POINTS,
+            GameMode::MixTape => phomu_config::MIX_TAPE_MAX_POINTS,
+            GameMode::VibeCheck => phomu_config::VIBE_CHECK_POINTS,
+            GameMode::Survivor => phomu_config::SURVIVOR_POINTS,
+            GameMode::CoverConfusion => super::cover_confusion::points_for_hints(0),
+        };
+        assert_eq!(
+            max_points(*mode, &timeline, cap),
+            expected,
+            "max_points mismatch for {mode:?}"
+        );
+    }
+}
+
+#[test]
+fn mix_tape_cannot_be_evaluated_directly() {
+    let result = evaluate_mode_answer(
+        GameMode::MixTape,
+        &ModeAnswer::VibeCheck {
+            mood: "Chill".to_string(),
+            cheat_used: false,
+        },
+        &song(),
+        &ModeContext::new(&[], 5),
+    );
+    assert!(result.is_err());
 }

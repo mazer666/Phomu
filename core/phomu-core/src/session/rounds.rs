@@ -90,8 +90,8 @@ impl Session {
     /// Returns the error `ModeNotEnabled` when the cheats are switched off
     /// or when the mode of the round has no cheat, the error
     /// `NotAvailableInPhase` when the round does not accept answers and the
-    /// error `InvalidTransition` when the cheat of the round has already
-    /// been used.
+    /// error `InvalidTransition` when the cheat does not belong to the mode
+    /// of the round or has already been used.
     ///
     /// EXAMPLE: the decade hint costs two points.
     pub fn use_cheat(&mut self, cheat: Cheat) -> Result<i64> {
@@ -105,6 +105,25 @@ impl Session {
                 .with_context("phase", self.state.round.phase.as_str()));
         }
         let mode = self.state.round.mode;
+        if !mode.has_cheat() {
+            return Err(
+                PhomuError::new(ErrorCode::ModeNotEnabled).with_context("mode", mode.as_str())
+            );
+        }
+        let cheat_matches_mode = matches!(
+            (mode, cheat),
+            (
+                crate::modes::GameMode::Timeline,
+                Cheat::TimelineDecadeHint | Cheat::TimelineJoker
+            ) | (crate::modes::GameMode::HintMaster, Cheat::HintMasterMusic)
+                | (crate::modes::GameMode::VibeCheck, Cheat::VibeCheckOptions)
+                | (crate::modes::GameMode::Survivor, Cheat::SurvivorArtist)
+        );
+        if !cheat_matches_mode {
+            return Err(PhomuError::new(ErrorCode::InvalidTransition)
+                .with_context("mode", mode.as_str())
+                .with_context("cheat", cheat.as_str()));
+        }
         let already_used = match (mode, cheat) {
             (crate::modes::GameMode::Timeline, Cheat::TimelineDecadeHint) => {
                 self.state.round.progress.timeline_decade_used
@@ -117,11 +136,6 @@ impl Session {
         if already_used {
             return Err(
                 PhomuError::new(ErrorCode::InvalidTransition).with_context("cheat", cheat.as_str())
-            );
-        }
-        if !mode.has_cheat() {
-            return Err(
-                PhomuError::new(ErrorCode::ModeNotEnabled).with_context("mode", mode.as_str())
             );
         }
         let entity_id = self
