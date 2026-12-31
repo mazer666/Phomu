@@ -14,9 +14,17 @@ export function TapToPlayOverlay({ onTap }: { onTap: () => void }) {
 
   return (
     <div
-      className="absolute inset-0 z-30 flex items-center justify-center p-4 pointer-events-none"
+      className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 p-4 pointer-events-none"
       data-testid="music-autoplay-overlay"
     >
+      <p
+        role="status"
+        aria-live="polite"
+        data-testid="music-audio-blocked-hint"
+        className="max-w-xs rounded-xl border border-white/10 bg-black/75 px-4 py-2 text-center text-xs font-semibold text-white shadow-lg"
+      >
+        {t('errors.audioBlocked')}
+      </p>
       <button
         type="button"
         onClick={onTap}

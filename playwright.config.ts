@@ -8,7 +8,7 @@
  * fine — a flaky gate teaches people to ignore gates. The value is measured
  * in `docs/acceptance/M0-ACCEPTANCE.md`, limitation L5.
  */
-export default {
+const playwrightConfig = {
   testDir: './e2e',
   timeout: 120_000,
   // WHY the expectation timeout is fifteen seconds: the default of five
@@ -41,3 +41,5 @@ export default {
     env: { NEXT_PUBLIC_BASE_PATH: '' },
   },
 };
+
+export default playwrightConfig;

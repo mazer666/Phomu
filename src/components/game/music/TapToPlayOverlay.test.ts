@@ -36,6 +36,14 @@ describe('TapToPlayOverlay', () => {
     );
     expect(overlay).not.toBeNull();
 
+    const hint = container.querySelector(
+      '[data-testid="music-audio-blocked-hint"]'
+    );
+    expect(hint).not.toBeNull();
+    expect(hint!.getAttribute('role')).toBe('status');
+    expect(hint!.getAttribute('aria-live')).toBe('polite');
+    expect(hint!.textContent).toBe(i18n.t('errors.audioBlocked'));
+
     const button = container.querySelector<HTMLButtonElement>(
       '[data-testid="music-tap-to-play"]'
     );
@@ -50,5 +58,18 @@ describe('TapToPlayOverlay', () => {
       button!.click();
     });
     expect(onTap).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders the German audio-blocked hint when locale is de', async () => {
+    await i18n.changeLanguage('de');
+    act(() => {
+      root.render(createElement(TapToPlayOverlay, { onTap: vi.fn() }));
+    });
+
+    const hint = container.querySelector(
+      '[data-testid="music-audio-blocked-hint"]'
+    );
+    expect(hint?.textContent).toBe(i18n.t('errors.audioBlocked'));
+    expect(hint?.textContent).toContain('Der Ton wird von deinem Browser blockiert');
   });
 });

@@ -6,7 +6,7 @@ import { MusicPlayer } from '../MusicPlayer';
 import { useGameStore } from '@/stores/game-store';
 import type { MusicProvider } from '@/config/game-config';
 import { isRevealSwipe } from './SwipeToShow';
-import '@/i18n/config';
+import i18n from '@/i18n/config';
 
 describe('responsive reveal gesture', () => {
   it('works on a compact rail where the old 150px gesture could never finish', () => {
@@ -93,5 +93,99 @@ describe.each<MusicProvider>([
       element.querySelector('[data-provider-player]')!.hasAttribute('inert')
     ).toBe(true);
     expect(element.querySelector('iframe')).toBe(frame);
+  });
+});
+
+describe('MusicPlayer audio preview autoplay blocking', () => {
+  let element: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(async () => {
+    (
+      globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+    ).IS_REACT_ACT_ENVIRONMENT = true;
+    await i18n.changeLanguage('en');
+    useGameStore.setState({
+      preferredMusicProvider: 'spotify-free',
+      musicEnabled: true,
+      musicVolume: 0.8,
+    });
+    element = document.createElement('div');
+    document.body.appendChild(element);
+    root = createRoot(element);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    element.remove();
+    vi.restoreAllMocks();
+  });
+
+  it('shows errors.audioBlocked when audio.play() rejects with NotAllowedError and clears on tap', async () => {
+    const blockedError = new Error('Autoplay blocked');
+    blockedError.name = 'NotAllowedError';
+    const playSpy = vi
+      .spyOn(HTMLMediaElement.prototype, 'play')
+      .mockRejectedValueOnce(blockedError)
+      .mockResolvedValueOnce(undefined);
+
+    await act(async () => {
+      root.render(
+        createElement(MusicPlayer, {
+          youtubeLink: 'https://www.youtube.com/watch?v=O3pyCGnZzYA',
+          spotifyFreePreview: 'https://p.scdn.co/mp3-preview/test-preview',
+          blurred: true,
+        })
+      );
+      await Promise.resolve();
+    });
+
+    expect(playSpy).toHaveBeenCalledTimes(1);
+    const hint = element.querySelector(
+      '[data-testid="music-audio-blocked-hint"]'
+    );
+    expect(hint).not.toBeNull();
+    expect(hint!.textContent).toBe(i18n.t('errors.audioBlocked'));
+
+    const tapButton = element.querySelector<HTMLButtonElement>(
+      '[data-testid="music-tap-to-play"]'
+    );
+    expect(tapButton).not.toBeNull();
+
+    await act(async () => {
+      tapButton!.click();
+      await Promise.resolve();
+    });
+
+    expect(playSpy).toHaveBeenCalledTimes(2);
+    expect(
+      element.querySelector('[data-testid="music-autoplay-overlay"]')
+    ).toBeNull();
+    expect(
+      element.querySelector('[data-testid="music-audio-blocked-hint"]')
+    ).toBeNull();
+  });
+
+  it('does not show autoplay overlay when audio.play() rejects with AbortError', async () => {
+    const abortError = new Error('Interrupted by pause');
+    abortError.name = 'AbortError';
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValueOnce(
+      abortError
+    );
+
+    await act(async () => {
+      root.render(
+        createElement(MusicPlayer, {
+          youtubeLink: 'https://www.youtube.com/watch?v=O3pyCGnZzYA',
+          spotifyFreePreview: 'https://p.scdn.co/mp3-preview/test-preview',
+          blurred: true,
+        })
+      );
+      await Promise.resolve();
+    });
+
+    expect(
+      element.querySelector('[data-testid="music-autoplay-overlay"]')
+    ).toBeNull();
   });
 });
