@@ -2,13 +2,12 @@
  * QRScannerModal
  *
  * Full-screen modal for scanning physical Phomu cards.
- * Uses html5-qrcode for browser-based scanning.
+ * Uses native BarcodeDetector + getUserMedia with a manual code/URL fallback.
  */
 'use client';
 
 import { Icon } from '@/components/art/Icon';
-import { useEffect, useRef, useState } from 'react';
-import { Html5QrcodeScanner } from 'html5-qrcode';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 
@@ -18,51 +17,178 @@ interface QRScannerModalProps {
   onScan: (decodedText: string) => void;
 }
 
+interface DetectedBarcode {
+  rawValue: string;
+}
+
+interface BarcodeDetectorInstance {
+  detect(
+    image: HTMLVideoElement | HTMLImageElement | ImageBitmap
+  ): Promise<DetectedBarcode[]>;
+}
+
+interface BarcodeDetectorConstructor {
+  new (options?: { formats?: string[] }): BarcodeDetectorInstance;
+}
+
+function getBarcodeDetectorConstructor(): BarcodeDetectorConstructor | null {
+  if (typeof window === 'undefined' || !('BarcodeDetector' in window)) {
+    return null;
+  }
+  const ctor = (
+    window as unknown as { BarcodeDetector?: BarcodeDetectorConstructor }
+  ).BarcodeDetector;
+  return typeof ctor === 'function' ? ctor : null;
+}
+
 export function QRScannerModal({
   isOpen,
   onClose,
   onScan,
 }: QRScannerModalProps) {
   const { t } = useTranslation();
-  const scannerRef = useRef<Html5QrcodeScanner | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [manualCode, setManualCode] = useState('');
 
+  // Focus management and Escape key handling
   useEffect(() => {
-    if (isOpen) {
-      // Small delay to ensure the container is rendered
-      const timer = setTimeout(() => {
-        try {
-          scannerRef.current = new Html5QrcodeScanner(
-            'qr-reader',
-            { fps: 10, qrbox: { width: 250, height: 250 } },
-            /* verbose= */ false
-          );
+    if (!isOpen) {
+      return;
+    }
 
-          scannerRef.current.render(
-            (decodedText) => {
-              onScan(decodedText);
-              onClose();
-            },
-            (errorMessage) => {
-              // Ignore constant "no QR found" messages
-            }
-          );
-        } catch (err) {
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    closeButtonRef.current?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      previousFocusRef.current?.focus?.();
+    };
+  }, [isOpen, onClose]);
+
+  // Native BarcodeDetector + getUserMedia camera scanning
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+
+    let cancelled = false;
+    let detected = false;
+    let stream: MediaStream | null = null;
+    let rafId: number | null = null;
+
+    setError(null);
+
+    const DetectorCtor = getBarcodeDetectorConstructor();
+    const getUserMedia =
+      typeof navigator !== 'undefined'
+        ? navigator.mediaDevices?.getUserMedia?.bind(navigator.mediaDevices)
+        : undefined;
+
+    if (!DetectorCtor || typeof getUserMedia !== 'function') {
+      setError(t('game.qr.cameraError'));
+      return;
+    }
+
+    const detector = new DetectorCtor({ formats: ['qr_code'] });
+
+    const scanFrame = async () => {
+      if (cancelled || detected) {
+        return;
+      }
+
+      const video = videoRef.current;
+      if (video && video.readyState >= 2) {
+        try {
+          const barcodes = await detector.detect(video);
+          if (cancelled || detected) {
+            return;
+          }
+          const decodedText = barcodes.find((b) => b.rawValue)?.rawValue;
+          if (decodedText) {
+            detected = true;
+            onScan(decodedText);
+            onClose();
+            return;
+          }
+        } catch {
+          // Ignore transient frame detection errors and keep polling
+        }
+      }
+
+      if (!cancelled && !detected) {
+        rafId = window.requestAnimationFrame(() => {
+          void scanFrame();
+        });
+      }
+    };
+
+    const startCamera = async () => {
+      try {
+        const mediaStream = await getUserMedia({
+          video: { facingMode: 'environment' },
+        });
+
+        if (cancelled) {
+          mediaStream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+
+        stream = mediaStream;
+
+        if (videoRef.current) {
+          videoRef.current.srcObject = mediaStream;
+          await videoRef.current.play?.().catch(() => {});
+        }
+
+        rafId = window.requestAnimationFrame(() => {
+          void scanFrame();
+        });
+      } catch (err) {
+        if (!cancelled) {
           console.error('QR Initialization failed', err);
           setError(t('game.qr.cameraError'));
         }
-      }, 300);
+      }
+    };
 
-      return () => {
-        clearTimeout(timer);
-        if (scannerRef.current) {
-          scannerRef.current
-            .clear()
-            .catch((err) => console.error('QR Cleanup failed', err));
-        }
-      };
-    }
+    void startCamera();
+
+    return () => {
+      cancelled = true;
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
+      if (stream) {
+        stream.getTracks().forEach((track) => track.stop());
+      }
+      if (videoRef.current) {
+        videoRef.current.srcObject = null;
+      }
+    };
   }, [isOpen, onClose, onScan, t]);
+
+  const handleManualSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const trimmed = manualCode.trim();
+    if (!trimmed) {
+      return;
+    }
+    setManualCode('');
+    onScan(trimmed);
+    onClose();
+  };
 
   return (
     <AnimatePresence>
@@ -90,6 +216,8 @@ export function QRScannerModal({
               </p>
             </div>
             <button
+              ref={closeButtonRef}
+              type="button"
               onClick={onClose}
               aria-label={t('common.close')}
               className="w-12 h-12 rounded-2xl bg-white/10 text-white flex items-center justify-center font-black"
@@ -101,15 +229,47 @@ export function QRScannerModal({
           <div className="shrink-0 flex flex-col items-center">
             <div
               id="qr-reader"
-              className="w-full max-w-sm overflow-hidden rounded-3xl border-2 border-white/20 bg-black/40"
-            />
+              className="w-full max-w-sm aspect-square overflow-hidden rounded-3xl border-2 border-white/20 bg-black/40"
+            >
+              <video
+                ref={videoRef}
+                playsInline
+                muted
+                className="w-full h-full object-cover"
+              />
+            </div>
+
             {error && (
-              <p className="mt-4 text-red-500 font-bold text-sm bg-red-500/10 px-4 py-2 rounded-xl">
+              <p
+                role="alert"
+                className="mt-4 text-red-500 font-bold text-sm bg-red-500/10 px-4 py-2 rounded-xl"
+              >
                 {error}
               </p>
             )}
 
-            <div className="mt-12 text-center space-y-4 max-w-xs">
+            <form
+              onSubmit={handleManualSubmit}
+              className="mt-6 w-full max-w-sm flex gap-2"
+            >
+              <input
+                type="text"
+                value={manualCode}
+                onChange={(event) => setManualCode(event.target.value)}
+                aria-label={t('game.qr.hint')}
+                placeholder={t('game.qr.hint')}
+                className="flex-1 px-4 py-3 rounded-2xl bg-white/10 text-white placeholder:text-white/40 border border-white/20 text-sm focus:outline-none focus:border-[var(--color-accent)]"
+              />
+              <button
+                type="submit"
+                disabled={!manualCode.trim()}
+                className="px-5 py-3 rounded-2xl bg-[var(--color-accent)] text-black font-black uppercase text-xs tracking-widest disabled:opacity-40"
+              >
+                {t('common.confirm')}
+              </button>
+            </form>
+
+            <div className="mt-8 text-center space-y-4 max-w-xs">
               <div className="flex justify-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-[var(--color-accent)] animate-ping" />
                 <div className="w-2 h-2 rounded-full bg-[var(--color-accent)] animate-ping animation-delay-300" />
@@ -123,6 +283,7 @@ export function QRScannerModal({
 
           <footer className="shrink-0 mt-auto pt-8">
             <button
+              type="button"
               onClick={onClose}
               className="w-full py-5 bg-white text-black rounded-3xl font-black uppercase tracking-widest active:scale-95 transition-all"
             >
