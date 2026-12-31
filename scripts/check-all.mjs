@@ -2,7 +2,7 @@
 /**
  * Quality gate: combined run (check:all)
  * -------------------------------------------------------------------------
- * Runs the 24 gates of CONTRACT §6 one after another:
+ * Runs the 26 gates of CONTRACT §6 one after another:
  *   1.  i18n completeness        -> scripts/check-i18n-completeness.mjs
  *   2.  i18n completeness (self-test)
  *                                -> scripts/check-i18n-completeness.test.mjs
@@ -15,25 +15,29 @@
  *   7.  File size                -> scripts/check-file-size.mjs
  *   8.  File size (self-test)    -> scripts/check-file-size.test.mjs
  *   9.  Documentation language   -> scripts/check-doc-language.mjs
- *   10. Crate boundaries         -> scripts/check-crate-boundaries.mjs
- *   11. Crate boundaries (self-test)
+ *   10. Documentation language (self-test)
+ *                                -> scripts/check-doc-language.test.mjs
+ *   11. Crate boundaries         -> scripts/check-crate-boundaries.mjs
+ *   12. Crate boundaries (self-test)
  *                                -> scripts/check-crate-boundaries.test.mjs
- *   12. Bridge surface           -> scripts/check-bridge-surface.mjs
- *   13. Bridge surface (self-test)
+ *   13. Bridge surface           -> scripts/check-bridge-surface.mjs
+ *   14. Bridge surface (self-test)
  *                                -> scripts/check-bridge-surface.mjs --self-test
- *   14. Module boundaries        -> scripts/check-module-boundaries.mjs
- *   15. Module boundaries (self-test)
+ *   15. Module boundaries        -> scripts/check-module-boundaries.mjs
+ *   16. Module boundaries (self-test)
  *                                -> scripts/check-module-boundaries.test.mjs
- *   16. Licence consistency      -> scripts/check-license.mjs
- *   17. Cloudflare headers       -> scripts/generate-cloudflare-headers.mjs --check
- *   18. GitHub workflows         -> scripts/check-workflows.mjs
- *   19. GitHub workflows (self-test)
+ *   17. Licence consistency      -> scripts/check-license.mjs
+ *   18. Licence consistency (self-test)
+ *                                -> scripts/check-license.test.mjs
+ *   19. Cloudflare headers       -> scripts/generate-cloudflare-headers.mjs --check
+ *   20. GitHub workflows         -> scripts/check-workflows.mjs
+ *   21. GitHub workflows (self-test)
  *                                -> scripts/check-workflows.test.mjs
- *   20. Catalogue artefact       -> scripts/build-catalogue.mjs --check
- *   21. Link matcher (self-test) -> scripts/lib/link-match.test.mjs
- *   22. Configuration names      -> scripts/check-config-vocabulary.mjs
- *   23. Gate evidence            -> scripts/generate-gate-evidence.mjs --check
- *   24. Gate evidence (self-test)
+ *   22. Catalogue artefact       -> scripts/build-catalogue.mjs --check
+ *   23. Link matcher (self-test) -> scripts/lib/link-match.test.mjs
+ *   24. Configuration names      -> scripts/check-config-vocabulary.mjs
+ *   25. Gate evidence            -> scripts/generate-gate-evidence.mjs --check
+ *   26. Gate evidence (self-test)
  *                                -> scripts/generate-gate-evidence.mjs --self-test
  *
  * The negative self-test of a gate runs directly after the gate itself:
@@ -71,6 +75,10 @@ const GATES = [
   { name: 'File size', script: 'check-file-size.mjs' },
   { name: 'File size (self-test)', script: 'check-file-size.test.mjs' },
   { name: 'Documentation language', script: 'check-doc-language.mjs' },
+  {
+    name: 'Documentation language (self-test)',
+    script: 'check-doc-language.test.mjs',
+  },
   { name: 'Crate boundaries', script: 'check-crate-boundaries.mjs' },
   {
     name: 'Crate boundaries (self-test)',
@@ -88,6 +96,7 @@ const GATES = [
     script: 'check-module-boundaries.test.mjs',
   },
   { name: 'Licence consistency', script: 'check-license.mjs' },
+  { name: 'Licence consistency (self-test)', script: 'check-license.test.mjs' },
   {
     name: 'Cloudflare headers',
     script: 'generate-cloudflare-headers.mjs',

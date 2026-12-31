@@ -18,13 +18,19 @@
  * follows a deliberate change instead of hard-coding it twice.
  *
  * Usage: npm run check:license
+ *
+ * Options:
+ *   --root=<path>  check a different tree (default: the repository)
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(SCRIPT_DIR, '..');
+const rootArg = process.argv.slice(2).find((a) => a.startsWith('--root='));
+const ROOT = rootArg
+  ? path.resolve(rootArg.slice('--root='.length))
+  : path.resolve(SCRIPT_DIR, '..');
 
 const read = (relative) => fs.readFileSync(path.join(ROOT, relative), 'utf8');
 const exists = (relative) => fs.existsSync(path.join(ROOT, relative));
