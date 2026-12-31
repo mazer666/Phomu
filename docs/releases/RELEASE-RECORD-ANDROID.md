@@ -24,20 +24,24 @@ without an artefact is a gate that is not met.
 | -------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------- |
 | A-01 … A-14 (the Alpha gates)                                  | partly | the shell runs a round from the lobby to the result; the gates that need a device are open                  |
 | B-01 Coverage of the core and of the shell                     | no     | the coverage of the core is measured by the CI, the coverage of the shell is not measured yet               |
-| B-02 The performance budgets measured                          | no     | the sandbox has no reference device — the budgets of `docs/BEST_IN_CLASS.md` § 1–§ 3 are open               |
-| B-03 The hardening with a negative test each                   | partly | the core has the negative tests of its gates; the surface of the bridge is new and has no negative test yet |
-| B-04 The migration path tested                                 | no     | a session does not survive a restart (defect 5) — the path cannot exist yet                                 |
-| B-05 The accessibility review executed                         | no     | the review of `docs/BEST_IN_CLASS.md` § 5 and § 6 has not run on a device                                   |
-| B-06 The device matrix executed                                | no     | the matrix protocol does not exist yet (gap `GAP-08`)                                                       |
-| B-07 No open defect of the severity blocker, critical or major | no     | defect 3 (the scan of a card) is still open and has the severity major                                      |
-| B-08 The artefact accepted by the channel                      | no     | the internal testing track of Google Play is not set up yet                                                 |
+| B-02 The performance budgets measured                          | no     | the sandbox has no reference device — the budgets of `docs/BEST_IN_CLASS.md` § 1–§ 3 are open (defect 6)    |
+| B-03 The accessibility review executed                         | no     | the review of `docs/BEST_IN_CLASS.md` § 5 and § 6 has not run on an Android device                          |
+| B-04 The device / browser matrix protocol executed             | no     | the matrix protocol does not exist yet (gap `GAP-08`)                                                       |
+| B-05 No open defect of the severity blocker, critical or major | no     | major defects 3 (QR card scan intent) and 5 (`Session::from_state` rehydration) remain open                 |
+| B-06 The migration path works                                  | no     | a session does not survive a restart (defect 5) — the migration path cannot be verified yet                 |
+| B-07 The distribution channel accepts the artifact             | no     | the internal testing track of Google Play is not set up yet                                                 |
+| B-08 The feedback path is open and named                       | partly | severity definitions and tester table exist here, but channels, answering roles, and SLA are not named yet  |
+| B-09 The licence and distribution conditions documented        | yes    | `../../LICENSE` (`AGPL-3.0-or-later`) and [`RELEASE-ANDROID.md`](RELEASE-ANDROID.md) document the terms     |
+| B-10 The rollback preparation exists                           | partly | rollback procedure is written in § 5, but no signed Play artefact is archived or rollback exercised yet     |
+| B-11 The update path works                                     | no     | install-over-existing is not verified on a device, and session state does not survive a restart (defect 5)  |
+| B-12 The store / channel metadata is filled in                 | no     | Google Play title, description, screenshots, privacy declaration, and content rating are not filled in yet  |
 
 **What this means:** the artefact of the track is a **beta build** — it is
 signed, it is installable, and it is published. The _quality claim_ of the
-Beta stage is **not** met yet: seven of the eight gates are open. The gates
-that need a device, a store or a measurement are the work between the
-artefact and the claim — they are listed here so that nobody has to guess
-what is still missing.
+Beta stage is **not** met yet: 11 of the 12 Beta gates (`B-01` … `B-12`) are
+open (`9` `no`, `2` `partly`, `1` `yes`), and the Alpha gates requiring a real
+device remain open. The gates that need a device, a store, or remaining bridge
+work are listed here so that nobody has to guess what is still missing.
 
 ---
 
@@ -51,10 +55,11 @@ mode that cannot be finished or an installation that fails.
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- | ------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | 1   | The Timeline mode and the Lyrics mode could not be answered: the question view model of the bridge carried the options as plain strings, the slots of the timeline and the flag of the invented line were missing. | major    | the first milestone | —                                             | **closed** — the base carries the context of the round with the question, and the Lyrics mode names the line the player picked |
 | 2   | The catalogue screen shows the identifier of a song instead of its title: the summary of the bridge carries no title, no artist and no year.                                                                       | minor    | the first milestone | the reveal shows the title                    | open — the bridge is the limit                                                                                                 |
-| 3   | The scan of a card is off: the bridge exports no entry point for the intent of a card, and the format of the card is a rule of the base.                                                                           | major    | the first milestone | the lobby offers the random draw              | open — the bridge is the limit                                                                                                 |
+| 3   | The scan of a card is off: the bridge exports no entry point for the QR intent of a card, and the format of the card is a rule of the base.                                                                        | major    | the first milestone | the lobby offers the random draw              | open — the bridge (`phomu-ffi`) is the limit                                                                                   |
 | 4   | The fallback chain of the media does not run: the bridge exports the plan of the base but no way to report the outcome of a source.                                                                                | minor    | the first milestone | the player is offered the next source by hand | open — the bridge is the limit                                                                                                 |
-| 5   | A session does not survive a restart: the bridge exports no serialisation of a session.                                                                                                                            | major    | the first milestone | the game starts again                         | open — the bridge is the limit                                                                                                 |
+| 5   | A session does not survive a restart: the bridge exports no `Session::from_state` rehydration or session serialisation.                                                                                            | major    | the first milestone | the game starts again                         | open — the bridge (`phomu-ffi`) is the limit                                                                                   |
 | 6   | The performance budgets are not measured: the sandbox has no reference device.                                                                                                                                     | minor    | the first milestone | —                                             | open — a device is needed                                                                                                      |
+| 7   | Round and media P0 crashes: `NoSongDrawn` crash, double timeline year, player wipeout on elimination, and broken-song crash.                                                                                       | blocker  | the first milestone | —                                             | **closed** — fixed in commits `6b4fc3f` and `c6d2d24`                                                                          |
 
 ---
 

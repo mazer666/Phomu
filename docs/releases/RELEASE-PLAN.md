@@ -79,9 +79,9 @@ baseline against which the first release of every track is planned.
 | Licence                                      | `AGPL-3.0-or-later`                                                                | `project/project.yaml` → `project.license`           |
 | CI jobs                                      | `typecheck`, `lint`, `unit-tests`, `catalog-validation`, `quality-gates`, `build` | `.github/workflows/ci.yml:36-163`                    |
 | CI Node version                              | 22                                                                                | `.github/workflows/ci.yml:47`                        |
-| Deployment                                   | GitHub Pages on push to `main`; **no** quality gate in the deploy workflow        | `.github/workflows/deploy.yml`; ROADMAP gap `GAP-18` |
-| Rust core                                    | **not present** — no `Cargo.toml`, no `rust-toolchain.toml` in the tree           | file listing of the repository root                  |
-| Native shells                                | **not present** — no `android/`, `ios/`, `desktop/` or `crates/` directory        | file listing of the repository root                  |
+| Deployment                                   | GitHub Pages on push to `main`; gated on `CI` via `workflow_run`                  | `.github/workflows/deploy.yml` (`workflow_run`)      |
+| Rust core                                    | **present** — workspace `Cargo.toml` with 7 core crates under `core/` and 3 bridge crates under `platform/` (`phomu-capi`, `phomu-ffi`, `phomu-wasm`) | `Cargo.toml`, `core/`, `platform/`                   |
+| Native shells                                | **Android shell present** under `apps/android/`; iOS, TV, and desktop shells not yet present | `apps/android/`                                      |
 | Local gate runner                            | 10 steps, `format:check` non-blocking                                             | `scripts/local-ci.sh`                                |
 | Quality gates                                | `check:i18n`, `check:doc-links`, `check:file-size`, combined in `check:all`       | `package.json` scripts; `scripts/check-all.mjs`      |
 | Measured test coverage                       | 23.29 % statements, 28.40 % branches, 4 test files, 21 tests                      | `docs/BEST_IN_CLASS.md` §9                           |
@@ -94,9 +94,12 @@ baseline against which the first release of every track is planned.
 | Contrast measurement                         | not measured                                                                      | `docs/BEST_IN_CLASS.md` §5                           |
 | Start time and round transition              | not measured                                                                      | `docs/BEST_IN_CLASS.md` §1, §2                       |
 
-**Consequence for planning.** The web shell exists; the Rust core and every
-native shell do not. The first native track therefore carries the cost of the
-core extraction for all tracks (§9).
+**Consequence for planning.** The web shell, the shared Rust workspace (7 core
+crates under `core/` and 3 bridge crates under `platform/`), and the Android
+shell (`apps/android/`) are in place; the remaining native shells (TV, desktop,
+iOS) do not yet exist. The first native track (`T1`) carries the remaining
+bridge completion, device verification, and store readiness before subsequent
+tracks begin (§9).
 
 ---
 
