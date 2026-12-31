@@ -371,9 +371,11 @@ green. Every hardening additionally needs a **negative** test.
 
 ## I want to extend the CI
 
-Currently there is **one** workflow file: `.github/workflows/deploy.yml`. It
-builds the site and publishes it to GitHub Pages. It only runs on pushes to
-`main` and manual starts; it runs **neither** typecheck nor lint nor tests.
+Currently there are **four** workflow files: `.github/workflows/ci.yml` (the
+pipeline), `.github/workflows/deploy.yml` (the deployment to GitHub Pages),
+`.github/workflows/release.yml` (the beta of the apps) and
+`.github/workflows/deploy-cloudflare.yml` (the deployment to Cloudflare
+Pages).
 
 **Add a new job** (file `.github/workflows/quality.yml`):
 
@@ -412,6 +414,15 @@ jobs:
 derived from `.github/workflows/deploy.yml` (`node-version: "20"`). If you need
 a different version, change both places at the same time — or add `engines` to
 `package.json` first.
+
+**The runner of every workflow file.** Not only `ci.yml`: the deployment, the
+release and the Cloudflare deployment run on the runners of the project as
+well and use the label `self-hosted` too. The gate `npm run check:workflows`
+reads every file in `.github/workflows/` and turns red when a job asks for a
+GitHub-hosted runner (`ubuntu-*`, `macos-*`, `windows-*`) — a hosted image
+changes under the pipeline without anyone noticing. The gate also rejects a
+job whose matrix contains such a runner. The negative self-test of the gate
+is `npm run check:workflows:test` and runs as part of `npm run check:all`.
 
 **Run the same locally:**
 

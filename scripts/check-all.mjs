@@ -67,6 +67,10 @@ const GATES = [
   },
   { name: 'GitHub workflows', script: 'check-workflows.mjs' },
   {
+    name: 'GitHub workflows (self-test)',
+    script: 'check-workflows.test.mjs',
+  },
+  {
     name: 'Catalogue artefact',
     script: 'build-catalogue.mjs',
     args: ['--check'],

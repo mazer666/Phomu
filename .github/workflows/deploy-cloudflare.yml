@@ -16,6 +16,13 @@
 #
 # Without a token the workflow skips itself — the repository stays usable
 # without a Cloudflare account.
+#
+# WHY the self-hosted runner: the deployment runs on the runners of the
+# project, not on the hosted images of GitHub. The label `self-hosted` is
+# the only one the job uses — the deployment must not depend on an image
+# that changes under it. The gate `scripts/check-workflows.mjs` rejects
+# every job that asks for a GitHub-hosted runner (`ubuntu-*`, `macos-*`,
+# `windows-*`).
 
 name: Deploy to Cloudflare Pages
 
@@ -54,7 +61,7 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       github.event.workflow_run.conclusion == 'success'
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     timeout-minutes: 30
     env:
       # The commit the deployment publishes — the commit the CI verified, not

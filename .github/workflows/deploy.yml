@@ -17,6 +17,13 @@
 # arrive in the order of the commits. This workflow uses a concurrency group
 # of its own, also without cancellation — the deployments therefore wait
 # for each other and the newest verified state is the last one published.
+#
+# WHY the self-hosted runner: the deployment runs on the runners of the
+# project, not on the hosted images of GitHub. The label `self-hosted` is
+# the only one the jobs use — the deployment must not depend on an image
+# that changes under it. The gate `scripts/check-workflows.mjs` rejects
+# every job that asks for a GitHub-hosted runner (`ubuntu-*`, `macos-*`,
+# `windows-*`).
 
 name: Deploy Next.js site to Pages
 
@@ -51,7 +58,7 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       github.event.workflow_run.conclusion == 'success'
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     env:
       # The commit the deployment publishes. For the automatic run it is the
       # commit the CI verified; for the manual run it is the tip of the
@@ -121,7 +128,7 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     needs: build
     steps:
       - name: Deploy to GitHub Pages

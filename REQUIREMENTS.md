@@ -24,10 +24,10 @@
 | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
 | `npm run typecheck`                                | green (exit 0)                                                                                                                      | `tsc --noEmit`                        |
 | `npm run lint`                                     | 0 errors, 0 warnings (exit 0)                                                                                                       | `eslint .`                            |
-| `npx vitest run`                                   | 118 test files / 725 tests passed                                                                                                   | `vitest.config.ts`                    |
+| `npx vitest run`                                   | 121 test files / 761 tests passed                                                                                                   | `vitest.config.ts`                    |
 | `npm run validate-catalog`                         | 135 pack files, 1,615 songs, 0 schema errors, 126 warnings, 0 duplicate groups, 4 permitted duplicates, 0 missing years (1950-2026) | `src/utils/validate-song-catalog.ts`  |
-| `node scripts/check-i18n-completeness.mjs --count` | 0 literal texts across 89 files (exit 0)                                                                                            | `scripts/check-i18n-completeness.mjs` |
-| `npm run check:file-size`                          | 284 TypeScript, 151 Rust files; 0 errors, 0 warnings, 0 legacy exceptions                                                           | `scripts/check-file-size.mjs`         |
+| `node scripts/check-i18n-completeness.mjs --count` | 0 literal texts across 92 files (exit 0)                                                                                            | `scripts/check-i18n-completeness.mjs` |
+| `npm run check:file-size`                          | 288 TypeScript, 152 Rust files; 0 errors, 0 warnings, 0 legacy exceptions                                                           | `scripts/check-file-size.mjs`         |
 | `npm run check:doc-links`                          | 107 markdown files checked, 0 dead links                                                                                            | `scripts/check-doc-links.mjs`         |
 | `npm run check:doc-language`                       | 92 markdown files checked, 0 findings                                                                                               | `scripts/check-doc-language.mjs`      |
 

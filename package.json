@@ -38,6 +38,7 @@
     "check:doc-language": "node scripts/check-doc-language.mjs",
     "generate:cloudflare-headers": "node scripts/generate-cloudflare-headers.mjs",
     "check:workflows": "node scripts/check-workflows.mjs",
+    "check:workflows:test": "node scripts/check-workflows.test.mjs",
     "check:cloudflare-headers": "node scripts/generate-cloudflare-headers.mjs --check",
     "generate:gate-evidence": "node scripts/generate-gate-evidence.mjs",
     "check:gate-evidence": "node scripts/generate-gate-evidence.mjs --check",

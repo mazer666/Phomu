@@ -14,6 +14,13 @@
 #
 # The Android track is the first one that reaches this workflow; the others
 # follow with the same shape (docs/releases/RELEASE-ANDROID.md).
+#
+# WHY the self-hosted runner: the release runs on the runners of the project,
+# not on the hosted images of GitHub. The label `self-hosted` is the only one
+# the job uses — the release must not depend on an image that changes under
+# it. The gate `scripts/check-workflows.mjs` rejects every job that asks for
+# a GitHub-hosted runner (`ubuntu-*`, `macos-*`, `windows-*`). The runner
+# needs the Android SDK, the NDK and the Rust targets of the job.
 
 name: Release
 
@@ -48,7 +55,7 @@ concurrency:
 jobs:
   android:
     name: Android beta
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     timeout-minutes: 45
     steps:
       - name: Checkout
