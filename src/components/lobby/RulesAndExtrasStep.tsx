@@ -41,6 +41,7 @@ export function RulesAndExtrasStep({
               <motion.button
                 key={o.value}
                 type="button"
+                aria-pressed={config.difficulty === o.value}
                 whileTap={{ scale: 0.93 }}
                 onClick={() => onUpdateConfig({ difficulty: o.value })}
                 className={`relative flex flex-col items-center gap-1.5 py-4 px-2 rounded-2xl border-2 transition-all min-h-[44px] ${
@@ -59,7 +60,7 @@ export function RulesAndExtrasStep({
                     className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[var(--color-accent)] flex items-center justify-center"
                   >
                     <span className="text-[8px] font-black text-white">
-                      <Icon name="check" size={20} />
+                      <Icon name="check" size={12} />
                     </span>
                   </motion.div>
                 )}
@@ -78,6 +79,7 @@ export function RulesAndExtrasStep({
               <motion.button
                 key={o.value ?? 'null'}
                 type="button"
+                aria-pressed={(config.timeLimitSeconds ?? null) === o.value}
                 whileTap={{ scale: 0.93 }}
                 onClick={() => onUpdateConfig({ timeLimitSeconds: o.value })}
                 className={`flex flex-col items-center gap-1 py-4 px-2 rounded-2xl border-2 transition-all min-h-[44px] ${
@@ -118,6 +120,8 @@ export function RulesAndExtrasStep({
             {/* QR cards */}
             <motion.button
               type="button"
+              role="switch"
+              aria-checked={config.onlyQRCompatible ?? false}
               whileTap={{ scale: 0.98 }}
               onClick={() =>
                 onUpdateConfig({
@@ -155,6 +159,8 @@ export function RulesAndExtrasStep({
             {/* Time penalty */}
             <motion.button
               type="button"
+              role="switch"
+              aria-checked={Boolean(config.timeDecayEnabled)}
               whileTap={{ scale: 0.98 }}
               onClick={() =>
                 onUpdateConfig({ timeDecayEnabled: !config.timeDecayEnabled })
@@ -190,6 +196,8 @@ export function RulesAndExtrasStep({
             {/* No cheat mode (expert) */}
             <motion.button
               type="button"
+              role="switch"
+              aria-checked={Boolean(config.noCheatMode)}
               whileTap={{ scale: 0.98 }}
               onClick={() =>
                 onUpdateConfig({ noCheatMode: !config.noCheatMode })

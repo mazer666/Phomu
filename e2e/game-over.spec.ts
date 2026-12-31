@@ -97,12 +97,10 @@ test.describe('Game-over screen', () => {
     ).toBeVisible();
 
     // Podium (places 1-3) and standings list (places 4-5)
-    const standingsSections = page.getByRole('region', {
-      name: en.gameover.standings,
+    const podium = page.getByRole('region', {
+      name: en.game.scoreboard.title,
     });
-    await expect(standingsSections).toHaveCount(2);
-
-    const podium = standingsSections.nth(0);
+    await expect(podium).toBeVisible();
     await expect(podium).toContainText('Alice');
     await expect(podium).toContainText('50');
     await expect(podium).toContainText('Bob');
@@ -110,7 +108,10 @@ test.describe('Game-over screen', () => {
     await expect(podium).toContainText('Charlie');
     await expect(podium).toContainText('30');
 
-    const standingsList = standingsSections.nth(1);
+    const standingsList = page.getByRole('region', {
+      name: en.gameover.standings,
+    });
+    await expect(standingsList).toBeVisible();
     await expect(standingsList).toContainText('4.');
     await expect(standingsList).toContainText('Diana');
     await expect(standingsList).toContainText('20');
@@ -211,9 +212,9 @@ test.describe('Game-over screen', () => {
       page.getByRole('heading', { name: 'The Rockers wins!' })
     ).toBeVisible();
 
-    const podium = page
-      .getByRole('region', { name: en.gameover.standings })
-      .first();
+    const podium = page.getByRole('region', {
+      name: en.game.scoreboard.title,
+    });
     await expect(podium).toContainText('The Rockers');
     await expect(podium).toContainText('75');
     await expect(podium).toContainText('Pop Stars');

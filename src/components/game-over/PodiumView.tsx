@@ -82,7 +82,7 @@ export function PodiumView({
     <>
       {/* Podium (places 1–3) */}
       <section
-        aria-label={t('gameover.standings')}
+        aria-label={t('game.scoreboard.title')}
         className="flex items-end justify-center gap-3 mt-4 mb-8 w-full max-w-md min-h-[180px]"
       >
         {PODEST_CONFIG.map(({ rank, icon, minHeightPx, order }) => {
@@ -128,6 +128,17 @@ export function PodiumView({
                       : 'text-[var(--color-text-secondary)]'
                   }
                 />
+              </span>
+              <span
+                className="text-xs font-black font-mono mb-1"
+                style={{
+                  color:
+                    rank === 1
+                      ? 'var(--color-accent)'
+                      : 'var(--color-text-secondary)',
+                }}
+              >
+                {rank}.
               </span>
               <EntryAvatar entry={entry} size={32} className="mb-1.5" />
               <p

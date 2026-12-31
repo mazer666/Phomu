@@ -50,6 +50,21 @@ vi.mock('next/navigation', () => ({
   useRouter: () => mockState.router,
 }));
 
+function pickMotionDomProps(rest: Record<string, unknown>) {
+  const props: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(rest)) {
+    if (
+      key === 'className' ||
+      key === 'role' ||
+      key === 'style' ||
+      key.startsWith('aria-')
+    ) {
+      props[key] = value;
+    }
+  }
+  return props;
+}
+
 vi.mock('framer-motion', () => ({
   motion: {
     div: ({
@@ -58,36 +73,21 @@ vi.mock('framer-motion', () => ({
     }: {
       children?: ReactNode;
       [k: string]: unknown;
-    }) =>
-      createElement(
-        'div',
-        { className: rest.className as string | undefined },
-        children
-      ),
+    }) => createElement('div', pickMotionDomProps(rest), children),
     section: ({
       children,
       ...rest
     }: {
       children?: ReactNode;
       [k: string]: unknown;
-    }) =>
-      createElement(
-        'section',
-        { className: rest.className as string | undefined },
-        children
-      ),
+    }) => createElement('section', pickMotionDomProps(rest), children),
     span: ({
       children,
       ...rest
     }: {
       children?: ReactNode;
       [k: string]: unknown;
-    }) =>
-      createElement(
-        'span',
-        { className: rest.className as string | undefined },
-        children
-      ),
+    }) => createElement('span', pickMotionDomProps(rest), children),
   },
   AnimatePresence: ({ children }: { children?: ReactNode }) =>
     createElement('div', null, children),
@@ -257,5 +257,88 @@ describe('GameOverPage', () => {
       backToMenuBtn?.click();
     });
     expect(mockState.router.push).toHaveBeenCalledWith('/');
+  });
+
+  it('focuses the winner heading on mount and exposes progressbar and level-up status semantics', async () => {
+    // totalXP = 120 => aria-valuenow = 20, didLevelUp = true
+    await act(async () => {
+      root.render(createElement(GameOverPage));
+    });
+
+    const heading = container.querySelector('h1');
+    expect(heading).not.toBeNull();
+    expect(heading?.getAttribute('tabindex')).toBe('-1');
+    expect(document.activeElement).toBe(heading);
+
+    const progressbar = container.querySelector('[role="progressbar"]');
+    expect(progressbar).not.toBeNull();
+    expect(progressbar?.getAttribute('aria-valuenow')).toBe('20');
+    expect(progressbar?.getAttribute('aria-valuemin')).toBe('0');
+    expect(progressbar?.getAttribute('aria-valuemax')).toBe('100');
+
+    const statusBanner = container.querySelector('[role="status"]');
+    expect(statusBanner).not.toBeNull();
+    expect(statusBanner?.getAttribute('aria-live')).toBe('polite');
+    expect(statusBanner?.textContent).toContain(i18n.t('gameover.levelUp'));
+  });
+});
+
+describe('PodiumView', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(async () => {
+    (
+      globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+    ).IS_REACT_ACT_ENVIRONMENT = true;
+    await i18n.changeLanguage('en');
+
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+
+  afterEach(async () => {
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  });
+
+  it('renders explicit rank badges (1., 2., 3.) and distinct section landmark labels', async () => {
+    const { PodiumView: ActualPodiumView } = await vi.importActual<
+      typeof import('@/components/game-over/PodiumView')
+    >('@/components/game-over/PodiumView');
+
+    const sorted = [
+      { id: 'p1', name: 'Alice', score: 90, isTeam: false },
+      { id: 'p2', name: 'Bob', score: 70, isTeam: false },
+      { id: 'p3', name: 'Carol', score: 50, isTeam: false },
+      { id: 'p4', name: 'Dave', score: 30, isTeam: false },
+    ];
+
+    await act(async () => {
+      root.render(
+        createElement(ActualPodiumView, {
+          sorted,
+          numberFormat: new Intl.NumberFormat('en'),
+          reduceMotion: true,
+        })
+      );
+    });
+
+    const sections = Array.from(container.querySelectorAll('section'));
+    expect(sections).toHaveLength(2);
+
+    const labels = sections.map((s) => s.getAttribute('aria-label'));
+    expect(labels[0]).toBe(i18n.t('game.scoreboard.title'));
+    expect(labels[1]).toBe(i18n.t('gameover.standings'));
+    expect(new Set(labels).size).toBe(2);
+
+    const podiumText = sections[0].textContent ?? '';
+    expect(podiumText).toContain('1.');
+    expect(podiumText).toContain('2.');
+    expect(podiumText).toContain('3.');
+    expect(sections[1].textContent).toContain('4.');
   });
 });

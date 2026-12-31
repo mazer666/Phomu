@@ -17,8 +17,8 @@
 
 import { GameAction } from './GameAction';
 
-import { motion } from 'framer-motion';
-import { useEffect, useMemo, useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { RevealSong } from '@/core/types';
 import type { PlayerAnswer } from '@/types/game-state';
@@ -35,8 +35,8 @@ import {
   FEEDBACK_WRONG_KEYS,
   NEXT_ROUND_KEYS,
   SCORING_HEADER_KEYS,
-  type TranslationKey,
 } from '@/i18n/variant-keys';
+import { RevealPowerMenu } from './RevealPowerMenu';
 import {
   CoverConfusionReveal,
   HintMasterReveal,
@@ -88,22 +88,11 @@ export function RevealPhase({
   onOverrideRedraw,
   overrideGovernance = 'host',
 }: RevealPhaseProps) {
-  const [showPowerMenu, setShowPowerMenu] = useState(false);
   const { t, i18n } = useTranslation();
+  const prefersReducedMotion = useReducedMotion();
   // WHY the orientation: the landscape sets the solution and the points
   // next to each other; the portrait sets them under each other.
   const { isLandscape } = useOrientation();
-
-  useEffect(() => {
-    if (!showPowerMenu) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setShowPowerMenu(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showPowerMenu]);
 
   // Format points and ranks with the active locale (Intl)
   const numberFormatter = useMemo(
@@ -161,16 +150,6 @@ export function RevealPhase({
     ? getSpicyColor(latestAnswer.isCorrect, song.id)
     : 'var(--color-text)';
 
-  const governanceLabel = useMemo(() => {
-    const key: TranslationKey =
-      overrideGovernance === 'host'
-        ? 'game.reveal.governanceHost'
-        : overrideGovernance === 'co-host'
-          ? 'game.reveal.governanceCoHost'
-          : 'game.reveal.governanceMajority';
-    return t(key);
-  }, [overrideGovernance, t]);
-
   return (
     <div
       className={[
@@ -185,8 +164,11 @@ export function RevealPhase({
         {/* ── Spicy Feedback Header ──────────────────────────────── */}
         {spicyMessage && (
           <motion.div
-            initial={{ opacity: 0, y: -20 }}
+            role="status"
+            aria-live="polite"
+            initial={prefersReducedMotion ? false : { opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
+            transition={prefersReducedMotion ? { duration: 0 } : undefined}
             className="text-center mb-2"
           >
             <div className="inline-block px-4 py-1 rounded-full border border-[var(--color-border)] bg-[var(--color-bg-card)] text-[var(--color-text-secondary)] mb-3 text-[10px] font-black uppercase tracking-[0.2em]">
@@ -227,9 +209,11 @@ export function RevealPhase({
 
           {/* ── Points summary ────────────────────────────── */}
           <motion.div
-            initial={{ opacity: 0, y: 15 }}
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.35 }}
+            transition={
+              prefersReducedMotion ? { duration: 0 } : { delay: 0.35 }
+            }
             className="rounded-2xl overflow-hidden bg-[var(--color-bg-card)] border border-[var(--color-border)]"
           >
             <div className="px-4 pt-4 pb-2">
@@ -273,14 +257,22 @@ export function RevealPhase({
                       {/* This-round delta */}
                       {earned > 0 && (
                         <motion.span
-                          initial={{ opacity: 0, y: -12, scale: 1.4 }}
+                          initial={
+                            prefersReducedMotion
+                              ? false
+                              : { opacity: 0, y: -12, scale: 1.4 }
+                          }
                           animate={{ opacity: 1, y: 0, scale: 1 }}
-                          transition={{
-                            type: 'spring',
-                            stiffness: 500,
-                            damping: 20,
-                            delay: 0.5 + rank * 0.07,
-                          }}
+                          transition={
+                            prefersReducedMotion
+                              ? { duration: 0 }
+                              : {
+                                  type: 'spring',
+                                  stiffness: 500,
+                                  damping: 20,
+                                  delay: 0.5 + rank * 0.07,
+                                }
+                          }
                           className="font-black text-sm px-2 py-0.5 rounded-lg"
                           style={{
                             color: 'var(--color-success)',
@@ -301,58 +293,26 @@ export function RevealPhase({
           </motion.div>
 
           {/* ── Power-user menu ───────────────────────────────────── */}
-          <div className={isLandscape ? 'col-span-2' : undefined}>
-            <div className="flex justify-end">
-              <button
-                onClick={() => setShowPowerMenu((v) => !v)}
-                className="text-[10px] text-[var(--color-text-secondary)] hover:opacity-80 transition-opacity px-2 py-1 min-h-[44px]"
-                aria-label={t('game.reveal.powerActionsAria')}
-                aria-expanded={showPowerMenu}
-              >
-                ⋯
-              </button>
-            </div>
-
-            {showPowerMenu && (
-              <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 space-y-2 mt-2">
-                <p className="text-[10px] uppercase tracking-wider text-[var(--color-text-secondary)]">
-                  {t('game.reveal.governance', { mode: governanceLabel })}
-                </p>
-                <div className="flex flex-col gap-2">
-                  <button
-                    onClick={() => {
-                      onOverrideCorrect?.();
-                      setShowPowerMenu(false);
-                    }}
-                    className="text-left px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-sm"
-                  >
-                    {t('game.reveal.overrideCorrect')}
-                  </button>
-                  <button
-                    onClick={() => {
-                      onOverrideRedraw?.();
-                      setShowPowerMenu(false);
-                    }}
-                    className="text-left px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-sm"
-                  >
-                    {t('game.reveal.overrideRedraw')}
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
+          <RevealPowerMenu
+            isLandscape={isLandscape}
+            overrideGovernance={overrideGovernance}
+            onOverrideCorrect={onOverrideCorrect}
+            onOverrideRedraw={onOverrideRedraw}
+          />
         </div>
       </div>
       {/* ── Action buttons ───────────────────────────────────── */}
       <motion.div
-        initial={{ opacity: 0, y: 10 }}
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.4 }}
+        transition={prefersReducedMotion ? { duration: 0 } : { delay: 0.4 }}
         className="flex flex-col gap-3 mt-2"
       >
         {showWinUI ? (
           <>
             <p
+              role="status"
+              aria-live="polite"
               className="text-center font-black text-2xl"
               style={{ color: 'var(--color-secondary)' }}
             >

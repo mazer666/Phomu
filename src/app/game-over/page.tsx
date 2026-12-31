@@ -8,7 +8,7 @@
  */
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
@@ -30,6 +30,7 @@ export default function GameOverPage() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const reduceMotion = Boolean(useReducedMotion());
+  const winnerHeadingRef = useRef<HTMLHeadingElement>(null);
   const {
     players,
     teams,
@@ -69,7 +70,11 @@ export default function GameOverPage() {
   }, [isTeamMode, teams, players]);
 
   useEffect(() => {
-    if (players.length === 0) router.replace('/lobby');
+    if (players.length === 0) {
+      router.replace('/lobby');
+      return;
+    }
+    winnerHeadingRef.current?.focus();
   }, [players.length, router]);
 
   if (players.length === 0) return null;
@@ -146,7 +151,9 @@ export default function GameOverPage() {
         </div>
 
         <h1
-          className="text-4xl font-black mt-6"
+          ref={winnerHeadingRef}
+          tabIndex={-1}
+          className="text-4xl font-black mt-6 focus:outline-none"
           style={{ color: 'var(--color-secondary)' }}
         >
           {t('gameover.winner', { winner: winner?.name ?? '' })}
@@ -183,6 +190,13 @@ export default function GameOverPage() {
         </div>
 
         <div
+          role="progressbar"
+          aria-valuenow={totalXP % 100}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label={t('gameover.level', {
+            level: numberFormat.format(currentLevel),
+          })}
           className="h-4 rounded-full border overflow-hidden"
           style={{
             backgroundColor: 'var(--color-bg-secondary)',
@@ -201,6 +215,8 @@ export default function GameOverPage() {
         <AnimatePresence>
           {didLevelUp && (
             <motion.div
+              role="status"
+              aria-live="polite"
               initial={reduceMotion ? false : { height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
               transition={reduceMotion ? { duration: 0 } : undefined}

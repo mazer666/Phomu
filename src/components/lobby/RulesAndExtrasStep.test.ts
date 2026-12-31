@@ -152,4 +152,63 @@ describe('RulesAndExtrasStep', () => {
     });
     expect(onUpdateConfig).toHaveBeenNthCalledWith(3, { noCheatMode: true });
   });
+
+  it('sets aria-pressed on difficulty and time limit buttons', () => {
+    renderStep({ difficulty: 'medium', timeLimitSeconds: 60 });
+
+    const findBtn = (key: TranslationKey) =>
+      Array.from(container.querySelectorAll('button')).find((b) =>
+        b.textContent?.includes(i18n.t(key))
+      ) as HTMLButtonElement;
+
+    expect(
+      findBtn('lobby.difficulty.easyLabel').getAttribute('aria-pressed')
+    ).toBe('false');
+    expect(
+      findBtn('lobby.difficulty.mediumLabel').getAttribute('aria-pressed')
+    ).toBe('true');
+    expect(
+      findBtn('lobby.difficulty.hardLabel').getAttribute('aria-pressed')
+    ).toBe('false');
+    expect(findBtn('common.all').getAttribute('aria-pressed')).toBe('false');
+
+    expect(
+      findBtn('lobby.timeLimit.turboSub').getAttribute('aria-pressed')
+    ).toBe('false');
+    expect(
+      findBtn('lobby.timeLimit.normalSub').getAttribute('aria-pressed')
+    ).toBe('true');
+    expect(
+      findBtn('lobby.timeLimit.cozySub').getAttribute('aria-pressed')
+    ).toBe('false');
+    expect(
+      findBtn('lobby.timeLimit.noLimitSub').getAttribute('aria-pressed')
+    ).toBe('false');
+  });
+
+  it('sets role="switch" and aria-checked on extra-rule toggle buttons', () => {
+    renderStep({
+      onlyQRCompatible: true,
+      timeDecayEnabled: false,
+      noCheatMode: true,
+    });
+
+    const findBtn = (titleKey: TranslationKey) =>
+      Array.from(container.querySelectorAll('button')).find((b) =>
+        b.textContent?.includes(i18n.t(titleKey))
+      ) as HTMLButtonElement;
+
+    const qrBtn = findBtn('lobby.step5.qrModeTitle');
+    const decayBtn = findBtn('lobby.step5.timeDecayTitle');
+    const noCheatBtn = findBtn('lobby.step5.noCheatTitle');
+
+    expect(qrBtn.getAttribute('role')).toBe('switch');
+    expect(qrBtn.getAttribute('aria-checked')).toBe('true');
+
+    expect(decayBtn.getAttribute('role')).toBe('switch');
+    expect(decayBtn.getAttribute('aria-checked')).toBe('false');
+
+    expect(noCheatBtn.getAttribute('role')).toBe('switch');
+    expect(noCheatBtn.getAttribute('aria-checked')).toBe('true');
+  });
 });
