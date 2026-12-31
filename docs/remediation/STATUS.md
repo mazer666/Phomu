@@ -14,12 +14,12 @@ what is still open, and what the owner has to decide.
 
 ## How to read the columns
 
-| Column | Meaning |
-|---|---|
-| **Item** | The number in the QA backlog |
-| **Finding** | The QA finding it closes |
-| **State** | `done` · `in flight` · `open` · `owner decision` |
-| **Evidence** | Where the proof is |
+| Column       | Meaning                                          |
+| ------------ | ------------------------------------------------ |
+| **Item**     | The number in the QA backlog                     |
+| **Finding**  | The QA finding it closes                         |
+| **State**    | `done` · `in flight` · `open` · `owner decision` |
+| **Evidence** | Where the proof is                               |
 
 `done` means: the change is in the repository, the acceptance criterion from
 the backlog is met, and the measurement is reproducible. Not "looks right".
@@ -28,51 +28,51 @@ the backlog is met, and the measurement is reproducible. Not "looks right".
 
 ## Stage 0 — Recover
 
-| Item | Finding | State | Evidence |
-|---|---|---|---|
-| 0.1 | QA-REL-001 | **done** | Tags `recovery/0903997` and `recovery/2026-10-25-platform-wave` on the remote |
-| 0.2 | QA-REL-001 | **done** | `main` is linear: the catalogue base `38319b3` plus the consolidated platform wave `89b7c50`. No force push was needed for the consolidation |
-| 0.3 | QA-REL-002 | **done** | `youtube-search-without-api-key` removed — the pinned tarball no longer exists in the registry. `npm ci` exits 0 |
+| Item | Finding    | State    | Evidence                                                                                                                                     |
+| ---- | ---------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0.1  | QA-REL-001 | **done** | Tags `recovery/0903997` and `recovery/2026-10-25-platform-wave` on the remote                                                                |
+| 0.2  | QA-REL-001 | **done** | `main` is linear: the catalogue base `38319b3` plus the consolidated platform wave `89b7c50`. No force push was needed for the consolidation |
+| 0.3  | QA-REL-002 | **done** | `youtube-search-without-api-key` removed — the pinned tarball no longer exists in the registry. `npm ci` exits 0                             |
 
 ---
 
 ## Stage 1 — Close the release blockers
 
-| Item | Finding | State | Evidence |
-|---|---|---|---|
-| 1.1 | QA-SPO-001 | **done** | The web shell consumes the question view of the Rust core over WebAssembly; the solution no longer reaches the client. Screenshots in `/workspace/workers/orientation-screenshots/` show the layout |
-| 1.2 | QA-SPO-007 | **done** | The fake lyric line is selected in the base, never in the client |
-| 1.3 | QA-SPO-002 | **done** | The cover names become opaque, derived from the song id |
-| 1.4 | QA-SPO-003 | **done** | `src/utils/censor-utils.test.ts` with the invariant test |
-| 1.5 | QA-SEC-001 | **done for the primary host** | The decision is made: **Cloudflare Pages** (ADR-0010). The headers have one source, `config/security-headers.mjs`; the generated `public/_headers` delivers them, and `npm run check:cloudflare-headers` is a gate in the CI. The runbook is `docs/deployment/CLOUDFLARE.md` |
-| 1.6 | QA-SEC-002 | **owner decision — blocked** | The decision template is ready: [`docs/cr/CR-0002-admin-api-entscheidung.md`](../cr/CR-0002-admin-api-entscheidung.md). The documentation states the measured reachability, the reachability is asserted by a test, and the hardening that holds under both options is in place |
-| 1.7 | QA-TST-001 | **done** | The coverage denominator covers `src/**`, the thresholds sit below the measured value |
-| 1.8 | QA-TST-002 | **done** | The CI gains the jobs e2e, format and dependency-audit |
+| Item | Finding    | State                                           | Evidence                                                                                                                                                                                                                                                                                                                       |
+| ---- | ---------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1.1  | QA-SPO-001 | **done**                                        | The web shell consumes the question view of the Rust core over WebAssembly; the solution no longer reaches the client. Screenshots in `/workspace/workers/orientation-screenshots/` show the layout                                                                                                                            |
+| 1.2  | QA-SPO-007 | **done**                                        | The fake lyric line is selected in the base, never in the client                                                                                                                                                                                                                                                               |
+| 1.3  | QA-SPO-002 | **done**                                        | The cover names become opaque, derived from the song id                                                                                                                                                                                                                                                                        |
+| 1.4  | QA-SPO-003 | **done**                                        | `src/utils/censor-utils.test.ts` with the invariant test                                                                                                                                                                                                                                                                       |
+| 1.5  | QA-SEC-001 | **done for the primary host**                   | The decision is made: **Cloudflare Pages** (ADR-0010). The headers have one source, `config/security-headers.mjs`; the generated `public/_headers` delivers them, and `npm run check:cloudflare-headers` is a gate in the CI. The runbook is `docs/deployment/CLOUDFLARE.md`                                                   |
+| 1.6  | QA-SEC-002 | **done (closed by removal — CR-0002 Option B)** | `src/admin-api/` (12 files) and `scripts/generate-admin-token.js` removed under `ADR-0010` static export (`output: 'export'`); `security-headers.test.ts` preserved at `src/config/security-headers.test.ts`; documentation updated per [`docs/cr/CR-0002-admin-api-entscheidung.md`](../cr/CR-0002-admin-api-entscheidung.md) |
+| 1.7  | QA-TST-001 | **done**                                        | The coverage denominator covers `src/**`, the thresholds sit below the measured value                                                                                                                                                                                                                                          |
+| 1.8  | QA-TST-002 | **done**                                        | The CI gains the jobs e2e, format and dependency-audit                                                                                                                                                                                                                                                                         |
 
 ---
 
 ## Stage 2 — Best-in-class core
 
-| Item | Finding | State | Evidence |
-|---|---|---|---|
-| 2.1 | QA-ARC-001 | **done** | The file-size gate gets three channels: new file over the soft limit is an error, a legacy file that grew is an error, a legacy file that shrank updates the recorded state |
-| 2.2 | QA-ARC-002 | **partly** | The files that grew are split and the file-size gate is green. Seven legacy files remain over the limit as documented exceptions; the split order is in the backlog |
-| 2.3 | QA-UX-001, QA-UX-002 | **open** | Live regions, focus management, roles and the keyboard path |
-| 2.4 | QA-ARC-005, QA-ARC-006 | **done** | The boundary check covers the raw catalogue and the config/utils/store edges |
-| 2.5 | QA-UX-004, QA-SPO-004b | **open** | The catalogue content becomes localised: `hints: { de, en }` |
-| 2.6 | QA-SEC-001, QA-SEC-002, QA-SPO-001 | **decided, partly executed** | The hosting model is **Cloudflare Pages** (ADR-0010, runbook in `docs/deployment/CLOUDFLARE.md`). QA-SEC-001 is closed. The three owner steps — account, token, repository secrets — are listed in the runbook. QA-SEC-002 and QA-SPO-001 need the functions, and the admin API needs an R2 bucket for the cover files |
-| 2.7 | QA-PERF-001 | **open** | The covers move out of the repository and the payload of one round stays under 60 KB |
-| 2.8 | QA-DOC-001 | **done** | The project is under **AGPL-3.0-or-later**, GitHub reports `spdx_id: AGPL-3.0`. The licence consistency gate (`npm run check:license`) keeps it that way |
-| 2.9 | QA-ARC-007 | **done** | The file-size gate covers `.rs` files |
-| 2.10 | QA scope gap | **done** | `docs/qa/QA-11-RUST-BASE.md` audits the Rust base with real cargo output |
-| 2.11 | QA-RST-001, QA-RST-002, QA-RST-003 | **done** | The three P1 findings of the Rust base are closed — the bridge surface is declared and gated ([`docs/qa/QA-12-BRIDGE-SURFACE.md`](../qa/QA-12-BRIDGE-SURFACE.md)) |
+| Item | Finding                            | State                        | Evidence                                                                                                                                                                                                                                                                                                               |
+| ---- | ---------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2.1  | QA-ARC-001                         | **done**                     | The file-size gate gets three channels: new file over the soft limit is an error, a legacy file that grew is an error, a legacy file that shrank updates the recorded state                                                                                                                                            |
+| 2.2  | QA-ARC-002                         | **partly**                   | The files that grew are split and the file-size gate is green. Seven legacy files remain over the limit as documented exceptions; the split order is in the backlog                                                                                                                                                    |
+| 2.3  | QA-UX-001, QA-UX-002               | **open**                     | Live regions, focus management, roles and the keyboard path                                                                                                                                                                                                                                                            |
+| 2.4  | QA-ARC-005, QA-ARC-006             | **done**                     | The boundary check covers the raw catalogue and the config/utils/store edges                                                                                                                                                                                                                                           |
+| 2.5  | QA-UX-004, QA-SPO-004b             | **open**                     | The catalogue content becomes localised: `hints: { de, en }`                                                                                                                                                                                                                                                           |
+| 2.6  | QA-SEC-001, QA-SEC-002, QA-SPO-001 | **decided, partly executed** | The hosting model is **Cloudflare Pages** (ADR-0010, runbook in `docs/deployment/CLOUDFLARE.md`). QA-SEC-001 is closed. The three owner steps — account, token, repository secrets — are listed in the runbook. QA-SEC-002 and QA-SPO-001 need the functions, and the admin API needs an R2 bucket for the cover files |
+| 2.7  | QA-PERF-001                        | **open**                     | The covers move out of the repository and the payload of one round stays under 60 KB                                                                                                                                                                                                                                   |
+| 2.8  | QA-DOC-001                         | **done**                     | The project is under **AGPL-3.0-or-later**, GitHub reports `spdx_id: AGPL-3.0`. The licence consistency gate (`npm run check:license`) keeps it that way                                                                                                                                                               |
+| 2.9  | QA-ARC-007                         | **done**                     | The file-size gate covers `.rs` files                                                                                                                                                                                                                                                                                  |
+| 2.10 | QA scope gap                       | **done**                     | `docs/qa/QA-11-RUST-BASE.md` audits the Rust base with real cargo output                                                                                                                                                                                                                                               |
+| 2.11 | QA-RST-001, QA-RST-002, QA-RST-003 | **done**                     | The three P1 findings of the Rust base are closed — the bridge surface is declared and gated ([`docs/qa/QA-12-BRIDGE-SURFACE.md`](../qa/QA-12-BRIDGE-SURFACE.md))                                                                                                                                                      |
 
 ---
 
 ## Stage 3 — Excellence
 
-| Item | Finding | State | Evidence |
-|---|---|---|---|
+| Item    | Finding                                                    | State    | Evidence                                                 |
+| ------- | ---------------------------------------------------------- | -------- | -------------------------------------------------------- |
 | 3.1–3.7 | QA-DOC-003, performance budgets, E2E depth, licence polish | **open** | The stage is not started; it depends on the stages above |
 
 ---
@@ -81,11 +81,11 @@ the backlog is met, and the measurement is reproducible. Not "looks right".
 
 The audit of the Rust base ([`docs/qa/QA-11-RUST-BASE.md`](../qa/QA-11-RUST-BASE.md)) raised three findings of severity **P1**. All three are closed, and the evidence for each is reproducible with one command.
 
-| Finding | State | Evidence | Command |
-|---|---|---|---|
-| **QA-RST-001** — the WebAssembly bridge exported three functions, so a shell could not play a game through it | **done** | The bridge exports 37 symbols, the game loop among them; the declared surface (`platform/phomu-wasm/src/surface.rs`) is compared with the export section of the built module by `platform/phomu-wasm/tests/export_surface.rs` | `cargo test -p phomu-wasm` |
-| **QA-RST-002** — an unanswered round could not be closed through the exported surface | **done** | `Session::force_reveal` is exported as `phomu_session_timeout` (`platform/phomu-wasm/src/exports_session.rs:200`); the transition table is tested against the dead ends of the automaton in `core/phomu-core/tests/phase_escape.rs` | `cargo test -p phomu-core` |
-| **QA-RST-003** — 20 of the public operations of the session were unreachable from every shell | **done** | Every public operation of the session is declared in `platform/bridge-surface.json` with a bridge symbol or with a written exemption; the gate `scripts/check-bridge-surface.mjs` fails when an operation has neither, and its negative self-test has been seen red | `npm run check:bridge-surface` |
+| Finding                                                                                                       | State    | Evidence                                                                                                                                                                                                                                                            | Command                        |
+| ------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| **QA-RST-001** — the WebAssembly bridge exported three functions, so a shell could not play a game through it | **done** | The bridge exports 37 symbols, the game loop among them; the declared surface (`platform/phomu-wasm/src/surface.rs`) is compared with the export section of the built module by `platform/phomu-wasm/tests/export_surface.rs`                                       | `cargo test -p phomu-wasm`     |
+| **QA-RST-002** — an unanswered round could not be closed through the exported surface                         | **done** | `Session::force_reveal` is exported as `phomu_session_timeout` (`platform/phomu-wasm/src/exports_session.rs:200`); the transition table is tested against the dead ends of the automaton in `core/phomu-core/tests/phase_escape.rs`                                 | `cargo test -p phomu-core`     |
+| **QA-RST-003** — 20 of the public operations of the session were unreachable from every shell                 | **done** | Every public operation of the session is declared in `platform/bridge-surface.json` with a bridge symbol or with a written exemption; the gate `scripts/check-bridge-surface.mjs` fails when an operation has neither, and its negative self-test has been seen red | `npm run check:bridge-surface` |
 
 The gate is the sixth of the eight gates of `npm run check:all`, and its negative self-test is `npm run check:bridge-surface:test`. The report is [`docs/qa/QA-12-BRIDGE-SURFACE.md`](../qa/QA-12-BRIDGE-SURFACE.md).
 
@@ -117,7 +117,7 @@ What that decision closes today:
 What still needs the owner, and what still needs work:
 
 - Three steps with the account: the Pages project, an API token with the
-  permission *Cloudflare Pages: Edit*, and the two repository secrets.
+  permission _Cloudflare Pages: Edit_, and the two repository secrets.
 - **QA-SEC-002** — the admin API needs an **R2 bucket** for the cover files
   before it can run as a Pages Function; the Workers runtime has no file
   system.
@@ -134,37 +134,15 @@ native shells.
 Follows from 2.6. The headers are written in `next.config.ts`; with a static
 export they are inert. The decision is which host carries them.
 
-### 1.6 — The fate of the admin API
+### 1.6 — The fate of the admin API — **closed by removal (CR-0002 Option B)**
 
-Either the admin API is wired up — which needs the server from 2.6 — or it is
-removed together with its routes and its test files, and every document
-that claims it works is corrected. **It must not stay half-wired.**
+Closed by executing **Option B** of
+[`docs/cr/CR-0002-admin-api-entscheidung.md`](../cr/CR-0002-admin-api-entscheidung.md)
+under `ADR-0010` static export (`output: 'export'`):
 
-**The decision template is ready:**
-[`docs/cr/CR-0002-admin-api-entscheidung.md`](../cr/CR-0002-admin-api-entscheidung.md).
-It names the two options with their costs, the recommendation (option A,
-together with the hosting decision 2.6) and the condition under which the
-decision falls automatically: the hosting model is decided for a host that
-executes route handlers — or the owner confirms in writing that Phomu stays a
-static export without a server.
-
-**What is already done and does not depend on the decision:**
-
-- The reachability is **measured** and the measurement is **asserted by a
-  test**: `src/admin-api/admin-api-reachability.test.ts` measures the two
-  causes (the static export and the handlers outside `src/app/`) and asserts
-  the measured verdict `unreachable`. It turns red as soon as the
-  architecture changes — the tripwire was proven with a deliberate probe.
-- The hardening that holds under both options is in place and is tested
-  against the real attack: no token in a log, in an error message or in the
-  client; answers that do not disclose whether a token exists; a hard upper
-  bound for the request body, the URL and every field of the answer
-  (`src/admin-api/admin-api-hardening.test.ts`).
-- Every document that claimed reachability has been corrected:
-  `REQUIREMENTS.md` (gap **GAP-030**), `project/project.yaml`,
-  `SECURITY.md` (finding **F-01**), `docs/design/PLATFORM-ARCHITECTURE.md`,
-  `README.md`, `docs/GETTING-STARTED.md`, `GLOSSARY.md`, `QUALITY.md`,
-  `WHERE_TO_CHANGE.md`, `PRIVACY.md`.
+- Deleted the 12 admin-API source and test files under `src/admin-api/` and `scripts/generate-admin-token.js` (plus `security:rotate-admin-token` in `package.json`).
+- Preserved `security-headers.test.ts` at `src/config/security-headers.test.ts`.
+- Updated `scripts/check-phase1-acceptance.js` and all documentation (`SECURITY.md`, `REQUIREMENTS.md` including `GAP-030` / `GAP-005`, `ARCHITECTURE.md`, `WHERE_TO_CHANGE.md`, `README.md`, `PRIVACY.md`, `GLOSSARY.md`, `docs/GETTING-STARTED.md`, `docs/design/PLATFORM-ARCHITECTURE.md`, `project/project.yaml`).
 
 ---
 
@@ -173,11 +151,11 @@ static export without a server.
 Some findings were raised against a baseline that has since moved. They are
 closed by the platform wave, not by the remediation:
 
-| Finding | Closed by |
-|---|---|
+| Finding                                                     | Closed by                                                       |
+| ----------------------------------------------------------- | --------------------------------------------------------------- |
 | QA-DOC-001 (the licence was inconsistent across four files) | The move to AGPL-3.0-or-later plus the licence consistency gate |
-| QA-REL-002 (`npm ci` failed) | The removal of the withdrawn package |
-| The scope gap (the Rust base was not audited) | `docs/qa/QA-11-RUST-BASE.md` |
+| QA-REL-002 (`npm ci` failed)                                | The removal of the withdrawn package                            |
+| The scope gap (the Rust base was not audited)               | `docs/qa/QA-11-RUST-BASE.md`                                    |
 
 ---
 

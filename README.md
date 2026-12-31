@@ -46,14 +46,8 @@ The app then runs on `http://localhost:3000`.
 
 The admin interface runs entirely in the browser: it edits songs in
 `localStorage` and exports them as JSON. It needs **no** token and no server.
-
-The server-side admin API (`src/admin-api/**`) — the hardened endpoints for
-cover search and cover save — is **not registered in the published build**: the
-project is a static export and the handlers live outside the app directory.
-Whether it will be wired up to a server or removed is an open decision of the
-owner, recorded in
-[`docs/cr/CR-0002-admin-api-entscheidung.md`](docs/cr/CR-0002-admin-api-entscheidung.md).
-Until that decision falls, no document claims that it is reachable.
+The former server-side admin API (`src/admin-api/**`) was removed under
+[`docs/cr/CR-0002-admin-api-entscheidung.md`](docs/cr/CR-0002-admin-api-entscheidung.md) (Option B).
 
 Detailed instructions including troubleshooting:
 [`docs/GETTING-STARTED.md`](docs/GETTING-STARTED.md).
@@ -62,15 +56,15 @@ Detailed instructions including troubleshooting:
 
 ## Choose your game
 
-| Mode | Task | Validation |
-|---|---|---|
-| **Mix-Tape** | rotating Vibe-Check, Survivor and Cover Confusion rounds | automatic; up to three points per round |
-| **Timeline** | place songs in the right chronological order | automatic |
-| **Hint-Master** | guess the song from up to five hint levels | manual, by the pilot |
-| **Lyrics Labyrinth** | find the faked line among real lines | automatic |
-| **Vibe-Check** | assign the song to a mood | automatic |
-| **Survivor** | one-hit wonder or career act? | automatic |
-| **Cover Confusion** | find the original behind the cover version | automatic |
+| Mode                 | Task                                                     | Validation                              |
+| -------------------- | -------------------------------------------------------- | --------------------------------------- |
+| **Mix-Tape**         | rotating Vibe-Check, Survivor and Cover Confusion rounds | automatic; up to three points per round |
+| **Timeline**         | place songs in the right chronological order             | automatic                               |
+| **Hint-Master**      | guess the song from up to five hint levels               | manual, by the pilot                    |
+| **Lyrics Labyrinth** | find the faked line among real lines                     | automatic                               |
+| **Vibe-Check**       | assign the song to a mood                                | automatic                               |
+| **Survivor**         | one-hit wonder or career act?                            | automatic                               |
+| **Cover Confusion**  | find the original behind the cover version               | automatic                               |
 
 The main menu offers Timeline, Hint-Master, Lyrics Labyrinth and Mix-Tape. Open **More modes** to select the three short modes individually. Mix-Tape asks one question per round and rotates through the three modes; it never combines three answers into one question.
 
@@ -107,17 +101,17 @@ security/privacy, internationalisation, interoperability, documentation.
 
 The checks run locally and in CI:
 
-| Command | Checks |
-|---|---|
-| `npm run typecheck` | TypeScript strict, without emit |
-| `npm run lint` | ESLint |
-| `npm run test` | Vitest with coverage |
-| `npm run test:e2e:smoke` | Playwright smoke test over the complete flow |
-| `npm run validate-songs` | schema and required fields of every song |
+| Command                    | Checks                                                  |
+| -------------------------- | ------------------------------------------------------- |
+| `npm run typecheck`        | TypeScript strict, without emit                         |
+| `npm run lint`             | ESLint                                                  |
+| `npm run test`             | Vitest with coverage                                    |
+| `npm run test:e2e:smoke`   | Playwright smoke test over the complete flow            |
+| `npm run validate-songs`   | schema and required fields of every song                |
 | `npm run validate-catalog` | catalogue gate: packs, songs, duplicates, missing years |
-| `npm run check:i18n` | parity and completeness of DE and EN |
-| `npm run check:doc-links` | every relative link in the repo resolves |
-| `npm run build` | production build |
+| `npm run check:i18n`       | parity and completeness of DE and EN                    |
+| `npm run check:doc-links`  | every relative link in the repo resolves                |
+| `npm run build`            | production build                                        |
 
 `npm run local-ci` runs the checks in the order the CI runs them.
 
@@ -127,19 +121,19 @@ The checks run locally and in CI:
 
 The full navigation is in [`docs/README.md`](docs/README.md).
 
-| Document | Content |
-|---|---|
-| [`REQUIREMENTS.md`](REQUIREMENTS.md) | the binding requirements with IDs |
-| [`ARCHITECTURE.md`](ARCHITECTURE.md) | module boundaries and dependency direction |
-| [`ROADMAP.md`](ROADMAP.md) | milestones, gates and status |
-| [`QUALITY.md`](QUALITY.md) | the acceptance model |
-| [`WHERE_TO_CHANGE.md`](WHERE_TO_CHANGE.md) | where to change what |
-| [`GLOSSARY.md`](GLOSSARY.md) | the domain terms |
-| [`AGENTS.md`](AGENTS.md) | how agents work in this project |
-| [`SECURITY.md`](SECURITY.md) | threat model and disclosure channel |
-| [`PRIVACY.md`](PRIVACY.md) | data minimisation |
-| [`CONTRIBUTING.md`](CONTRIBUTING.md) | contributing |
-| [`docs/user-guide/`](docs/user-guide/) | guide for players, German and English |
+| Document                                   | Content                                    |
+| ------------------------------------------ | ------------------------------------------ |
+| [`REQUIREMENTS.md`](REQUIREMENTS.md)       | the binding requirements with IDs          |
+| [`ARCHITECTURE.md`](ARCHITECTURE.md)       | module boundaries and dependency direction |
+| [`ROADMAP.md`](ROADMAP.md)                 | milestones, gates and status               |
+| [`QUALITY.md`](QUALITY.md)                 | the acceptance model                       |
+| [`WHERE_TO_CHANGE.md`](WHERE_TO_CHANGE.md) | where to change what                       |
+| [`GLOSSARY.md`](GLOSSARY.md)               | the domain terms                           |
+| [`AGENTS.md`](AGENTS.md)                   | how agents work in this project            |
+| [`SECURITY.md`](SECURITY.md)               | threat model and disclosure channel        |
+| [`PRIVACY.md`](PRIVACY.md)                 | data minimisation                          |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md)       | contributing                               |
+| [`docs/user-guide/`](docs/user-guide/)     | guide for players, German and English      |
 
 The machine-readable truth about the project state is in
 [`project/project.yaml`](project/project.yaml).

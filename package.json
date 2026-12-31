@@ -27,7 +27,6 @@
     "format:check": "node scripts/check-format.mjs",
     "format:check:all": "prettier --check .",
     "validate-catalog:report": "npx tsx src/utils/validate-song-catalog.ts --write-report",
-    "security:rotate-admin-token": "node scripts/generate-admin-token.js",
     "phase1:acceptance": "npm run typecheck && npm run validate-catalog:report && npm run test:e2e:smoke && node scripts/check-phase1-acceptance.js",
     "local-ci": "bash scripts/local-ci.sh",
     "check:i18n": "node scripts/check-i18n-completeness.mjs",

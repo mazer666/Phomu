@@ -10,12 +10,12 @@ If you want to **change** something and not only play, read
 
 ## 1. Prerequisites
 
-| What | Version | Evidence |
-|---|---|---|
-| Node.js | **20** | pinned in `.github/workflows/deploy.yml` as `node-version: "20"` |
-| npm | shipped with Node 20 (≥ 10) | `package-lock.json` is lockfile version 3 |
-| Git | any current version | `package-lock.json`, `.git/` |
-| Browser | Chromium for the E2E test | `playwright.config.ts`, `npm run test:e2e:install` |
+| What    | Version                     | Evidence                                                         |
+| ------- | --------------------------- | ---------------------------------------------------------------- |
+| Node.js | **20**                      | pinned in `.github/workflows/deploy.yml` as `node-version: "20"` |
+| npm     | shipped with Node 20 (≥ 10) | `package-lock.json` is lockfile version 3                        |
+| Git     | any current version         | `package-lock.json`, `.git/`                                     |
+| Browser | Chromium for the E2E test   | `playwright.config.ts`, `npm run test:e2e:install`               |
 
 `package.json` contains **no** `engines` field. Version 20 is therefore derived
 from the CI workflow file, not from a package declaration.
@@ -69,12 +69,12 @@ Output:
 `next.config.ts`. The root `/` returns a **404** — that is not an error, that is
 the base path.
 
-| URL | Result |
-|---|---|
-| `http://localhost:3000/Phomu` | Start page, HTTP 200 |
-| `http://localhost:3000/Phomu/lobby` | Lobby, HTTP 200 |
-| `http://localhost:3000/` | HTTP 404 |
-| `http://localhost:3000/lobby` | HTTP 404 |
+| URL                                 | Result               |
+| ----------------------------------- | -------------------- |
+| `http://localhost:3000/Phomu`       | Start page, HTTP 200 |
+| `http://localhost:3000/Phomu/lobby` | Lobby, HTTP 200      |
+| `http://localhost:3000/`            | HTTP 404             |
+| `http://localhost:3000/lobby`       | HTTP 404             |
 
 The dev server additionally binds to the network address of the machine
 (`http://<LAN-IP>:3000/Phomu`) — that way a second device on the same WLAN can
@@ -102,71 +102,14 @@ The complete flow is in the user guide:
 
 ---
 
-## 5. Environment variables: `.env.local` and `ADMIN_API_TOKEN`
+## 5. Environment variables
 
-**You do not need a token to play.** The admin interface (`/admin/songs`,
+**You do not need a token or environment variables to play.** The admin interface (`/admin/songs`,
 `/admin/review`) works entirely in the browser: it edits songs in
 `localStorage` and exports them as JSON.
 
-The token belongs to the **admin API** — the server-side endpoints
-`GET /admin/covers/search` and `POST /admin/covers/save` in
-`src/admin-api/**`. **These endpoints are not registered in the published
-build**: the project is a static export (`next.config.ts`, `output: 'export'`)
-and the handlers live outside the app directory, so the App Router does not
-pick them up. Whether the admin API will be wired up to a server or removed is
-an open decision of the owner, recorded in
-[`docs/cr/CR-0002-admin-api-entscheidung.md`](cr/CR-0002-admin-api-entscheidung.md).
-
-The section below is therefore a preparation, not a step that is needed today.
-It becomes necessary the moment the admin API is switched on.
-
-```bash
-cp .env.example .env.local
-```
-
-`.env.example` contains exactly one line:
-
-```text
-ADMIN_API_TOKEN=replace-with-long-random-token
-```
-
-Then generate a real token:
-
-```bash
-npm run security:rotate-admin-token
-```
-
-Output:
-
-```text
-New ADMIN_API_TOKEN (store securely, do not commit):
-<64 hex characters>
-```
-
-**The script does not write the token into the file** — it prints it to the
-console. You have to enter it in `.env.local` yourself:
-
-```text
-ADMIN_API_TOKEN=<the hex string that was printed>
-```
-
-Alternatively by hand:
-
-```bash
-openssl rand -hex 32
-```
-
-Rules:
-
-- The token must be **at least 32 characters** long
-  (`MIN_ADMIN_TOKEN_LENGTH` in `src/admin-api/_lib/security.ts`). Shorter →
-  the API answers with **503**.
-- `.env.local` is excluded from version control via `.gitignore` (`*.env*.local`).
-  **A token never belongs into the repository.**
-- Without `ADMIN_API_TOKEN` the admin API answers with **503**, with a token
-  that is too short also **503** (both answers are identical, so that the
-  answer does not disclose whether a usable secret exists), with a wrong token
-  **401**.
+The former server-side admin API (`src/admin-api/**`) and `scripts/generate-admin-token.js` were removed under
+[`docs/cr/CR-0002-admin-api-entscheidung.md`](cr/CR-0002-admin-api-entscheidung.md) (Option B), because the project is a static export (`next.config.ts`, `output: 'export'`, ADR-0010).
 
 ---
 
@@ -304,30 +247,6 @@ needs **root**:
 sudo npm run test:e2e:install:linux
 ```
 
-### "Admin API unavailable" (HTTP 503)
-
-The admin API was called without a usable `ADMIN_API_TOKEN`. The token is
-missing in the environment or is shorter than 32 characters. The answer is the
-same in both cases — the concrete reason is in the server log, not in the
-response.
-
-```bash
-# check whether the token is set (print the length only, not the value)
-node -e "console.log((process.env.ADMIN_API_TOKEN||'').length)"
-
-# generate a new token and enter it in .env.local
-npm run security:rotate-admin-token
-```
-
-After entering it, **restart the dev server** — the environment is read at
-startup, not on every request.
-
-### "Unauthorized" (HTTP 401)
-
-The token does not match `ADMIN_API_TOKEN`. Most common cause: the token was
-entered with quotation marks or with a trailing space. The comparison is
-time-constant and case-sensitive.
-
 ### `Der Ton wird vom Browser blockiert` ("Audio is blocked by the browser")
 
 Browsers only start audio playback after a user gesture. For this Phomu uses the
@@ -394,16 +313,15 @@ git diff package-lock.json      # review the change and commit it
 
 ## 8. Next steps
 
-| I want to … | Then read |
-|---|---|
-| understand the game | [`user-guide/USER-GUIDE.en.md`](user-guide/USER-GUIDE.en.md) |
-| change something | [`../WHERE_TO_CHANGE.md`](../WHERE_TO_CHANGE.md) |
-| know the rules | [`../REQUIREMENTS.md`](../REQUIREMENTS.md) |
-| understand the architecture | [`../ARCHITECTURE.md`](../ARCHITECTURE.md) |
-| look up a term | [`../GLOSSARY.md`](../GLOSSARY.md) |
-| contribute | [`../CONTRIBUTING.md`](../CONTRIBUTING.md) |
-| problems while playing | [`guides/TROUBLESHOOTING.md`](guides/TROUBLESHOOTING.md) |
-
+| I want to …                 | Then read                                                    |
+| --------------------------- | ------------------------------------------------------------ |
+| understand the game         | [`user-guide/USER-GUIDE.en.md`](user-guide/USER-GUIDE.en.md) |
+| change something            | [`../WHERE_TO_CHANGE.md`](../WHERE_TO_CHANGE.md)             |
+| know the rules              | [`../REQUIREMENTS.md`](../REQUIREMENTS.md)                   |
+| understand the architecture | [`../ARCHITECTURE.md`](../ARCHITECTURE.md)                   |
+| look up a term              | [`../GLOSSARY.md`](../GLOSSARY.md)                           |
+| contribute                  | [`../CONTRIBUTING.md`](../CONTRIBUTING.md)                   |
+| problems while playing      | [`guides/TROUBLESHOOTING.md`](guides/TROUBLESHOOTING.md)     |
 
 ### Restricted cloud build workers
 

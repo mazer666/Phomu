@@ -31,17 +31,17 @@ to Phomu.
 The promise of "no telemetry" is only worth something if it can be checked. The
 following checks were run on 2026-10-25 against the state of the repository:
 
-| Check | Command | Result |
-|---|---|---|
-| No analytics/tracking SDK in the dependencies | `grep -nE "analytics\|sentry\|posthog\|mixpanel\|amplitude\|hotjar\|gtag" package.json` | **0 hits** |
-| No analytics/tracking code in the source | `grep -rniE "google-analytics\|gtag\|googletagmanager\|sentry\|datadog\|hotjar\|matomo\|plausible\|mixpanel\|segment\.io\|posthog\|amplitude\|clarity\.ms\|fbq" src/` | **0 hits** in code (the only hits are song texts in `src/data/songs/J1.json` and `src/data/songs/W2.json`, which mention "Facebook" and "Twitter" respectively in the lyrics) |
-| No external requests from the browser code | `grep -rn "fetch(" src --include='*.ts' --include='*.tsx'` | **0 hits** outside `src/admin-api/**` (server side) — and the admin API itself is not registered in the delivered build, so today no browser code makes any request at all |
-| No external fonts | `grep -rn "next/font\|fonts.googleapis\|fonts.gstatic" src/` | **0 hits**; `src/app/globals.css` contains only `@import "tailwindcss"` — the font ships with the app |
-| No external `<script>` tags in the JSX | `grep -rn "<script" src --include='*.tsx'` | **0 hits**; the only external script is loaded by the app itself at runtime: the YouTube IFrame API script (`src/components/game/MusicPlayer.tsx`, `loadApi()`) |
-| No cookies | `grep -rn "document.cookie\|setCookie\|sendBeacon" src/` | **0 hits** |
-| No `sessionStorage` | `grep -rn "sessionStorage" src/` | **0 hits** |
-| No service worker | `grep -rn "serviceWorker" src/` | **0 hits** |
-| No `dangerouslySetInnerHTML` | `grep -rn "dangerouslySetInnerHTML" src/` | **0 hits** |
+| Check                                         | Command                                                                                                                                                               | Result                                                                                                                                                                        |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No analytics/tracking SDK in the dependencies | `grep -nE "analytics\|sentry\|posthog\|mixpanel\|amplitude\|hotjar\|gtag" package.json`                                                                               | **0 hits**                                                                                                                                                                    |
+| No analytics/tracking code in the source      | `grep -rniE "google-analytics\|gtag\|googletagmanager\|sentry\|datadog\|hotjar\|matomo\|plausible\|mixpanel\|segment\.io\|posthog\|amplitude\|clarity\.ms\|fbq" src/` | **0 hits** in code (the only hits are song texts in `src/data/songs/J1.json` and `src/data/songs/W2.json`, which mention "Facebook" and "Twitter" respectively in the lyrics) |
+| No external requests from the browser code    | `grep -rn "fetch(" src --include='*.ts' --include='*.tsx'`                                                                                                            | **0 hits** outside `src/admin-api/**` (server side) — and the admin API itself is not registered in the delivered build, so today no browser code makes any request at all    |
+| No external fonts                             | `grep -rn "next/font\|fonts.googleapis\|fonts.gstatic" src/`                                                                                                          | **0 hits**; `src/app/globals.css` contains only `@import "tailwindcss"` — the font ships with the app                                                                         |
+| No external `<script>` tags in the JSX        | `grep -rn "<script" src --include='*.tsx'`                                                                                                                            | **0 hits**; the only external script is loaded by the app itself at runtime: the YouTube IFrame API script (`src/components/game/MusicPlayer.tsx`, `loadApi()`)               |
+| No cookies                                    | `grep -rn "document.cookie\|setCookie\|sendBeacon" src/`                                                                                                              | **0 hits**                                                                                                                                                                    |
+| No `sessionStorage`                           | `grep -rn "sessionStorage" src/`                                                                                                                                      | **0 hits**                                                                                                                                                                    |
+| No service worker                             | `grep -rn "serviceWorker" src/`                                                                                                                                       | **0 hits**                                                                                                                                                                    |
+| No `dangerouslySetInnerHTML`                  | `grep -rn "dangerouslySetInnerHTML" src/`                                                                                                                             | **0 hits**                                                                                                                                                                    |
 
 **What follows from this:** The app sends nothing to a Phomu server on its own.
 There is no such server that would accept anything. What the browser does on its
@@ -57,16 +57,16 @@ Phomu provides **no** music files. Playback runs through the official embeds of
 the streaming providers. The request goes from the browser **directly to the
 provider**; Phomu is neither the recipient nor does Phomu see this data.
 
-| Provider | What is loaded | Location | What the provider sees |
-|---|---|---|---|
-| **YouTube** | IFrame API script `https://www.youtube.com/iframe_api` | `src/components/game/MusicPlayer.tsx`, `loadApi()` | IP address, cookies, and the Google/YouTube account if you are logged in |
-| **YouTube** | Embed frame `https://www.youtube.com/embed/<id>` | `src/components/game/MusicPlayer.tsx`, `new window.YT.Player(…, { playerVars: { host: https://${activeDomain} } })`; `src/components/browse/SongCard.tsx`, `src={`https://www.youtube.com/embed/${song.links.youtube}…`}` | same, plus the playback behaviour |
-| **YouTube Music** | alternative player frame `https://music.youtube.com/embed/<id>` | `src/components/game/MusicPlayer.tsx`, state `activeDomain` + `toggleDomain()` | same |
-| **Spotify** | Embed frame `https://open.spotify.com/embed/track/<id>` | `src/components/game/MusicPlayer.tsx`, `src={`https://open.spotify.com/embed/track/${spotifyTrackId}…`}` | IP address, cookies, and the Spotify account if you are logged in |
-| **Spotify** | Preview audio `https://p.scdn.co/mp3-preview/…` (7 entries in the catalogue) | `src/components/game/MusicPlayer.tsx`, `<audio src={spotifyFreePreview}>`; catalogue e.g. `src/data/songs/E4.json` | IP address, cookies |
-| **Amazon Music** | Embed frame `https://music.amazon.com/embed/track/<id>` | `src/components/game/MusicPlayer.tsx`, `src={`https://music.amazon.com/embed/track/${amazonTrackId}…`}` | IP address, cookies, and the Amazon account if you are logged in |
-| **Amazon Prime** | Preview audio (`<audio src=…>`), host variable | `src/components/game/MusicPlayer.tsx`, `<audio src={amazonPrimePreview}>` | IP address, cookies |
-| **Apple Music** | **only a link**, no embed | `src/types/song.ts` (`links.appleMusic`), `src/config/game-config.ts` (`'apple-music'` with the comment "Future: requires Apple Developer Account") | On click: a normal visit to the Apple Music page |
+| Provider          | What is loaded                                                               | Location                                                                                                                                                                                                                  | What the provider sees                                                   |
+| ----------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| **YouTube**       | IFrame API script `https://www.youtube.com/iframe_api`                       | `src/components/game/MusicPlayer.tsx`, `loadApi()`                                                                                                                                                                        | IP address, cookies, and the Google/YouTube account if you are logged in |
+| **YouTube**       | Embed frame `https://www.youtube.com/embed/<id>`                             | `src/components/game/MusicPlayer.tsx`, `new window.YT.Player(…, { playerVars: { host: https://${activeDomain} } })`; `src/components/browse/SongCard.tsx`, `src={`https://www.youtube.com/embed/${song.links.youtube}…`}` | same, plus the playback behaviour                                        |
+| **YouTube Music** | alternative player frame `https://music.youtube.com/embed/<id>`              | `src/components/game/MusicPlayer.tsx`, state `activeDomain` + `toggleDomain()`                                                                                                                                            | same                                                                     |
+| **Spotify**       | Embed frame `https://open.spotify.com/embed/track/<id>`                      | `src/components/game/MusicPlayer.tsx`, `src={`https://open.spotify.com/embed/track/${spotifyTrackId}…`}`                                                                                                                  | IP address, cookies, and the Spotify account if you are logged in        |
+| **Spotify**       | Preview audio `https://p.scdn.co/mp3-preview/…` (7 entries in the catalogue) | `src/components/game/MusicPlayer.tsx`, `<audio src={spotifyFreePreview}>`; catalogue e.g. `src/data/songs/E4.json`                                                                                                        | IP address, cookies                                                      |
+| **Amazon Music**  | Embed frame `https://music.amazon.com/embed/track/<id>`                      | `src/components/game/MusicPlayer.tsx`, `src={`https://music.amazon.com/embed/track/${amazonTrackId}…`}`                                                                                                                   | IP address, cookies, and the Amazon account if you are logged in         |
+| **Amazon Prime**  | Preview audio (`<audio src=…>`), host variable                               | `src/components/game/MusicPlayer.tsx`, `<audio src={amazonPrimePreview}>`                                                                                                                                                 | IP address, cookies                                                      |
+| **Apple Music**   | **only a link**, no embed                                                    | `src/types/song.ts` (`links.appleMusic`), `src/config/game-config.ts` (`'apple-music'` with the comment "Future: requires Apple Developer Account")                                                                       | On click: a normal visit to the Apple Music page                         |
 
 These data flows are limited by the **Content Security Policy** in
 `next.config.ts:35-42` to exactly these origins (see `SECURITY.md`, section 6).
@@ -84,15 +84,15 @@ Everything Phomu stores is in the browser's `localStorage`. It does not leave th
 device unless the user transfers it themselves (export in the admin tool, section
 3.4).
 
-| Key | What is in it | Location |
-|---|---|---|
-| `phomu-game-state` | Player names and scores, teams, game configuration, session ID, XP, preferred player type and music provider, audio and SFX settings, round number, timeline years, start time | `src/stores/game-store.ts:618-637` |
-| `phomu-admin-songs` | Song records edited in the admin tool (title, artist, year, links, hints, lyrics) | `src/app/admin/songs/page.tsx` and `src/app/browse/page.tsx`, constant `STORAGE_KEY` |
-| `phomu-review-edits` | Review changes to song records | `src/app/admin/review/page.tsx`, constant `STORAGE_KEY` |
-| `phomu-theme` | the selected design (jackbox, spotify, youtube, musicwall) | `src/contexts/ThemeContext.tsx`, constant `STORAGE_KEY` |
-| `phomu-device-id` | a random UUID that is generated only for the report function | `src/components/game/MusicPlayer.tsx`, constant `DEVICE_KEY` |
-| `phomu-missing-report-state-v1` | Timestamps and song IDs of links already reported (max. 5 reports per hour and device) | `src/components/game/MusicPlayer.tsx`, constant `REPORT_KEY` |
-| `i18nextLng` | the selected language (`de` or `en`) | `src/i18n/config.ts`, `detection: { order: ['localStorage', 'navigator'], caches: ['localStorage'] }`; default key of the language detector `i18next-browser-languagedetector` |
+| Key                             | What is in it                                                                                                                                                                  | Location                                                                                                                                                                       |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `phomu-game-state`              | Player names and scores, teams, game configuration, session ID, XP, preferred player type and music provider, audio and SFX settings, round number, timeline years, start time | `src/stores/game-store.ts:618-637`                                                                                                                                             |
+| `phomu-admin-songs`             | Song records edited in the admin tool (title, artist, year, links, hints, lyrics)                                                                                              | `src/app/admin/songs/page.tsx` and `src/app/browse/page.tsx`, constant `STORAGE_KEY`                                                                                           |
+| `phomu-review-edits`            | Review changes to song records                                                                                                                                                 | `src/app/admin/review/page.tsx`, constant `STORAGE_KEY`                                                                                                                        |
+| `phomu-theme`                   | the selected design (jackbox, spotify, youtube, musicwall)                                                                                                                     | `src/contexts/ThemeContext.tsx`, constant `STORAGE_KEY`                                                                                                                        |
+| `phomu-device-id`               | a random UUID that is generated only for the report function                                                                                                                   | `src/components/game/MusicPlayer.tsx`, constant `DEVICE_KEY`                                                                                                                   |
+| `phomu-missing-report-state-v1` | Timestamps and song IDs of links already reported (max. 5 reports per hour and device)                                                                                         | `src/components/game/MusicPlayer.tsx`, constant `REPORT_KEY`                                                                                                                   |
+| `i18nextLng`                    | the selected language (`de` or `en`)                                                                                                                                           | `src/i18n/config.ts`, `detection: { order: ['localStorage', 'navigator'], caches: ['localStorage'] }`; default key of the language detector `i18next-browser-languagedetector` |
 
 **Not** stored: `currentSong`, `currentAnswers` and `roundHistory` — they are not
 part of `partialize` (`src/stores/game-store.ts`). The anti-spoiler protection
@@ -100,35 +100,9 @@ therefore cannot be circumvented by restarting.
 
 ### 3.3 Admin API
 
-The admin API (`src/admin-api/**`) is the only place where Phomu processes data on
-a server — and it currently has **no consumer** and no reachable endpoint (see
-`SECURITY.md`, section 5, item 1). Measured: the build registers no admin API
-route, the published export contains no admin API artefact, and the admin pages
-call no endpoint at all.
-
-**Status: blocked.** Whether it will be wired up to a server or removed is an
-open decision of the owner, recorded in
-[`docs/cr/CR-0002-admin-api-entscheidung.md`](docs/cr/CR-0002-admin-api-entscheidung.md).
-It falls automatically when the hosting model is decided for a host that
-executes route handlers, or when the owner confirms that Phomu stays a static
-export without a server. **No privacy promise is made for either outcome** — the
-data flows below describe what would happen *if* the API is enabled, and nothing
-of it happens today.
-
-In case it is enabled later:
-
-- It only answers requests with a valid token (`x-admin-token`).
-- For the cover search it calls `https://itunes.apple.com/search` and
-  `https://api.deezer.com/search` (`src/admin-api/admin/covers/search/route.ts`,
-  `itunesUrl` / `deezerUrl`). The **artist and title of the searched song** are
-  sent to Apple and Deezer — to no Phomu server.
-- It downloads a cover from a fixed allowlist
-  (`mzstatic.com`, `is1-ssl.mzstatic.com`, `cdn-images.dzcdn.net`,
-  `dzcdn.net`, constant `ALLOWED_IMAGE_HOSTS` in
-  `src/admin-api/admin/covers/save/route.ts`) and stores it under
-  `public/covers/`.
-- The admin token itself is a server environment variable and is **never**
-  delivered to the browser.
+Phomu is a static export (`output: 'export'`, ADR-0010) and has no server-side
+admin API. The former `src/admin-api/**` module was removed under
+[`docs/cr/CR-0002-admin-api-entscheidung.md`](docs/cr/CR-0002-admin-api-entscheidung.md) (Option B).
 
 ### 3.4 `Fehlenden Link melden` ("report missing link") — a user action that sends data out
 
@@ -162,18 +136,18 @@ browser via a `Blob` and a download — nothing is uploaded.
 
 ## 4. What does **not** flow
 
-| Not present | Evidence |
-|---|---|
-| No user accounts, no sign-in, no registration | `grep -rniE "signIn\|signUp\|logIn\|login" src/` → no sign-in function; the only hits are the comment "Players are anonymous by default — no login required" (`src/types/player.ts`) and a test fixture. The only authentication in the project is the admin token (`src/admin-api/_lib/security.ts:61`). |
-| No analytics, no tracking, no telemetry | Section 2 |
-| No server sessions, no cookies, no `sessionStorage` | Section 2 |
-| No central game state, no server database | The store is a pure browser store (`src/stores/game-store.ts`) |
-| No advertising, no third-party tracking | `package.json` contains no advertising or tracking dependency |
-| No geolocation | The app does not use geolocation; `Permissions-Policy` switches it off (`next.config.ts:55-57`). The only hit for "geolocation" in `src/` is the header's own test (`src/admin-api/security-headers.test.ts:58`). |
-| No microphone recording | `Permissions-Policy: microphone=()` (`next.config.ts:56`) |
-| No push notifications, no service worker | `grep -rn "serviceWorker\|PushManager" src/` → 0 hits |
-| No contact by the operator | There is no server, no mailing list, no newsletter |
-| No personal evaluation of game histories | There is no evaluation; there is no data that could be evaluated |
+| Not present                                         | Evidence                                                                                                                                                                                                       |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No user accounts, no sign-in, no registration       | `grep -rniE "signIn\|signUp\|logIn\|login" src/` → no sign-in function; the only hits are the comment "Players are anonymous by default — no login required" (`src/types/player.ts`) and a test fixture.       |
+| No analytics, no tracking, no telemetry             | Section 2                                                                                                                                                                                                      |
+| No server sessions, no cookies, no `sessionStorage` | Section 2                                                                                                                                                                                                      |
+| No central game state, no server database           | The store is a pure browser store (`src/stores/game-store.ts`)                                                                                                                                                 |
+| No advertising, no third-party tracking             | `package.json` contains no advertising or tracking dependency                                                                                                                                                  |
+| No geolocation                                      | The app does not use geolocation; `Permissions-Policy` switches it off (`next.config.ts:55-57`). The only hit for "geolocation" in `src/` is the header's own test (`src/config/security-headers.test.ts:58`). |
+| No microphone recording                             | `Permissions-Policy: microphone=()` (`next.config.ts:56`)                                                                                                                                                      |
+| No push notifications, no service worker            | `grep -rn "serviceWorker\|PushManager" src/` → 0 hits                                                                                                                                                          |
+| No contact by the operator                          | There is no server, no mailing list, no newsletter                                                                                                                                                             |
+| No personal evaluation of game histories            | There is no evaluation; there is no data that could be evaluated                                                                                                                                               |
 
 ---
 
@@ -182,13 +156,13 @@ browser via a `Blob` and a download — nothing is uploaded.
 Phomu has **no** server, so there is no "delete account" either. The data lives in
 the browser and is deleted there.
 
-| What to delete | How |
-|---|---|
-| **Everything** (game state, theme, language, admin edits, device ID, report history) | In the browser settings, delete the **site data** for the origin. Alternatively, in the browser console: `localStorage.clear()` and reload the page. |
-| **Only the game state** | `localStorage.removeItem('phomu-game-state')` and reload the page. |
-| **Only the admin state** | In the admin tool `/admin/songs` use the reset button (`handleReset` in `src/app/admin/songs/page.tsx`) — that removes `phomu-admin-songs`. |
-| **Only the XP** | In the settings under `Legal & Konto` ("legal & account") use the reset button (`resetProgress()` in `src/app/settings/account/page.tsx`). **Caution:** This resets **only** the XP counter, not the entire game state. |
-| **Only theme and language** | `localStorage.removeItem('phomu-theme')` or `localStorage.removeItem('i18nextLng')`. |
+| What to delete                                                                       | How                                                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Everything** (game state, theme, language, admin edits, device ID, report history) | In the browser settings, delete the **site data** for the origin. Alternatively, in the browser console: `localStorage.clear()` and reload the page.                                                                    |
+| **Only the game state**                                                              | `localStorage.removeItem('phomu-game-state')` and reload the page.                                                                                                                                                      |
+| **Only the admin state**                                                             | In the admin tool `/admin/songs` use the reset button (`handleReset` in `src/app/admin/songs/page.tsx`) — that removes `phomu-admin-songs`.                                                                             |
+| **Only the XP**                                                                      | In the settings under `Legal & Konto` ("legal & account") use the reset button (`resetProgress()` in `src/app/settings/account/page.tsx`). **Caution:** This resets **only** the XP counter, not the entire game state. |
+| **Only theme and language**                                                          | `localStorage.removeItem('phomu-theme')` or `localStorage.removeItem('i18nextLng')`.                                                                                                                                    |
 
 After the deletion, the next start is a fresh session: no players, no points, no
 XP.
@@ -207,12 +181,12 @@ Phomu cards are 59 × 91 mm with 3 mm bleed (`src/config/game-config.ts`,
 `docs/guides/PRINTING-GUIDE.md`). On the **back** there is a QR code. The scanner
 understands exactly three formats (`src/utils/qr-intent.ts`):
 
-| QR content | What the app does with it | What is stored |
-|---|---|---|
-| `@Anna` | adds "Anna" as a player in the lobby | the **player name** in the game state (`phomu-game-state` → `players[].name`) |
-| `…?pack=Rock Anthemes` | selects the pack in the lobby | the **pack ID** (a catalogue identifier, no personal data) in `config.selectedPacks` |
-| `…?session=123456` | is recognised but **not** executed (a session runs on one device only today) | nothing |
-| `…?id=<Song-ID>` | is explicitly rejected as **not supported** | nothing |
+| QR content             | What the app does with it                                                    | What is stored                                                                       |
+| ---------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `@Anna`                | adds "Anna" as a player in the lobby                                         | the **player name** in the game state (`phomu-game-state` → `players[].name`)        |
+| `…?pack=Rock Anthemes` | selects the pack in the lobby                                                | the **pack ID** (a catalogue identifier, no personal data) in `config.selectedPacks` |
+| `…?session=123456`     | is recognised but **not** executed (a session runs on one device only today) | nothing                                                                              |
+| `…?id=<Song-ID>`       | is explicitly rejected as **not supported**                                  | nothing                                                                              |
 
 The card content itself — song title, artist, cover, pack assignment — is **print
 data**, not user data. The QR code contains the pack context, not the song
@@ -224,34 +198,10 @@ local game state — it leaves the device only if the user exports it themselves
 
 ---
 
-## 7. The admin token
+## 7. Admin token (removed)
 
-`ADMIN_API_TOKEN` is a **server secret**, not user data.
-
-- It is an environment variable of the operator, not a `NEXT_PUBLIC_*` variable
-  (`grep -rn "NEXT_PUBLIC" src` → only the issue URL in
-  `src/components/game/MusicPlayer.tsx`).
-- It is never delivered to the browser, never logged and never written into an
-  error message (`src/admin-api/_lib/security.ts:86`, `:96`; tests:
-  `src/admin-api/admin-token-guard.test.ts` →
-  `keeps the token value out of responses and logs`, and
-  `src/admin-api/admin-api-hardening.test.ts` →
-  `never writes the token into a log line`).
-- It must be at least 32 characters long, otherwise the API answers with 503
-  (`src/admin-api/_lib/security.ts:25`, `:92-101`).
-- The answer of the API does not disclose whether a usable token exists: a
-  missing token and a wrong token produce byte-identical answers, and the two
-  misconfigurations of the server produce byte-identical answers
-  (`src/admin-api/admin-api-hardening.test.ts` →
-  `answers a missing token and a wrong token identically`,
-  `answers a missing configuration and a too short token identically`).
-- Generate: `npm run security:rotate-admin-token`
-  (`scripts/generate-admin-token.js`) — the token is printed to the console and
-  then belongs in the operator's secret store, **not** in the repository.
-- The token belongs to the operator, not to the player. It is never collected,
-  never passed on to third parties and never stored in the local data.
-
-Details on the hardening of the admin API are in `SECURITY.md`.
+The former server-side admin API (`src/admin-api/**`) and `scripts/generate-admin-token.js` were removed under
+[`docs/cr/CR-0002-admin-api-entscheidung.md`](docs/cr/CR-0002-admin-api-entscheidung.md) (Option B). No admin token is used or required.
 
 ---
 
@@ -276,18 +226,13 @@ section 7 applies in addition.
 An honest list of the limits of this policy:
 
 1. **The third-party data flows are not controllable.** What YouTube, Spotify
-   and Amazon do with IP address and cookies is outside the project. Only *that*
+   and Amazon do with IP address and cookies is outside the project. Only _that_
    Phomu calls these providers, and whom it calls, can be proven.
 2. **The actual delivery of the security headers cannot be proven.** The headers
    are configured in `next.config.ts`, but they are not delivered with the static
    export (`SECURITY.md`, section 4.6). That is why section 3.1 says "limited"
    with a reference to the limitation, and not "blocked".
-3. **The admin API is not reachable, and no promise is made for it.** The
-   endpoints of `src/admin-api/**` are not registered in the delivered build
-   (`SECURITY.md`, section 5, item 1). Section 3.3 therefore describes what
-   *would* happen if the API is switched on — not what happens today. The
-   decision is recorded in
-   [`docs/cr/CR-0002-admin-api-entscheidung.md`](docs/cr/CR-0002-admin-api-entscheidung.md).
+3. **No server-side admin API.** The former `src/admin-api/**` module was removed under [`docs/cr/CR-0002-admin-api-entscheidung.md`](docs/cr/CR-0002-admin-api-entscheidung.md) (Option B).
 4. **There is no data about the past of the project.** This policy describes the
    state as of 2026-10-25. Whether there was a phase with server operation in the
    past cannot be proven from the repository — there is no database, no migration
