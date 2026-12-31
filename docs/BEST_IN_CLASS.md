@@ -123,14 +123,9 @@ traversal remains open.
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Target value**       | Every error case has a visible, named message and no crash; **0** unhandled errors in normal operation; every hardening has a negative test                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | **Measurement method** | `grep -rc "catch" src --include=*.ts --include=*.tsx`; manual error cases (no network, broken song, missing token, blocked audio) against the checklist in [`guides/TROUBLESHOOTING.md`](guides/TROUBLESHOOTING.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| **Current state**      | **12 files with `catch` blocks.** The admin API answers protected: **503** on missing or too short configuration (`ADMIN_API_TOKEN` < 32 characters), **401** on a wrong token, timing-constant comparison via SHA-256. The answers of the admin API are proven by negative tests, but the endpoints themselves are **not registered in the delivered build** (`SECURITY.md` §5, item 1). In the game the following are named: "No songs available. Please check your song pack." (key `game.drawing.noSongsError`, `src/components/game/DrawingPhase.tsx`), "Video broken? Roll again" (key `game.question.reroll`, `src/components/game/QuestionPhase.tsx`), "The camera could not be initialized." (key `game.qr.cameraError`, `src/components/game/QRScannerModal.tsx`), "Audio is blocked by your browser. Please tap play." (translated in `src/i18n/locales/de.json`) |
+| **Current state**      | **21 files with `catch` blocks** (`grep -rn "catch" src --include="*.ts" --include="*.tsx" -l \| wc -l`). The former admin API (`src/admin-api/`) was removed under `CR-0002` Option B (`docs/cr/CR-0002-admin-api-entscheidung.md`). In the game the following are named: "No songs available. Please check your song pack." (key `game.drawing.noSongsError`, `src/components/game/DrawingPhase.tsx`), "Video broken? Roll again" (key `game.question.reroll`, `src/components/game/QuestionPhase.tsx`), "The camera could not be initialized." (key `game.qr.cameraError`, `src/components/game/QRScannerModal.tsx`), and "Audio is blocked by your browser. Please tap play." (`errors.audioBlocked`, in both `src/i18n/locales/de.json:1564` and `src/i18n/locales/en.json:1564`). |
 
-**Gap:** The browser's autoplay blocker is swallowed **silently**:
-`void audio.play().catch(() => { … })` in `src/components/game/MusicPlayer.tsx`
-(lines 399 and 412) — the player sees no hint that they have to start it themselves.
-A visible text for this is **not yet** in place: the key `errors.audioBlocked`
-provided for in `CONTRACT.md` §5.2 is not yet in
-`src/i18n/locales/de.json`.
+**Autoplay-blocker handling:** `errors.audioBlocked` is defined in both `de.json:1564` and `en.json:1564`. When browser autoplay is blocked on concealed playback, `src/components/game/MusicPlayer.tsx:364-366` renders `<TapToPlayOverlay onTap={handleTapToPlay} />` (`src/components/game/music/TapToPlayOverlay.tsx`) outside the `inert` `<dialog>` so the player can trigger playback inside a user gesture without revealing the song. `e2e/music-tap-to-play.spec.ts` verifies the overlay placement, `>= 44 px` touch target height, `playVideo()` trigger, and spoiler-free hiding.
 
 ---
 
@@ -142,10 +137,7 @@ provided for in `CONTRACT.md` §5.2 is not yet in
 | **Measurement method** | `npm run validate-catalog` (gate against the baseline) and `npm run validate-songs` (schema per file)                                                                                                                                                                                                                                                                                                  |
 | **Current state**      | **1,615 songs** in 135 JSON files. **0** schema errors, **126** schema warnings, **0** duplicate groups, **4** allowed duplicates (allowlist), **0** ignored secondary duplicates, **0** missing years 1950–2026. In addition: `npm run validate-songs` checks by default **only `src/data/songs/A1.json`** (12 songs, valid) — the catalog gate is the only thing that checks the remaining 134 files |
 
-**Open:** The 126 schema warnings are not broken down. Which field rule triggers them
-does not emerge from the gate output; anyone who wants to resolve them needs the
-report (`npm run validate-catalog:report` →
-`specifications/catalog_issues_report.json`).
+**Open:** `npm run validate-catalog:report` regenerates `specifications/catalog_issues_report.json` with summary counts (`packs: 135`, `songs: 1615`, `schemaErrors: 0`, `schemaWarnings: 126`, `duplicateGroups: 0`, `allowedDuplicateGroups: 4`, `ignoredSecondaryDuplicateGroups: 0`, `missingYears: []`), but does not break down the 126 schema warnings by field rule. `npm run validate-songs` still defaults to `src/data/songs/A1.json` (12 / 12 valid).
 
 ---
 
@@ -155,25 +147,9 @@ report (`npm run validate-catalog:report` →
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Target value**       | ≥ 80 % line coverage across `src/`, **every** core logic (`song-picker`, `qr-intent`, `game-store`, `censor-utils`, `ai-task-queue`) with a unit test, an E2E test that checks the core journey **by content** (not only the URL) |
 | **Measurement method** | `npm run test` (Vitest with v8 coverage); coverage threshold in `vitest.config.ts`                                                                                                                                                |
-| **Current state**      | **Web:** `87.73 %` lines across all measured files (`npx vitest run --coverage`); **Android:** `90.68 %` lines via JaCoCo (`81b6c73`); Rust core/FFI CI green — **`B-01 PASS`** (clearing the ≥ 80 % lines target)                |
+| **Current state**      | **Web:** `88.58 %` lines (`87.6 %` statements, `79.83 %` branches, `87.07 %` functions; `116` test files, `703` tests passed in `npm run test`); **Android:** `90.68 %` lines via JaCoCo (`81b6c73`); Rust core/FFI CI green — **`B-01 PASS`** (clearing the ≥ 80 % lines target)                |
 
-**Fulfilled:** **`B-01 PASS`** (`87.73 %` Web lines, `90.68 %` Android lines, Rust core/FFI CI green). Remaining E2E smoke test and score-calculation edge-case depth can be expanded independently.
-
-1. **The score calculation is untested.** Neither `PHOMU_CONFIG.HINT_MASTER_POINTS`
-   nor the mode score logic nor the time decay calculation in
-   `src/app/game/page.tsx` has a test.
-2. **The E2E smoke test checks URLs, not the application.**
-   `e2e/smoke.spec.ts` navigates to `'/'`, `'/lobby'`, `'/game'`, `'/game-over'`,
-   `'/browse'`, `'/settings'` — **without** the base path `/Phomu`. These paths
-   return HTTP 404. The assertions only check the URL pattern, which is why the
-   test is green although not a single page was loaded.
-
-**Correction of the smoke test** (one line plus a content assertion):
-
-```ts
-await page.goto('/Phomu/');
-await expect(page.getByRole('heading', { name: 'Phomu' })).toBeVisible();
-```
+**Fulfilled:** **`B-01 PASS`** (`88.58 %` Web lines, `90.68 %` Android lines, Rust core/FFI CI green). Mode scoring and game-page transitions/overrides are tested in `src/app/game/page.test.ts`, `src/app/game/page-overrides.test.ts`, and `src/components/game/modes/*.test.ts`. `e2e/smoke.spec.ts` (`85cb886`) runs against `NEXT_PUBLIC_BASE_PATH: ''` (`playwright.config.ts`) and verifies 11 static routes with HTTP `< 400`, visible `h1`/`main`, zero horizontal overflow, and zero `pageerror` (only the initial 6-route flow test in `e2e/smoke.spec.ts:3-23` still asserts `toHaveURL` only). Core gameplay is covered by `e2e/game-table.spec.ts`, `e2e/game-over.spec.ts`, `e2e/music-player.spec.ts`, and `e2e/music-tap-to-play.spec.ts`.
 
 ---
 
@@ -195,16 +171,9 @@ await expect(page.getByRole('heading', { name: 'Phomu' })).toBeVisible();
 
 By urgency, measured as the distance to the target value:
 
-1. **Contrast** (section 5) — the largest unchecked gap with a direct effect on
-   playability. One `axe` run across five routes in two themes is enough.
-2. **Test coverage of the score calculation** (section 9) — the core mechanic of the
-   game is untested.
-3. **E2E with base path and content assertion** (section 9) — the smoke test currently
-   checks nothing.
-4. **Start time and round transition** (sections 1 and 2) — need a measurement
-   environment that does not exist yet.
-5. **Bundle** (section 3) — the catalog delivery is the lever; every other
-   optimisation barely moves the 4.22 MiB.
+1. **Bundle** (section 3) — `exportTotal` (`142.45 MiB` > `20.00 MiB`) due to `out/covers/` (`138.04 MiB`) remains the only failing bundle budget.
+2. **E2E 6-route flow assertion** (section 9) — `e2e/smoke.spec.ts:3-23` still asserts URLs only, though the 11 static route checks (`85cb886`) and gameplay specs (`e2e/game-table.spec.ts`, `e2e/theme-contrast.spec.ts`, `e2e/start-time.spec.ts`, `e2e/round-latency.spec.ts`) verify content and performance.
+3. **Physical-device Android & TalkBack verification** (sections 5 and 6) — automated Web contrast (`e2e/theme-contrast.spec.ts`) and unit/game-page tests (`src/app/game/page.test.ts`) are in place; physical-device TalkBack/keyboard traversal remains open.
 
 ## Card-table and Mix-Tape validation (2026-11-01)
 
