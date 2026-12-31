@@ -3,6 +3,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/art/Icon';
+import { isSafeExternalLink } from './media-links';
 
 /** Native top-layer dialog: the same iframe stays mounted when opening and hiding. */
 export function MusicPlayerDialog({
@@ -25,6 +26,14 @@ export function MusicPlayerDialog({
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const wasRevealed = useRef(false);
+  // WHY the guard: the link reaches the dialog from the catalogue of the
+  // song, and the catalogue is editable in the admin interface. A link with
+  // a scheme other than `https:` — `javascript:`, `data:`, `file:` — would
+  // run in the page of the game as soon as somebody clicks it. Such a link
+  // is not rendered at all (SEC-005).
+  const safeProviderUrl = isSafeExternalLink(providerUrl)
+    ? providerUrl
+    : undefined;
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
@@ -69,8 +78,12 @@ export function MusicPlayerDialog({
         <div className="music-player-canvas">{children}</div>
         <footer className="music-player-dialog-note">
           <span>{t('game.music.providerControlsHint')}</span>
-          {providerUrl && (
-            <a href={providerUrl} target="_blank" rel="noopener noreferrer">
+          {safeProviderUrl && (
+            <a
+              href={safeProviderUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               {t('game.music.openAtProvider', { provider })}{' '}
               <Icon name="arrow-right" size={16} />
             </a>
