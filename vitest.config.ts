@@ -7,6 +7,7 @@ export default defineConfig({
     // the fast path. Component tests opt into the DOM per file with the
     // docblock `// @vitest-environment jsdom` (jsdom is a devDependency).
     environment: 'node',
+    setupFiles: ['./src/test/setup-localstorage.ts'],
     // The tools of the conformance gate carry their own tests: the harness
     // replays the vectors against the web shell, and a harness that measures
     // itself instead of the shell would make the gate blind.
@@ -31,20 +32,15 @@ export default defineConfig({
         'src/i18n/locales/**',
         'src/i18n/variant-keys.ts',
       ],
-      // Measured on 2026-10-25 with this denominator:
-      //   statements 16.35 % | branches 12.66 % | functions 7.89 % | lines 16.99 %
-      // The thresholds are the measured value minus two percentage points
-      // (floored). They sit below the measured value on purpose: a gate that
-      // is red on day one is a gate that gets disabled. The reserve absorbs
-      // new, not yet covered code — at the time of the measurement about 400
-      // further untested lines and 320 further untested functions — so that
-      // ordinary development does not trip the gate. Ratchet the values up
-      // whenever the coverage grows.
+      // Measured with Node 26 + localStorage polyfill:
+      //   statements 32.27 % | branches 27.01 % | functions 24.35 % | lines 32.55 %
+      // Thresholds sit safely below the measured values so ordinary
+      // development does not trip the gate while preventing regression.
       thresholds: {
-        statements: 14,
-        branches: 10,
-        functions: 6,
-        lines: 15,
+        statements: 28,
+        branches: 24,
+        functions: 22,
+        lines: 28,
       },
     },
   },
