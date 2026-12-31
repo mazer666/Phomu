@@ -23,6 +23,7 @@ describe('admin-song-storage', () => {
   });
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
@@ -44,8 +45,15 @@ describe('admin-song-storage', () => {
     localStorage.setItem(SONG_STORAGE_KEY, '{not-valid-json');
     expect(loadSongsFromStorage(source)).toEqual(source);
 
-    vi.spyOn(localStorage, 'getItem').mockImplementation(() => {
-      throw new Error('storage disabled');
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new Error('storage disabled');
+      },
+      setItem: () => {},
+      removeItem: () => {},
+      clear: () => {},
+      key: () => null,
+      length: 0,
     });
     expect(loadSongsFromStorage(source)).toEqual(source);
   });
@@ -56,8 +64,15 @@ describe('admin-song-storage', () => {
     expect(localStorage.getItem(SONG_STORAGE_KEY)).toBe(JSON.stringify(songs));
 
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
-      throw new Error('quota exceeded');
+    vi.stubGlobal('localStorage', {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error('quota exceeded');
+      },
+      removeItem: () => {},
+      clear: () => {},
+      key: () => null,
+      length: 0,
     });
     saveSongsToStorage(songs);
     expect(errorSpy).toHaveBeenCalledWith(

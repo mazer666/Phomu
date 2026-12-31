@@ -33,6 +33,7 @@ describe('song-storage', () => {
   });
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
     localStorage.clear();
   });
@@ -70,14 +71,19 @@ describe('song-storage', () => {
 
   it('swallows localStorage errors gracefully on read, write, and clear', () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    vi.spyOn(localStorage, 'getItem').mockImplementation(() => {
-      throw new Error('storage disabled');
-    });
-    vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
-      throw new Error('quota exceeded');
-    });
-    vi.spyOn(localStorage, 'removeItem').mockImplementation(() => {
-      throw new Error('storage disabled');
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new Error('storage disabled');
+      },
+      setItem: () => {
+        throw new Error('quota exceeded');
+      },
+      removeItem: () => {
+        throw new Error('storage disabled');
+      },
+      clear: () => {},
+      key: () => null,
+      length: 0,
     });
 
     expect(readStoredSongs()).toBeNull();
