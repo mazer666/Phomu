@@ -63,6 +63,7 @@ pub const EXPORTED_FUNCTIONS: &[&str] = &[
     // The commands of the round.
     "phomu_session_cheat",
     "phomu_session_disclose",
+    "phomu_session_context",
     "phomu_session_init_timeline",
     "phomu_session_add_timeline_year",
     "phomu_session_remove_timeline_year",
@@ -105,8 +106,8 @@ pub const GAME_LOOP: &[&str] = &[
 /// fingerprint has to change when a symbol is added, renamed or removed —
 /// and nothing else.
 ///
-/// EXAMPLE: the fingerprint of the surface of version 1.2.0 is
-/// `0xb9fce6e03c696dcb`.
+/// EXAMPLE: the fingerprint of the surface of version 1.6.0 is
+/// `0xe36fc7e1b0bdf741`.
 pub fn surface_fingerprint() -> u64 {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     for symbol in EXPORTED_FUNCTIONS {

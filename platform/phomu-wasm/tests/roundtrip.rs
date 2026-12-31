@@ -47,10 +47,10 @@ fn compress(catalogue: &str) -> Vec<u8> {
 
 #[test]
 fn the_version_is_part_of_the_module() {
-    assert_eq!(phomu_wasm::exports::phomu_abi_version(), "1.5.0");
+    assert_eq!(phomu_wasm::exports::phomu_abi_version(), "1.6.0");
     assert_eq!(
         phomu_wasm::exports::phomu_abi_versions(),
-        vec!["1.5.0".to_string()]
+        vec!["1.6.0".to_string()]
     );
 }
 
@@ -265,6 +265,41 @@ fn a_session_survives_the_trip_through_the_storage() {
         .expect("the state of the session is read");
     let snapshot: Value = serde_json::from_str(&snapshot).expect("valid snapshot JSON");
     assert_eq!(snapshot["players"].as_array().map(Vec::len), Some(2));
+}
+
+#[test]
+fn the_context_of_the_round_reaches_the_shell() {
+    let catalogue = phomu_wasm::catalogue_exports::phomu_catalog_open_json(CATALOGUE)
+        .expect("the catalogue is read");
+    let handle = new_session(&json!({}), &players(), &[], Some(catalogue), 42, 0)
+        .expect("the session is created");
+    start_game(handle, 0).expect("the game starts");
+    draw_song(handle, "random").expect("a song is drawn");
+
+    let context = phomu_wasm::exports_session::phomu_session_context(handle)
+        .expect("the context of the round is read");
+    let context: Value = serde_json::from_str(&context).expect("valid context JSON");
+    // The years of the timeline are the rule of the base.
+    assert_eq!(context["timelineYears"].as_array().map(Vec::len), Some(3));
+    assert_eq!(context["genre"], "Pop");
+    assert_eq!(context["pack"], "Rock Anthems");
+    // The context names no song of the round — it is not the solution.
+    assert!(!context.to_string().contains("Titel EINS"));
+    assert!(!context.to_string().contains("Künstler EINS"));
+}
+
+#[test]
+fn the_context_of_a_round_without_a_song_is_refused() {
+    let catalogue = phomu_wasm::catalogue_exports::phomu_catalog_open_json(CATALOGUE)
+        .expect("the catalogue is read");
+    let handle = new_session(&json!({}), &players(), &[], Some(catalogue), 42, 0)
+        .expect("the session is created");
+    start_game(handle, 0).expect("the game starts");
+
+    let error = phomu_wasm::exports_session::phomu_session_context(handle)
+        .expect_err("the round has no song");
+    assert_eq!(error.code, 1103);
+    assert_eq!(error.message_key, "errors.noSongDrawn");
 }
 
 #[test]

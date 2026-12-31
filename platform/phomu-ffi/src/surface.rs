@@ -101,7 +101,7 @@ pub const EXPORTED_TYPES: &[&str] = &[
 /// fingerprint has to change when a symbol is added, renamed or removed — and
 /// nothing else.
 ///
-/// EXAMPLE: the fingerprint of the surface of version 1.5.0 is
+/// EXAMPLE: the fingerprint of the surface of version 1.6.0 is
 /// `0x3ed0685e7b8d7784`.
 pub fn surface_fingerprint() -> u64 {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;

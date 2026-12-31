@@ -156,6 +156,20 @@ export function phomu_session_award_points(handle: bigint, entity_id: string, po
 export function phomu_session_cheat(handle: bigint, cheat: string): string;
 
 /**
+ * The context of the round — the years of the timeline and the pack of the
+ * song.
+ *
+ * WHY the command exists: a shell that draws the timeline before the first
+ * card needs the years of it, and the years are the rule of the base
+ * (docs/design/PLATFORM-ARCHITECTURE.md § 10.2, rule C-1).
+ *
+ * # Errors
+ * Returns the failure of the base when the handle is unknown or when the
+ * round has no song.
+ */
+export function phomu_session_context(handle: bigint): string;
+
+/**
  * The identity of the song of the round.
  *
  * WHY the identity leaves the base on an explicit command: the question
@@ -393,6 +407,7 @@ export interface InitOutput {
     readonly phomu_session_assign_player_to_team: (a: bigint, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly phomu_session_award_points: (a: bigint, b: number, c: number, d: number) => [number, number, number, number];
     readonly phomu_session_cheat: (a: bigint, b: number, c: number) => [number, number, number, number];
+    readonly phomu_session_context: (a: bigint) => [number, number, number, number];
     readonly phomu_session_disclose: (a: bigint) => [number, number, number, number];
     readonly phomu_session_draw: (a: bigint, b: number, c: number) => [number, number, number, number];
     readonly phomu_session_draw_by_id: (a: bigint, b: number, c: number) => [number, number, number, number];

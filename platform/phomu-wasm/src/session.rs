@@ -309,6 +309,35 @@ pub fn end_game(handle: u64, winner_id: Option<String>) -> Result<Value, BridgeE
     })
 }
 
+/// The context of the round — the years of the timeline and the pack of the
+/// song.
+///
+/// WHY the command exists: a shell that draws the timeline before the first
+/// card needs the years of it, and the years are the rule of the base
+/// (docs/design/PLATFORM-ARCHITECTURE.md § 10.2, rule C-1).
+///
+/// # Errors
+/// Returns the failure of the base when the handle is unknown or when the
+/// round has no song.
+pub fn round_context(handle: u64) -> Result<Value, BridgeError> {
+    crate::REGISTRY.with(|registry| {
+        let registry = registry.borrow();
+        let Some(entry) = registry.sessions.get(&handle) else {
+            return Err(unknown_session(handle));
+        };
+        let Some(song) = entry.session.state().round.song.as_ref() else {
+            return Err(BridgeError {
+                code: 1103,
+                message_key: "errors.noSongDrawn".to_string(),
+                context: HashMap::new(),
+            });
+        };
+        Ok(crate::round::context_payload(
+            &entry.session.round_context(song),
+        ))
+    })
+}
+
 /// The state of a session.
 ///
 /// # Errors

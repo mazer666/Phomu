@@ -27,12 +27,19 @@ const phomuCore = vi.hoisted(() => ({
   timeoutRound: vi.fn(),
 }));
 
+const sessionBridge = vi.hoisted(() => ({
+  readSessionState: vi.fn(),
+  restoreSession: vi.fn(),
+  sessionState: vi.fn(),
+}));
+
 const catalogueService = vi.hoisted(() => ({
   openCatalogue: vi.fn(),
   catalogueYearScaleOfBase: vi.fn(),
 }));
 
 vi.mock('./phomu-core', () => phomuCore);
+vi.mock('./session-bridge', () => sessionBridge);
 vi.mock('./catalogue-service', () => catalogueService);
 
 import {
@@ -158,7 +165,11 @@ describe('session-service', () => {
     const teams = [{ id: 't1', name: 'Team A', playerIds: ['p1'] }];
     const drawing = await openSession({ targetScore: 20 }, players, teams);
 
-    expect(drawing).toEqual(mockDrawing);
+    expect(drawing).toEqual({
+      ...mockDrawing,
+      timelineYears: [],
+      restored: false,
+    });
     expect(currentSession()).toBe(SESSION_HANDLE);
     expect(phomuCore.createSession).toHaveBeenCalledWith(
       { targetScore: 20 },
@@ -285,5 +296,101 @@ describe('session-service', () => {
     expect(phomuCore.endGame).toHaveBeenCalledWith(SESSION_HANDLE, 'p1');
     expect(currentSession()).toBeNull();
     await expect(drawRandom()).rejects.toThrow('no game is running');
+  });
+
+  it('writes the state of the session into the storage after a command', async () => {
+    globalThis.localStorage.clear();
+    catalogueService.openCatalogue.mockResolvedValueOnce(CATALOGUE_HANDLE);
+    phomuCore.createSession.mockReturnValueOnce(SESSION_HANDLE);
+    phomuCore.startGame.mockReturnValueOnce(mockDrawing);
+    sessionBridge.sessionState.mockReturnValue('{"schemaVersion":1}');
+
+    await openSession({}, [], []);
+
+    // The state of the base is written — the game survives a reload of the
+    // page.
+    expect(globalThis.localStorage.getItem('phomu-core-state')).toBe(
+      '{"schemaVersion":1}'
+    );
+    expect(sessionBridge.sessionState).toHaveBeenCalledWith(SESSION_HANDLE);
+
+    phomuCore.drawRound.mockReturnValueOnce(mockQuestion);
+    await drawRandom();
+
+    // The state is written again — the state of the game is the truth.
+    expect(sessionBridge.sessionState).toHaveBeenCalledTimes(2);
+  });
+
+  it('restores the session of the last game after a reload', async () => {
+    globalThis.localStorage.clear();
+    globalThis.localStorage.setItem(
+      'phomu-core-state',
+      JSON.stringify({ schemaVersion: 1, timelineYears: [1970, 1980, 1990] })
+    );
+    catalogueService.openCatalogue.mockResolvedValueOnce(CATALOGUE_HANDLE);
+    sessionBridge.restoreSession.mockReturnValueOnce(SESSION_HANDLE);
+    sessionBridge.readSessionState.mockReturnValueOnce({
+      phase: 'drawing',
+      roundNumber: 3,
+      currentMode: 'survivor',
+      isGameOver: false,
+    });
+
+    const start = await openSession({}, [], []);
+
+    // The game continues where it stopped — no new session is created.
+    expect(sessionBridge.restoreSession).toHaveBeenCalledWith(
+      expect.any(String),
+      CATALOGUE_HANDLE
+    );
+    expect(phomuCore.createSession).not.toHaveBeenCalled();
+    expect(currentSession()).toBe(SESSION_HANDLE);
+    expect(start).toEqual({
+      phase: 'drawing',
+      roundNumber: 3,
+      mode: 'survivor',
+      autoDraw: false,
+      timelineYears: [1970, 1980, 1990],
+      restored: true,
+    });
+  });
+
+  it('starts a fresh game when the stored state is broken', async () => {
+    globalThis.localStorage.clear();
+    globalThis.localStorage.setItem('phomu-core-state', '{"schemaVersion":1}');
+    catalogueService.openCatalogue.mockResolvedValueOnce(CATALOGUE_HANDLE);
+    sessionBridge.restoreSession.mockImplementationOnce(() => {
+      throw new Error('CoreError: the state is refused');
+    });
+    phomuCore.createSession.mockReturnValueOnce(SESSION_HANDLE);
+    phomuCore.startGame.mockReturnValueOnce(mockDrawing);
+    sessionBridge.sessionState.mockReturnValue('{"schemaVersion":2}');
+
+    const start = await openSession({}, [], []);
+
+    // A broken state must not stop the player — the game starts fresh.
+    expect(phomuCore.createSession).toHaveBeenCalled();
+    expect(start.restored).toBe(false);
+    // The broken state is gone — the state of the new game stands in its
+    // place, and the broken state does not fail again.
+    expect(globalThis.localStorage.getItem('phomu-core-state')).toBe(
+      '{"schemaVersion":2}'
+    );
+  });
+
+  it('forgets the state of the session when the game ends', async () => {
+    globalThis.localStorage.clear();
+    catalogueService.openCatalogue.mockResolvedValueOnce(CATALOGUE_HANDLE);
+    phomuCore.createSession.mockReturnValueOnce(SESSION_HANDLE);
+    phomuCore.startGame.mockReturnValueOnce(mockDrawing);
+    sessionBridge.sessionState.mockReturnValue('{"schemaVersion":1}');
+
+    await openSession({}, [], []);
+    expect(globalThis.localStorage.getItem('phomu-core-state')).not.toBeNull();
+
+    await finish('p1');
+
+    // The next game starts fresh — it does not restore the game that is over.
+    expect(globalThis.localStorage.getItem('phomu-core-state')).toBeNull();
   });
 });

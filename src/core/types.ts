@@ -17,6 +17,24 @@
 import type { GameMode } from '@/config/game-config';
 
 /**
+ * The state of the session in the base.
+ *
+ * WHY the shell asks for it: a session that was restored has no drawing view
+ * of its own — the base knows the round and the mode of the game, and the
+ * shell needs both to draw the next card.
+ */
+export interface CoreSessionState {
+  /** The phase of the round. */
+  phase: string;
+  /** The number of the round. */
+  roundNumber: number;
+  /** The mode of the round. */
+  currentMode: GameMode;
+  /** Whether the game is over. */
+  isGameOver: boolean;
+}
+
+/**
  * The identity of a song.
  *
  * WHY a separate type: it is the shape of the solution. A type that carries

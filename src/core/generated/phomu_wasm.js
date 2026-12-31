@@ -444,6 +444,39 @@ export function phomu_session_cheat(handle, cheat) {
 }
 
 /**
+ * The context of the round — the years of the timeline and the pack of the
+ * song.
+ *
+ * WHY the command exists: a shell that draws the timeline before the first
+ * card needs the years of it, and the years are the rule of the base
+ * (docs/design/PLATFORM-ARCHITECTURE.md § 10.2, rule C-1).
+ *
+ * # Errors
+ * Returns the failure of the base when the handle is unknown or when the
+ * round has no song.
+ * @param {bigint} handle
+ * @returns {string}
+ */
+export function phomu_session_context(handle) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+        const ret = wasm.phomu_session_context(handle);
+        var ptr1 = ret[0];
+        var len1 = ret[1];
+        if (ret[3]) {
+            ptr1 = 0; len1 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred2_0 = ptr1;
+        deferred2_1 = len1;
+        return getStringFromWasm0(ptr1, len1);
+    } finally {
+        wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+    }
+}
+
+/**
  * The identity of the song of the round.
  *
  * WHY the identity leaves the base on an explicit command: the question

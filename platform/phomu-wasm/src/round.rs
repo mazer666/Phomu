@@ -64,7 +64,13 @@ fn media_of(session: &Session, song: Option<&phomu_catalog::Song>) -> Value {
 /// places the song between the years that are already on the timeline. The
 /// slots therefore depend on the year of the song — they are computed by the
 /// base and never by the shell.
-fn context_of(context: &phomu_core::facade::RoundContext) -> Value {
+///
+/// WHY the function is public: the context of the round is a command of the
+/// bridge of its own (`phomu_session_context`) — a shell that draws the
+/// timeline before the first card needs the years of it, and the years are
+/// the rule of the base (docs/design/PLATFORM-ARCHITECTURE.md § 10.2,
+/// rule C-1).
+pub fn context_payload(context: &phomu_core::facade::RoundContext) -> Value {
     // WHY there are no slots here: the slots in which the song may be placed
     // depend on the year of the song, and the year of the song is the answer
     // of the round. Handing them to the shell in the question phase would
@@ -110,7 +116,7 @@ pub fn question_payload(view: &RoundView, session: &Session) -> Value {
         "answersLocked": question.answers_locked,
         "songId": song.map(|song| song.id.clone()).unwrap_or_default(),
         "media": media_of(session, song),
-        "context": context_of(&question.context),
+        "context": context_payload(&question.context),
     })
 }
 

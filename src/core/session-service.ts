@@ -35,6 +35,12 @@ import {
   timeoutRound,
 } from './phomu-core';
 import { catalogueYearScaleOfBase, openCatalogue } from './catalogue-service';
+import {
+  forgetSessionState,
+  persistSessionState,
+  restoreSessionState,
+  type CoreSessionStart,
+} from './session-persistence';
 import type {
   AnswerChoice,
   AnswerResult,
@@ -75,21 +81,32 @@ let session: bigint | null = null;
  * WHY a new session per game: the base draws the modes and the songs from
  * its own generator, and the generator starts with the seed of the game.
  *
+ * WHY the last game is restored: a game that was interrupted — the tab was
+ * closed, the page was reloaded — continues where it stopped. The state of
+ * the base is the truth of the game, and it survives the interruption.
+ *
  * @param config - The configuration of the lobby.
  * @param players - The players of the game.
  * @param teams - The teams of the game.
- * @returns The handle of the session.
+ * @returns The view of the running round.
  */
 export async function openSession(
   config: CoreConfig,
   players: CorePlayer[],
   teams: CoreTeam[]
-): Promise<RoundDrawing> {
+): Promise<CoreSessionStart> {
   const handle = await openCatalogue();
+  const restored = restoreSessionState(handle);
+  if (restored !== null) {
+    session = restored.handle;
+    return restored.start;
+  }
   const seed = Math.floor(Math.random() * 0xffffffff);
   session = createSession(config, players, teams, handle, seed, Date.now());
   // The base draws the mode of the first round — the shell only shows it.
-  return startGame(session, Date.now());
+  const view = startGame(session, Date.now());
+  persistSessionState(session);
+  return { ...view, timelineYears: [], restored: false };
 }
 
 /**
@@ -110,7 +127,9 @@ export async function drawRandom(): Promise<RoundQuestion> {
   if (session === null) {
     throw new Error('no game is running');
   }
-  return drawRound(session, 'random');
+  const question = drawRound(session, 'random');
+  persistSessionState(session);
+  return question;
 }
 
 /**
@@ -123,7 +142,9 @@ export async function drawById(songId: string): Promise<RoundQuestion> {
   if (session === null) {
     throw new Error('no game is running');
   }
-  return drawRoundById(session, songId);
+  const question = drawRoundById(session, songId);
+  persistSessionState(session);
+  return question;
 }
 
 /**
@@ -141,7 +162,9 @@ export async function submit(
   if (session === null) {
     throw new Error('no game is running');
   }
-  return submitChoice(session, choice, answeredInSeconds);
+  const result = submitChoice(session, choice, answeredInSeconds);
+  persistSessionState(session);
+  return result;
 }
 
 /**
@@ -162,7 +185,9 @@ export async function startTimeline(years: number[]): Promise<number[]> {
   if (session === null) {
     throw new Error('no game is running');
   }
-  return initTimeline(session, years);
+  const timeline = initTimeline(session, years);
+  persistSessionState(session);
+  return timeline;
 }
 
 /**
@@ -175,7 +200,9 @@ export async function dropTimelineYear(year: number): Promise<number[]> {
   if (session === null) {
     throw new Error('no game is running');
   }
-  return removeTimelineYear(session, year);
+  const timeline = removeTimelineYear(session, year);
+  persistSessionState(session);
+  return timeline;
 }
 
 /**
@@ -193,7 +220,9 @@ export async function addTimelineYear(year: number): Promise<number[]> {
   if (session === null) {
     throw new Error('no game is running');
   }
-  return addTimelineYearInBase(session, year);
+  const timeline = addTimelineYearInBase(session, year);
+  persistSessionState(session);
+  return timeline;
 }
 
 /**
@@ -206,7 +235,9 @@ export async function applyCheat(kind: CheatKind): Promise<CheatOutcome> {
   if (session === null) {
     throw new Error('no game is running');
   }
-  return applyCheatInBase(session, kind);
+  const outcome = applyCheatInBase(session, kind);
+  persistSessionState(session);
+  return outcome;
 }
 
 /**
@@ -234,7 +265,9 @@ export async function reveal(): Promise<RoundReveal> {
   if (session === null) {
     throw new Error('no game is running');
   }
-  return revealRound(session);
+  const revealed = revealRound(session);
+  persistSessionState(session);
+  return revealed;
 }
 
 /**
@@ -252,7 +285,9 @@ export async function timeout(): Promise<RoundReveal> {
   if (session === null) {
     throw new Error('no game is running');
   }
-  return timeoutRound(session);
+  const revealed = timeoutRound(session);
+  persistSessionState(session);
+  return revealed;
 }
 
 /**
@@ -270,7 +305,9 @@ export async function skipBrokenSong(): Promise<RoundDrawing> {
   if (session === null) {
     throw new Error('no game is running');
   }
-  return skipBrokenSongInBase(session);
+  const view = skipBrokenSongInBase(session);
+  persistSessionState(session);
+  return view;
 }
 
 /**
@@ -282,7 +319,9 @@ export async function advance(): Promise<RoundView> {
   if (session === null) {
     throw new Error('no game is running');
   }
-  return nextRound(session, Date.now());
+  const view = nextRound(session, Date.now());
+  persistSessionState(session);
+  return view;
 }
 
 /**
@@ -291,9 +330,11 @@ export async function advance(): Promise<RoundView> {
  * @param winnerId - The winner of the game, if there is one.
  */
 export async function finish(winnerId?: string): Promise<void> {
-  if (session === null) {
-    return;
+  if (session !== null) {
+    endGame(session, winnerId);
+    session = null;
   }
-  endGame(session, winnerId);
-  session = null;
+  // WHY the state is removed: the game is over. The next game starts fresh
+  // and must not restore the game that is over.
+  forgetSessionState();
 }

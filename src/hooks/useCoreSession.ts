@@ -18,6 +18,11 @@
  * The bridges prepare the pack-aware timeline in the core before drawing.
  * This hook synchronizes its public anchor years from the question context.
  *
+ * WHY the session of the core may be an old one: a game that was interrupted
+ * — the tab was closed, the page was reloaded — continues where it stopped.
+ * The state of the base survives the interruption, and the hook starts the
+ * session that the base remembers.
+ *
  * EXAMPLE: the game page calls `useCoreRound()` and draws the first card.
  */
 'use client';
@@ -100,12 +105,13 @@ export function useCoreRound(): CoreRound {
           }))
         );
         setCurrentMode(view.mode);
-        // WHY the reset: the core starts every session with an empty
-        // timeline. The shell may still carry the years of the last game —
-        // they are persisted — and a timeline that only the shell knows
-        // makes the core evaluate the answer against years that are not on
-        // the screen.
-        initTimeline([]);
+        // WHY the years of the core: the core starts every session with an
+        // empty timeline — unless the session was restored, and then the
+        // years of the round are the years of the restored session. The shell
+        // may still carry the years of the last game — they are persisted —
+        // and a timeline that only the shell knows makes the core evaluate the
+        // answer against years that are not on the screen.
+        initTimeline(view.timelineYears ?? []);
         clearError();
       } catch (failure) {
         console.error('the core could not be started', failure);

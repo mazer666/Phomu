@@ -345,6 +345,22 @@ pub fn phomu_session_next_round(handle: u64, now_ms: f64) -> Result<String, Brid
     serde_json::to_string(&view).map_err(|reason| broken_document(reason.to_string()))
 }
 
+/// The context of the round — the years of the timeline and the pack of the
+/// song.
+///
+/// WHY the command exists: a shell that draws the timeline before the first
+/// card needs the years of it, and the years are the rule of the base
+/// (docs/design/PLATFORM-ARCHITECTURE.md § 10.2, rule C-1).
+///
+/// # Errors
+/// Returns the failure of the base when the handle is unknown or when the
+/// round has no song.
+#[wasm_bindgen]
+pub fn phomu_session_context(handle: u64) -> Result<String, BridgeError> {
+    let context = session::round_context(handle)?;
+    serde_json::to_string(&context).map_err(|reason| broken_document(reason.to_string()))
+}
+
 /// End the game.
 ///
 /// # Errors
