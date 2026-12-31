@@ -49,6 +49,11 @@ impl Session {
     /// WHY: the seed and the time are parameters, because the core reads no
     /// clock and draws no randomness on its own.
     ///
+    /// NOTE (`QA-RST-011`): `now_ms` is retained in the public and bridge ABI
+    /// (`platform/bridge-surface.json`, `phomu-ffi`, `phomu-wasm`) for
+    /// construction-time clock parity across shells; `game_start_ms` is
+    /// recorded when [`Session::start_game`] is called.
+    ///
     /// # Errors
     /// Returns the error `InvalidPlayerCount` when the session is created
     /// with more players than `MAX_PLAYERS`.

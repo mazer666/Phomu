@@ -6,12 +6,15 @@
  * for the extraction: if a rule changes, the conformance vectors change
  * with it — and these tests show which rule changed.
  */
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import {
   CHEAT_PENALTY_HINT_MASTER_MUSIC,
   CHEAT_PENALTY_SURVIVOR,
   CHEAT_PENALTY_TIMELINE_DECADE,
   CHEAT_PENALTY_TIMELINE_JOKER,
+  COVER_CONFUSION_POINTS_BY_HINTS,
   COVER_CONFUSION_VARIATION_POINTS,
   LYRICS_BONUS_POINTS,
   LYRICS_POINTS,
@@ -311,5 +314,61 @@ describe('the mode registry', () => {
     expect(CHEAT_PENALTY_TIMELINE_JOKER).toBe(-1);
     expect(CHEAT_PENALTY_HINT_MASTER_MUSIC).toBe(-2);
     expect(CHEAT_PENALTY_SURVIVOR).toBe(-1);
+  });
+});
+
+describe('Rust base constant parity (QA-RST-009)', () => {
+  const scoringRs = fs.readFileSync(
+    path.resolve(process.cwd(), 'core/phomu-config/src/scoring.rs'),
+    'utf8'
+  );
+
+  const readRustInt = (name: string): number => {
+    const match = scoringRs.match(
+      new RegExp(`pub const ${name}:\\s*(?:u32|i64|usize)\\s*=\\s*(-?\\d+);`)
+    );
+    if (!match) throw new Error(`Missing Rust constant ${name} in scoring.rs`);
+    return Number(match[1]);
+  };
+
+  const readRustIntArray = (name: string): number[] => {
+    const match = scoringRs.match(
+      new RegExp(`pub const ${name}:\\s*\\[u32;\\s*\\d+\\]\\s*=\\s*\\[([^\\]]+)\\];`)
+    );
+    if (!match) throw new Error(`Missing Rust array ${name} in scoring.rs`);
+    return match[1].split(',').map((item) => Number(item.trim()));
+  };
+
+  it('keeps all shared scoring constants in parity with core/phomu-config/src/scoring.rs', () => {
+    expect(LYRICS_POINTS).toBe(readRustInt('LYRICS_POINTS'));
+    expect(LYRICS_BONUS_POINTS).toBe(readRustInt('LYRICS_BONUS_POINTS'));
+    expect(SURVIVOR_POINTS).toBe(readRustInt('SURVIVOR_POINTS'));
+    expect(VIBE_CHECK_POINTS).toBe(readRustInt('VIBE_CHECK_POINTS'));
+    expect(VIBE_CHECK_POINTS_CHEATED).toBe(readRustInt('VIBE_CHECK_POINTS_CHEATED'));
+    expect(COVER_CONFUSION_VARIATION_POINTS).toBe(
+      readRustInt('COVER_CONFUSION_VARIATION_POINTS')
+    );
+    expect([...COVER_CONFUSION_POINTS_BY_HINTS]).toEqual(
+      readRustIntArray('COVER_CONFUSION_POINTS_BY_HINTS')
+    );
+    expect([...PHOMU_CONFIG.HINT_MASTER_POINTS]).toEqual(
+      readRustIntArray('HINT_MASTER_POINTS')
+    );
+    expect(PHOMU_CONFIG.DEFAULT_TIMELINE_MAX_POINTS).toBe(
+      readRustInt('DEFAULT_TIMELINE_MAX_POINTS')
+    );
+    expect(CHEAT_PENALTY_TIMELINE_DECADE).toBe(
+      readRustInt('CHEAT_PENALTY_TIMELINE_DECADE')
+    );
+    expect(CHEAT_PENALTY_TIMELINE_JOKER).toBe(
+      readRustInt('CHEAT_PENALTY_TIMELINE_JOKER')
+    );
+    expect(CHEAT_PENALTY_HINT_MASTER_MUSIC).toBe(
+      readRustInt('CHEAT_PENALTY_HINT_MASTER_MUSIC')
+    );
+    expect(CHEAT_PENALTY_SURVIVOR).toBe(readRustInt('CHEAT_PENALTY_SURVIVOR'));
+    expect(TIMELINE_REMOVAL_THRESHOLD).toBe(
+      readRustInt('TIMELINE_REMOVAL_THRESHOLD')
+    );
   });
 });
