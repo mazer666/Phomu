@@ -68,7 +68,11 @@ class BridgeHardeningTest {
     @Test
     fun catalogueRepository_open_caches_on_success_and_retries_after_failure() = runTest {
         val bridge = FakeGameBridge().apply {
-            openCatalogueFailure = PhomuException.InvalidConfiguration("bad asset")
+            openCatalogueFailure = PhomuException.InvalidConfiguration(
+                code = 1001.toUShort(),
+                messageKey = "errors.invalidConfiguration",
+                context = mapOf("reason" to "bad asset"),
+            )
         }
         var readCount = 0
         val repo = CatalogueRepository(

@@ -134,7 +134,11 @@ class BrowseViewModelTest {
 
     @Test
     fun load_sets_failure_when_catalogueBrowse_throws_NotAvailableInPhase() = runTest {
-        bridge.catalogueBrowseFailure = PhomuException.NotAvailableInPhase("active round")
+        bridge.catalogueBrowseFailure = PhomuException.NotAvailableInPhase(
+            code = 1101.toUShort(),
+            messageKey = "errors.notAvailableInPhase",
+            context = mapOf("phase" to "active round"),
+        )
 
         viewModel.load()
 
