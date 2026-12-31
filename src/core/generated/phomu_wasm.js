@@ -571,6 +571,31 @@ export function phomu_session_end(handle, winner_id) {
 }
 
 /**
+ * Rehydrate a session from a persisted JSON state string.
+ *
+ * WHY the catalogue is an argument: the pool of the artists is not part of
+ * the state — it is part of the catalogue the session draws from, and the
+ * shell decides which catalogue the restored session plays with.
+ *
+ * # Errors
+ * Returns the failure of the base when the JSON is longer than the limit,
+ * is malformed, carries a field the base does not know, or does not
+ * describe a session the base accepts.
+ * @param {string} state_json
+ * @param {bigint | null} [catalogue]
+ * @returns {bigint}
+ */
+export function phomu_session_from_state(state_json, catalogue) {
+    const ptr0 = passStringToWasm0(state_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.phomu_session_from_state(ptr0, len0, !isLikeNone(catalogue), isLikeNone(catalogue) ? BigInt(0) : catalogue);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return BigInt.asUintN(64, ret[0]);
+}
+
+/**
  * Starts the timeline of the round with the given years.
  *
  * # Errors
@@ -1007,6 +1032,38 @@ export function phomu_session_timeout(handle) {
     let deferred2_1;
     try {
         const ret = wasm.phomu_session_timeout(handle);
+        var ptr1 = ret[0];
+        var len1 = ret[1];
+        if (ret[3]) {
+            ptr1 = 0; len1 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred2_0 = ptr1;
+        deferred2_1 = len1;
+        return getStringFromWasm0(ptr1, len1);
+    } finally {
+        wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+    }
+}
+
+/**
+ * Export the persistable state of a session as a JSON string.
+ *
+ * WHY the export exists: the shell of the browser has to be able to write
+ * the state of a session into its storage and to read it back, so that a
+ * session survives a reload of the page.
+ *
+ * # Errors
+ * Returns the failure of the base when the handle is unknown or when the
+ * state cannot be serialized.
+ * @param {bigint} handle
+ * @returns {string}
+ */
+export function phomu_session_to_state(handle) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+        const ret = wasm.phomu_session_to_state(handle);
         var ptr1 = ret[0];
         var len1 = ret[1];
         if (ret[3]) {

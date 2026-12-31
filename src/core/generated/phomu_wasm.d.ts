@@ -198,6 +198,20 @@ export function phomu_session_draw_by_id(handle: bigint, song_id: string): strin
 export function phomu_session_end(handle: bigint, winner_id?: string | null): string;
 
 /**
+ * Rehydrate a session from a persisted JSON state string.
+ *
+ * WHY the catalogue is an argument: the pool of the artists is not part of
+ * the state — it is part of the catalogue the session draws from, and the
+ * shell decides which catalogue the restored session plays with.
+ *
+ * # Errors
+ * Returns the failure of the base when the JSON is longer than the limit,
+ * is malformed, carries a field the base does not know, or does not
+ * describe a session the base accepts.
+ */
+export function phomu_session_from_state(state_json: string, catalogue?: bigint | null): bigint;
+
+/**
  * Starts the timeline of the round with the given years.
  *
  * # Errors
@@ -346,6 +360,19 @@ export function phomu_session_submit(handle: bigint, choice: string, answered_in
  */
 export function phomu_session_timeout(handle: bigint): string;
 
+/**
+ * Export the persistable state of a session as a JSON string.
+ *
+ * WHY the export exists: the shell of the browser has to be able to write
+ * the state of a session into its storage and to read it back, so that a
+ * session survives a reload of the page.
+ *
+ * # Errors
+ * Returns the failure of the base when the handle is unknown or when the
+ * state cannot be serialized.
+ */
+export function phomu_session_to_state(handle: bigint): string;
+
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
 export interface InitOutput {
@@ -370,6 +397,7 @@ export interface InitOutput {
     readonly phomu_session_draw: (a: bigint, b: number, c: number) => [number, number, number, number];
     readonly phomu_session_draw_by_id: (a: bigint, b: number, c: number) => [number, number, number, number];
     readonly phomu_session_end: (a: bigint, b: number, c: number) => [number, number, number, number];
+    readonly phomu_session_from_state: (a: number, b: number, c: number, d: bigint) => [bigint, number, number];
     readonly phomu_session_init_timeline: (a: bigint, b: number, c: number) => [number, number, number, number];
     readonly phomu_session_lock_answers: (a: bigint) => [number, number, number, number];
     readonly phomu_session_new: (a: number, b: number, c: number, d: number, e: number, f: number, g: bigint, h: number, i: number) => [bigint, number, number];
@@ -385,6 +413,7 @@ export interface InitOutput {
     readonly phomu_session_start: (a: bigint, b: number) => [number, number, number, number];
     readonly phomu_session_submit: (a: bigint, b: number, c: number, d: number) => [number, number, number, number];
     readonly phomu_session_timeout: (a: bigint) => [number, number, number, number];
+    readonly phomu_session_to_state: (a: bigint) => [number, number, number, number];
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_free: (a: number, b: number, c: number) => void;
     readonly __externref_drop_slice: (a: number, b: number) => void;
