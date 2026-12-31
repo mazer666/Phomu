@@ -44,7 +44,9 @@ const BRIDGE_FILES = [
  */
 function option(name, fallback) {
   const prefix = `--${name}=`;
-  const found = process.argv.slice(2).find((argument) => argument.startsWith(prefix));
+  const found = process.argv
+    .slice(2)
+    .find((argument) => argument.startsWith(prefix));
   return found ? found.slice(prefix.length) : fallback;
 }
 
@@ -112,7 +114,9 @@ export function runConfigVocabularyCheck(root) {
   for (const relative of BRIDGE_FILES) {
     const file = path.join(root, relative);
     if (!fs.existsSync(file)) continue;
-    for (const [name, values] of bridgeVocabulary(fs.readFileSync(file, 'utf8'))) {
+    for (const [name, values] of bridgeVocabulary(
+      fs.readFileSync(file, 'utf8')
+    )) {
       if (!bridge.has(name)) bridge.set(name, new Set());
       for (const value of values) bridge.get(name).add(value);
     }
@@ -141,12 +145,12 @@ export function runConfigVocabularyCheck(root) {
 
     for (const value of missing) {
       findings.push(
-        `the shell sends "${value}" for ${typeName}, the base (${enumName}) does not accept it`,
+        `the shell sends "${value}" for ${typeName}, the base (${enumName}) does not accept it`
       );
     }
     for (const value of extra) {
       findings.push(
-        `the base (${enumName}) accepts "${value}", the shell (${typeName}) cannot send it`,
+        `the base (${enumName}) accepts "${value}", the shell (${typeName}) cannot send it`
       );
     }
   }
@@ -170,7 +174,7 @@ if (invokedDirectly) {
 
   console.log('Phomu quality gate: the vocabulary of the configuration');
   console.log(
-    `Shell types: ${result.shellTypes} | Bridge enums: ${result.bridgeEnums}`,
+    `Shell types: ${result.shellTypes} | Bridge enums: ${result.bridgeEnums}`
   );
 
   if (result.error !== null) {
@@ -179,17 +183,19 @@ if (invokedDirectly) {
   }
 
   if (result.findings.length === 0) {
-    console.log('✅ The shell and the base name the configuration the same way.');
+    console.log(
+      '✅ The shell and the base name the configuration the same way.'
+    );
     process.exit(0);
   }
 
   console.error(`\n❌ ${result.findings.length} mismatch(es):`);
   for (const finding of result.findings) console.error(`   ${finding}`);
   console.error(
-    '\nA mismatch means the game refuses to start. The value of a configuration',
+    '\nA mismatch means the game refuses to start. The value of a configuration'
   );
   console.error(
-    'that lives in the persisted state belongs to the shell — the base has to',
+    'that lives in the persisted state belongs to the shell — the base has to'
   );
   console.error('speak that spelling.');
   process.exit(1);

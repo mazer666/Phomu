@@ -126,7 +126,9 @@ ${provider}        other => None,
 `;
 }
 
-const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'phomu-config-vocabulary-'));
+const temporaryRoot = fs.mkdtempSync(
+  path.join(os.tmpdir(), 'phomu-config-vocabulary-')
+);
 
 console.log('Self-test of the configuration-vocabulary gate');
 console.log('='.repeat(72));
@@ -146,11 +148,11 @@ function createTree(name, deviceMode, extraProvider) {
   writeFile(path.join(root, 'src/types/game-state.ts'), shellTypes());
   writeFile(
     path.join(root, 'platform/phomu-wasm/src/config.rs'),
-    bridgeSource(deviceMode, extraProvider),
+    bridgeSource(deviceMode, extraProvider)
   );
   writeFile(
     path.join(root, 'platform/phomu-ffi/src/core_api.rs'),
-    bridgeSource(deviceMode, extraProvider),
+    bridgeSource(deviceMode, extraProvider)
   );
   return root;
 }
@@ -163,26 +165,30 @@ function createTree(name, deviceMode, extraProvider) {
     'a mode the shell and the base name differently turns the gate red',
     status === 1 &&
       output.includes(
-        'the shell sends "pass-the-phone" for DeviceMode, the base (DeviceMode) does not accept it',
+        'the shell sends "pass-the-phone" for DeviceMode, the base (DeviceMode) does not accept it'
       ) &&
       output.includes(
-        'the base (DeviceMode) accepts "pass-the-device", the shell (DeviceMode) cannot send it',
+        'the base (DeviceMode) accepts "pass-the-device", the shell (DeviceMode) cannot send it'
       ),
-    `exit code ${status}\n${output}`,
+    `exit code ${status}\n${output}`
   );
 }
 
 // 2. A provider only the base accepts turns the gate red.
 {
-  const root = createTree('provider-mismatch', 'pass-the-phone', 'spotify-premium');
+  const root = createTree(
+    'provider-mismatch',
+    'pass-the-phone',
+    'spotify-premium'
+  );
   const { status, output } = runGate(root);
   assert(
     'a provider only the base accepts turns the gate red',
     status === 1 &&
       output.includes(
-        'the base (MusicProvider) accepts "spotify-premium", the shell (MusicProvider) cannot send it',
+        'the base (MusicProvider) accepts "spotify-premium", the shell (MusicProvider) cannot send it'
       ),
-    `exit code ${status}\n${output}`,
+    `exit code ${status}\n${output}`
   );
 }
 
@@ -193,8 +199,10 @@ function createTree(name, deviceMode, extraProvider) {
   assert(
     'a tree with a consistent vocabulary is green',
     status === 0 &&
-      output.includes('The shell and the base name the configuration the same way.'),
-    `exit code ${status}\n${output}`,
+      output.includes(
+        'The shell and the base name the configuration the same way.'
+      ),
+    `exit code ${status}\n${output}`
   );
 }
 
@@ -206,18 +214,21 @@ function createTree(name, deviceMode, extraProvider) {
   assert(
     'a tree without the types of the shell turns the gate red',
     status === 1 && output.includes('do not exist'),
-    `exit code ${status}\n${output}`,
+    `exit code ${status}\n${output}`
   );
 }
 
 // 5. The repository itself.
 {
-  const result = spawnSync(process.execPath, [GATE], { encoding: 'utf8', cwd: REPO_ROOT });
+  const result = spawnSync(process.execPath, [GATE], {
+    encoding: 'utf8',
+    cwd: REPO_ROOT,
+  });
   const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;
   assert(
     'the repository is green',
     result.status === 0,
-    `exit code ${result.status}\n${output}`,
+    `exit code ${result.status}\n${output}`
   );
 }
 
@@ -225,7 +236,7 @@ fs.rmSync(temporaryRoot, { recursive: true, force: true });
 assert(
   'the temporary trees are removed',
   !fs.existsSync(temporaryRoot),
-  `${temporaryRoot} still exists`,
+  `${temporaryRoot} still exists`
 );
 
 console.log('');
