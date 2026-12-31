@@ -31,6 +31,7 @@ const GATES = [
   { name: 'File size', script: 'check-file-size.mjs' },
   { name: 'Documentation language', script: 'check-doc-language.mjs' },
   { name: 'Crate boundaries', script: 'check-crate-boundaries.mjs' },
+  { name: 'Crate boundaries (self-test)', script: 'check-crate-boundaries.test.mjs' },
   { name: 'Bridge surface', script: 'check-bridge-surface.mjs' },
   { name: 'Module boundaries', script: 'check-module-boundaries.mjs' },
   { name: 'Licence consistency', script: 'check-license.mjs' },

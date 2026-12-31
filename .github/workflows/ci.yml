@@ -291,9 +291,13 @@ jobs:
         run: cargo test --workspace --locked
       - name: Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Clippy (WebAssembly target)
+        run: cargo clippy --target wasm32-unknown-unknown -p phomu-wasm -- -D warnings
       - name: Formatting
         run: cargo fmt --check
       - name: Documentation
+        env:
+          RUSTDOCFLAGS: -D warnings
         run: cargo doc --workspace --no-deps
 
   rust-boundaries:
@@ -312,6 +316,8 @@ jobs:
         run: npm ci
       - name: Gate — crate boundaries
         run: node scripts/check-crate-boundaries.mjs
+      - name: Gate — crate boundaries (self-test)
+        run: node scripts/check-crate-boundaries.test.mjs
 
   conformance:
     name: Conformance

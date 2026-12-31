@@ -38,6 +38,10 @@ pub struct ScoreSnapshot {
     pub team_score: Option<i64>,
     /// The phase after the answer.
     pub phase: RoundPhase,
+    /// The mode of the round.
+    pub mode: GameMode,
+    /// The answer time in seconds, when the mode measures it.
+    pub answered_in_seconds: Option<u32>,
 }
 
 /// The state of a session as the shell sees it.
@@ -60,6 +64,8 @@ pub struct SessionSnapshot {
     pub current_round: u32,
     /// The mode of the round.
     pub current_mode: GameMode,
+    /// The maximum points a correct answer can earn in the running round.
+    pub points_possible: u32,
     /// The players of the session.
     pub players: Vec<Player>,
     /// The teams of the session.

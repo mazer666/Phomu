@@ -19,43 +19,13 @@
 
 use phomu_core::facade::{
     AutoSkipDecision, ErrorCode, GameEvent, MEDIA_AUTO_SKIP_COUNTDOWN_SECONDS, MediaPlan,
-    MediaSource, MediaSources, PlaybackWindow, ProviderCandidate, SessionState,
+    MediaSources, PlaybackWindow, ProviderCandidate, SessionState,
 };
 
 use crate::error::{PhomuError, failure};
 
 use crate::dto::{PhomuMediaCandidate, PhomuMediaPlan, PhomuSessionHandle};
 use crate::registry::session_of;
-
-/// The events of the base and the identifiers the shells use for them.
-///
-/// WHY the identifiers live here: the base names its events in Rust; the
-/// wire needs a spelling. The table is the whole vocabulary, so that a
-/// shell cannot invent an event that the base does not know.
-const GAME_EVENTS: &[(&str, GameEvent)] = &[
-    ("phase-drawing", GameEvent::PhaseDrawing),
-    ("phase-question", GameEvent::PhaseQuestion),
-    ("phase-locked-in", GameEvent::PhaseLockedIn),
-    ("phase-reveal", GameEvent::PhaseReveal),
-    ("phase-scoring", GameEvent::PhaseScoring),
-    ("answer-correct", GameEvent::AnswerCorrect),
-    ("answer-incorrect", GameEvent::AnswerIncorrect),
-    ("last-round", GameEvent::LastRound),
-    ("round-discarded", GameEvent::RoundDiscarded),
-    ("cheat-decade-hint", GameEvent::CheatDecadeHint),
-    ("cheat-joker", GameEvent::CheatJoker),
-    ("cheat-music", GameEvent::CheatMusic),
-    ("cheat-artist", GameEvent::CheatArtist),
-    ("media-unavailable", GameEvent::MediaUnavailable),
-    ("media-blocked", GameEvent::MediaBlocked),
-    ("media-failed", GameEvent::MediaFailed),
-    ("media-timed-out", GameEvent::MediaTimedOut),
-    ("media-auto-skip", GameEvent::MediaAutoSkip),
-    ("media-no-video", GameEvent::MediaNoVideo),
-    ("game-won", GameEvent::GameWon),
-    ("game-drawn", GameEvent::GameDrawn),
-    ("teams-shifted", GameEvent::TeamsShifted),
-];
 
 /// The decision of the base after the shell reports a playback outcome.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
@@ -117,8 +87,8 @@ fn build_core_media_plan(state: &SessionState) -> Result<MediaPlan, PhomuError> 
 /// Convert a core [`ProviderCandidate`] into the bridge DTO [`PhomuMediaCandidate`].
 fn to_bridge_candidate(candidate: &ProviderCandidate) -> PhomuMediaCandidate {
     PhomuMediaCandidate {
-        source: source_name(candidate.source.clone()).to_string(),
-        kind: kind_name(candidate.kind).to_string(),
+        source: candidate.source.as_str().to_string(),
+        kind: candidate.kind.as_str().to_string(),
         location: candidate.location.clone(),
     }
 }
@@ -211,35 +181,10 @@ pub fn phomu_media_report_outcome(
 /// EXAMPLE: the key of `answer-correct` is `"game.feedback.correct"`.
 #[uniffi::export]
 pub fn phomu_message_key(event: String) -> String {
-    let Some((_, game_event)) = GAME_EVENTS.iter().find(|(name, _)| *name == event) else {
+    let Some(game_event) = GameEvent::from_str(&event) else {
         return String::new();
     };
-    phomu_core::facade::message_key(*game_event)
+    phomu_core::facade::message_key(game_event)
         .as_str()
         .to_string()
-}
-
-/// The identifier of a source of the media plan.
-fn source_name(source: MediaSource) -> &'static str {
-    match source {
-        MediaSource::YoutubePrimary => "youtube-primary",
-        MediaSource::YoutubeAlternative(_) => "youtube-alternative",
-        MediaSource::SpotifyEmbed => "spotify-embed",
-        MediaSource::SpotifyPreview => "spotify-preview",
-        MediaSource::AmazonEmbed => "amazon-embed",
-        MediaSource::AmazonPreview => "amazon-preview",
-        MediaSource::AppleMusic => "apple-music",
-    }
-}
-
-/// The identifier of a kind of a source.
-///
-/// WHY the spelling lives here: the base names its kinds in Rust; the wire
-/// needs a spelling that a shell can switch on.
-fn kind_name(kind: phomu_core::facade::ProviderKind) -> &'static str {
-    match kind {
-        phomu_core::facade::ProviderKind::Embed => "embed",
-        phomu_core::facade::ProviderKind::PreviewAudio => "preview-audio",
-        phomu_core::facade::ProviderKind::DeepLink => "deep-link",
-    }
 }

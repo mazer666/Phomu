@@ -197,3 +197,49 @@ fn the_message_key_crosses_the_c_abi() {
     let key = unsafe { phomu_message_key(event.as_ptr()) };
     assert_eq!(text(key), "game.feedback.correct");
 }
+
+#[test]
+fn every_unsafe_in_capi_is_documented_and_bounded() {
+    let src_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut unsafe_fn_count = 0usize;
+    let mut unsafe_block_count = 0usize;
+
+    for file_name in ["lib.rs", "session.rs", "buffer.rs"] {
+        let content = std::fs::read_to_string(src_dir.join(file_name))
+            .expect("capi source file should be readable");
+        let lines: Vec<&str> = content.lines().collect();
+        for (idx, line) in lines.iter().enumerate() {
+            let trimmed = line.trim();
+            if trimmed.starts_with("//") {
+                continue;
+            }
+            let window_start = idx.saturating_sub(12);
+            let preceding = lines[window_start..idx].join("\n");
+            if trimmed.contains("unsafe fn ") || trimmed.contains("unsafe extern \"C\" fn ") {
+                unsafe_fn_count += 1;
+                assert!(
+                    preceding.contains("# Safety"),
+                    "{file_name}:{}: unsafe fn missing `/// # Safety` doc section",
+                    idx + 1
+                );
+            }
+            if trimmed.contains("unsafe {") {
+                unsafe_block_count += 1;
+                assert!(
+                    preceding.contains("// SAFETY:"),
+                    "{file_name}:{}: unsafe block missing `// SAFETY:` comment",
+                    idx + 1
+                );
+            }
+        }
+    }
+
+    assert_eq!(
+        unsafe_fn_count, 15,
+        "unexpected change in phomu-capi unsafe fn count"
+    );
+    assert_eq!(
+        unsafe_block_count, 13,
+        "unexpected change in phomu-capi unsafe block count"
+    );
+}

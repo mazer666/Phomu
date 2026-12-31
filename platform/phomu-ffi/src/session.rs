@@ -318,11 +318,12 @@ pub fn phomu_session_answer(
         .and_then(|lyrics| lyrics.fake.first())
         .cloned();
     let core_answer = to_core_answer(&answer, invented_line.as_deref())?;
+    let players = entry.session.state().players.clone();
     let snapshot = entry
         .session
         .submit_answer(&core_answer, answered_in_seconds)
         .map_err(|error| to_bridge_error(&error))?;
-    Ok(from_core_score_snapshot(&snapshot))
+    Ok(from_core_score_snapshot(&snapshot, &players))
 }
 
 /// Release the solution of the round.

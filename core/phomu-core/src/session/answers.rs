@@ -217,6 +217,8 @@ impl Session {
             team_id: team_id.clone(),
             team_score: self.team_score(&team_id),
             phase: self.state.round.phase,
+            mode,
+            answered_in_seconds: measured_time,
         })
     }
 

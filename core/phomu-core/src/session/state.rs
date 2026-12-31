@@ -174,6 +174,7 @@ impl Session {
             phase: self.state.round.phase,
             current_round: self.state.current_round,
             current_mode: self.state.round.mode,
+            points_possible: self.current_points_possible(),
             players: self.state.players.clone(),
             teams: self.state.teams.clone(),
             turn_order: self.state.turn_order.clone(),
@@ -328,6 +329,7 @@ impl Session {
             RoundPhase::Reveal => Ok(self.reveal_view()),
             RoundPhase::Scoring => Ok(RoundView::Scoring(ScoringView {
                 round_number: self.state.current_round,
+                mode: self.state.round.mode,
                 winner_id: self.state.winner_id.clone(),
             })),
         }
@@ -351,6 +353,7 @@ impl Session {
         self.state.round.phase = RoundPhase::Scoring;
         Ok(RoundView::Scoring(ScoringView {
             round_number: self.state.current_round,
+            mode: self.state.round.mode,
             winner_id: self.state.winner_id.clone(),
         }))
     }

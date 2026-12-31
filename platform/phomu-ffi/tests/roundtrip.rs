@@ -228,7 +228,13 @@ fn the_reveal_hands_out_the_solution() {
         timeline_slot: Some(0),
         ..PhomuAnswer::default()
     };
-    phomu_session_answer(handle, answer, None).expect("the answer is scored");
+    let score = phomu_session_answer(handle, answer, Some(4)).expect("the answer is scored");
+    assert_eq!(score.mode, "timeline");
+    assert_eq!(score.answers[0].answered_in_seconds, Some(4));
+    assert_eq!(score.players[0].name, "Ada");
+
+    let snapshot = phomu_session_snapshot(handle).expect("the snapshot is read");
+    assert!(snapshot.points_possible > 0);
 
     // The answer of the pilot locks the round in, so that the reveal is
     // permitted.

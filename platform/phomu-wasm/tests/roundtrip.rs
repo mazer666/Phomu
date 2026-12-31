@@ -215,3 +215,25 @@ fn difficulty_filtering_is_respected_when_configured() {
     let second = draw_song(handle, "random").expect("the hard song is drawn again");
     assert_eq!(second["songId"], "song-hard");
 }
+
+#[test]
+fn the_media_plan_and_message_keys_use_canonical_wire_names() {
+    let catalogue = phomu_wasm::catalogue_exports::phomu_catalog_open_json(CATALOGUE)
+        .expect("the catalogue is read");
+    let handle = new_session(&json!({}), &players(), &[], Some(catalogue), 3, 0)
+        .expect("the session is created");
+    start_game(handle, 0).expect("the game starts");
+    draw_song(handle, "random").expect("a song is drawn");
+
+    let plan_json = phomu_wasm::exports::phomu_media_plan(handle).expect("the media plan is built");
+    let plan: Value = serde_json::from_str(&plan_json).expect("valid media plan JSON");
+    assert_eq!(plan["candidates"][0]["source"], "youtube-primary");
+    assert_eq!(plan["candidates"][0]["kind"], "embed");
+
+    assert_eq!(
+        phomu_wasm::exports::phomu_message_key("answer-correct"),
+        "game.feedback.correct"
+    );
+    assert_eq!(phomu_wasm::exports::phomu_message_key("AnswerCorrect"), "");
+    assert_eq!(phomu_wasm::exports::phomu_message_key("does-not-exist"), "");
+}

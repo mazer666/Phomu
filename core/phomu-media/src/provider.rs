@@ -119,6 +119,20 @@ impl ProviderKind {
         ProviderKind::DeepLink,
     ];
 
+    /// The wire identifier of the kind.
+    ///
+    /// WHY: all three bridges (UniFFI, C-ABI and WebAssembly) must emit the
+    /// same kebab-case spelling (QA-RST-004).
+    ///
+    /// EXAMPLE: `ProviderKind::PreviewAudio.as_str()` is `"preview-audio"`.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            ProviderKind::Embed => "embed",
+            ProviderKind::PreviewAudio => "preview-audio",
+            ProviderKind::DeepLink => "deep-link",
+        }
+    }
+
     /// Whether a shell with this kind can play every source of that kind.
     ///
     /// WHY: a native shell cannot play an embed; the property therefore
@@ -160,6 +174,24 @@ pub enum MediaSource {
 }
 
 impl MediaSource {
+    /// The wire identifier of the source.
+    ///
+    /// WHY: all three bridges (UniFFI, C-ABI and WebAssembly) must emit the
+    /// same kebab-case spelling (QA-RST-004).
+    ///
+    /// EXAMPLE: `MediaSource::YoutubePrimary.as_str()` is `"youtube-primary"`.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            MediaSource::YoutubePrimary => "youtube-primary",
+            MediaSource::YoutubeAlternative(_) => "youtube-alternative",
+            MediaSource::SpotifyEmbed => "spotify-embed",
+            MediaSource::SpotifyPreview => "spotify-preview",
+            MediaSource::AmazonEmbed => "amazon-embed",
+            MediaSource::AmazonPreview => "amazon-preview",
+            MediaSource::AppleMusic => "apple-music",
+        }
+    }
+
     /// The kind the source belongs to.
     ///
     /// WHY: the fallback stays inside the kind; a shell that can play a
@@ -276,5 +308,23 @@ mod tests {
         assert!(!ProviderKind::Embed.is_portable());
         assert!(ProviderKind::PreviewAudio.is_portable());
         assert!(ProviderKind::DeepLink.is_portable());
+    }
+
+    #[test]
+    fn the_sources_and_kinds_have_kebab_case_wire_names() {
+        assert_eq!(MediaSource::YoutubePrimary.as_str(), "youtube-primary");
+        assert_eq!(
+            MediaSource::YoutubeAlternative(1).as_str(),
+            "youtube-alternative"
+        );
+        assert_eq!(MediaSource::SpotifyEmbed.as_str(), "spotify-embed");
+        assert_eq!(MediaSource::SpotifyPreview.as_str(), "spotify-preview");
+        assert_eq!(MediaSource::AmazonEmbed.as_str(), "amazon-embed");
+        assert_eq!(MediaSource::AmazonPreview.as_str(), "amazon-preview");
+        assert_eq!(MediaSource::AppleMusic.as_str(), "apple-music");
+
+        assert_eq!(ProviderKind::Embed.as_str(), "embed");
+        assert_eq!(ProviderKind::PreviewAudio.as_str(), "preview-audio");
+        assert_eq!(ProviderKind::DeepLink.as_str(), "deep-link");
     }
 }

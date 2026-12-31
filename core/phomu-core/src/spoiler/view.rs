@@ -211,6 +211,8 @@ pub struct DrawingView {
 pub struct ScoringView {
     /// The number of the round.
     pub round_number: u32,
+    /// The mode of the last round.
+    pub mode: GameMode,
     /// The winner, if the ending condition named one.
     pub winner_id: Option<String>,
 }

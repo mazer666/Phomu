@@ -18,21 +18,19 @@
 //! assert!(to_core_config(&config).is_ok());
 //! ```
 
-use phomu_core::facade::{AiQueueStrategy, EliminationRule, TeamMode};
 use phomu_core::facade::{
-    DeviceMode, Difficulty, DifficultyFilter, EndingCondition, GameConfig, GameMode,
-    HintReleasePolicy, MusicProvider, OverrideGovernance, Player, ScoreSnapshot, SessionSnapshot,
-    Team, TimeDecayConfig,
+    AiQueueStrategy, DeviceMode, Difficulty, DifficultyFilter, EliminationRule, EndingCondition,
+    GameConfig, GameMode, HintReleasePolicy, MusicProvider, OverrideGovernance, Player, RevealView,
+    RoundView, ScoreSnapshot, SessionSnapshot, Team, TeamMode, TimeDecayConfig,
 };
 use phomu_errors::ErrorCode;
-
-use crate::error::{PhomuError, failure};
 
 use crate::dto::{
     PhomuGameConfig, PhomuPlayer, PhomuPlayerScore, PhomuScoreSnapshot, PhomuSessionSnapshot,
     PhomuTeam, PhomuTeamScore,
 };
-use crate::view::PhomuRoundView;
+use crate::error::{PhomuError, failure};
+use crate::view::{PhomuRevealView, PhomuRoundView};
 
 /// The failure of an unknown identifier in the configuration.
 fn invalid_configuration(field: &str, value: &str) -> PhomuError {
@@ -286,7 +284,7 @@ pub fn from_core_snapshot(snapshot: &SessionSnapshot) -> PhomuSessionSnapshot {
         phase: snapshot.phase.as_str().to_string(),
         round_number: snapshot.current_round,
         current_mode: snapshot.current_mode.as_str().to_string(),
-        points_possible: 0,
+        points_possible: snapshot.points_possible,
         round_count: snapshot.current_round.saturating_sub(1),
         players: snapshot
             .players
@@ -323,16 +321,14 @@ pub fn from_core_snapshot(snapshot: &SessionSnapshot) -> PhomuSessionSnapshot {
 /// # Errors
 /// Returns the failure `NotAvailableInPhase` when the base answers with the
 /// reveal of the round.
-pub fn from_core_round_view(
-    view: &phomu_core::facade::RoundView,
-) -> Result<PhomuRoundView, PhomuError> {
+pub fn from_core_round_view(view: &RoundView) -> Result<PhomuRoundView, PhomuError> {
     Ok(match view {
-        phomu_core::facade::RoundView::Drawing(drawing) => PhomuRoundView::Drawing {
+        RoundView::Drawing(drawing) => PhomuRoundView::Drawing {
             round_number: drawing.round_number,
             mode: drawing.mode.as_str().to_string(),
             auto_draw: drawing.auto_draw,
         },
-        phomu_core::facade::RoundView::Question(question) => PhomuRoundView::Question {
+        RoundView::Question(question) => PhomuRoundView::Question {
             round_number: question.round_number,
             mode: question.mode.as_str().to_string(),
             hints: question.prompt.hints().to_vec(),
@@ -341,12 +337,12 @@ pub fn from_core_round_view(
             points_possible: question.points_possible,
             answers_locked: question.answers_locked,
         },
-        phomu_core::facade::RoundView::Scoring(scoring) => PhomuRoundView::Scoring {
+        RoundView::Scoring(scoring) => PhomuRoundView::Scoring {
             round_number: scoring.round_number,
-            mode: String::new(),
+            mode: scoring.mode.as_str().to_string(),
             winner_id: scoring.winner_id.clone(),
         },
-        phomu_core::facade::RoundView::Reveal(reveal) => {
+        RoundView::Reveal(reveal) => {
             return Err(failure(
                 ErrorCode::NotAvailableInPhase,
                 &[
@@ -359,10 +355,8 @@ pub fn from_core_round_view(
 }
 
 /// Turn the reveal of the base into the reveal of the shell.
-pub fn from_core_reveal_view(
-    reveal: &phomu_core::facade::RevealView,
-) -> crate::view::PhomuRevealView {
-    crate::view::PhomuRevealView {
+pub fn from_core_reveal_view(reveal: &RevealView) -> PhomuRevealView {
+    PhomuRevealView {
         round_number: reveal.round_number,
         mode: reveal.mode.as_str().to_string(),
         title: reveal.solution.title.clone(),
@@ -374,23 +368,32 @@ pub fn from_core_reveal_view(
 }
 
 /// Turn the score of the base into the score of the shell.
-pub fn from_core_score_snapshot(snapshot: &ScoreSnapshot) -> PhomuScoreSnapshot {
+pub fn from_core_score_snapshot(
+    snapshot: &ScoreSnapshot,
+    players: &[Player],
+) -> PhomuScoreSnapshot {
+    let player_id = snapshot.player_id.clone().unwrap_or_default();
+    let matched = players.iter().find(|player| player.id == player_id);
+    let (name, is_eliminated, is_spectator) = matched.map_or_else(
+        || (String::new(), false, false),
+        |p| (p.name.clone(), p.is_eliminated, p.is_spectator),
+    );
     PhomuScoreSnapshot {
         round_number: snapshot.round_number,
-        mode: String::new(),
+        mode: snapshot.mode.as_str().to_string(),
         answers: vec![crate::dto::PhomuPlayerAnswer {
             player_id: snapshot.player_id.clone(),
             is_correct: snapshot.is_correct,
             points_awarded: snapshot.points_awarded,
-            answered_in_seconds: None,
+            answered_in_seconds: snapshot.answered_in_seconds,
         }],
         players: vec![PhomuPlayerScore {
-            id: snapshot.player_id.clone().unwrap_or_default(),
-            name: String::new(),
+            id: player_id,
+            name,
             score: snapshot.player_score,
             team_id: snapshot.team_id.clone(),
-            is_eliminated: false,
-            is_spectator: false,
+            is_eliminated,
+            is_spectator,
         }],
     }
 }

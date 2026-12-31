@@ -125,11 +125,9 @@ pub fn phomu_media_plan(handle: u64) -> Result<String, BridgeError> {
 /// (docs/qa/QA-11-RUST-BASE.md, QA-RST-004).
 #[wasm_bindgen]
 pub fn phomu_message_key(event: &str) -> String {
-    phomu_core::facade::GameEvent::ALL
-        .iter()
-        .find(|candidate| format!("{candidate:?}") == event)
+    phomu_core::facade::GameEvent::from_str(event)
         .map(|candidate| {
-            phomu_core::facade::message_key(*candidate)
+            phomu_core::facade::message_key(candidate)
                 .as_str()
                 .to_string()
         })

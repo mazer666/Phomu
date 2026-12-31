@@ -105,8 +105,8 @@ pub fn score_snapshot(snapshot: &phomu_core::facade::ScoreSnapshot) -> Value {
 pub fn media_plan(plan: &phomu_core::facade::MediaPlan) -> Value {
     json!({
         "candidates": plan.candidates().iter().map(|candidate| json!({
-            "source": format!("{:?}", candidate.source),
-            "kind": format!("{:?}", candidate.kind),
+            "source": candidate.source.as_str(),
+            "kind": candidate.kind.as_str(),
             "location": candidate.location,
         })).collect::<Vec<Value>>(),
         "startSeconds": plan.window().start_seconds,

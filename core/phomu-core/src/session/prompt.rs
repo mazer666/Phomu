@@ -177,18 +177,30 @@ impl Session {
             mode,
             prompt,
             context,
-            points_possible: crate::session::ending::max_points_of(
-                mode,
-                &self.state.timeline_years,
-                self.state.config.timeline_max_points,
-            )
-            .min(if self.state.round.progress.mix_tape_round {
-                phomu_config::MIX_TAPE_MAX_POINTS
-            } else {
-                u32::MAX
-            }),
+            points_possible: self.current_points_possible_for(mode),
             answers_locked: self.state.round.answers_locked,
         }
+    }
+
+    /// The maximum points a correct answer can earn in the running round.
+    pub(crate) fn current_points_possible(&self) -> u32 {
+        if self.state.round.song.is_none() {
+            return 0;
+        }
+        self.current_points_possible_for(self.state.round.mode)
+    }
+
+    fn current_points_possible_for(&self, mode: GameMode) -> u32 {
+        crate::session::ending::max_points_of(
+            mode,
+            &self.state.timeline_years,
+            self.state.config.timeline_max_points,
+        )
+        .min(if self.state.round.progress.mix_tape_round {
+            phomu_config::MIX_TAPE_MAX_POINTS
+        } else {
+            u32::MAX
+        })
     }
 
     /// The identity of the song of the round, if there is one.

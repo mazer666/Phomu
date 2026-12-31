@@ -92,6 +92,54 @@ impl GameEvent {
         GameEvent::GameDrawn,
         GameEvent::TeamsShifted,
     ];
+
+    /// The wire identifier of the event.
+    ///
+    /// WHY: all three bridges (UniFFI, C-ABI and WebAssembly) must accept the
+    /// same kebab-case spelling (QA-RST-004).
+    ///
+    /// EXAMPLE: `GameEvent::AnswerCorrect.as_str()` is `"answer-correct"`.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            GameEvent::PhaseDrawing => "phase-drawing",
+            GameEvent::PhaseQuestion => "phase-question",
+            GameEvent::PhaseLockedIn => "phase-locked-in",
+            GameEvent::PhaseReveal => "phase-reveal",
+            GameEvent::PhaseScoring => "phase-scoring",
+            GameEvent::AnswerCorrect => "answer-correct",
+            GameEvent::AnswerIncorrect => "answer-incorrect",
+            GameEvent::LastRound => "last-round",
+            GameEvent::RoundDiscarded => "round-discarded",
+            GameEvent::CheatDecadeHint => "cheat-decade-hint",
+            GameEvent::CheatJoker => "cheat-joker",
+            GameEvent::CheatMusic => "cheat-music",
+            GameEvent::CheatArtist => "cheat-artist",
+            GameEvent::MediaUnavailable => "media-unavailable",
+            GameEvent::MediaBlocked => "media-blocked",
+            GameEvent::MediaFailed => "media-failed",
+            GameEvent::MediaTimedOut => "media-timed-out",
+            GameEvent::MediaAutoSkip => "media-auto-skip",
+            GameEvent::MediaNoVideo => "media-no-video",
+            GameEvent::GameWon => "game-won",
+            GameEvent::GameDrawn => "game-drawn",
+            GameEvent::TeamsShifted => "teams-shifted",
+        }
+    }
+
+    /// The event of a wire identifier, if known.
+    ///
+    /// EXAMPLE: `GameEvent::from_str("answer-correct")` is
+    /// `Some(GameEvent::AnswerCorrect)`.
+    #[expect(
+        clippy::should_implement_trait,
+        reason = "a total lookup that returns Option; a leaf crate may not carry a second error taxonomy"
+    )]
+    pub fn from_str(value: &str) -> Option<Self> {
+        Self::ALL
+            .iter()
+            .copied()
+            .find(|candidate| candidate.as_str() == value)
+    }
 }
 
 /// The message key that belongs to an event.
@@ -170,5 +218,14 @@ mod tests {
         sorted.sort_unstable();
         sorted.dedup();
         assert_eq!(sorted.len(), keys.len());
+    }
+
+    #[test]
+    fn every_event_round_trips_its_wire_name() {
+        for event in GameEvent::ALL {
+            assert_eq!(GameEvent::from_str(event.as_str()), Some(*event));
+        }
+        assert_eq!(GameEvent::from_str("AnswerCorrect"), None);
+        assert_eq!(GameEvent::from_str("does-not-exist"), None);
     }
 }
