@@ -56,7 +56,7 @@ export function TimelineReveal({ song }: { song: RevealSong }) {
         border: '2px solid rgba(6,182,212,0.4)',
       }}
     >
-      <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-50 mb-3">
+      <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[var(--color-text-secondary)] mb-3">
         {t('game.reveal.timeline.label')}
       </p>
       <motion.div
@@ -68,15 +68,11 @@ export function TimelineReveal({ song }: { song: RevealSong }) {
           damping: 18,
           delay: 0.15,
         }}
-        className="text-8xl font-black tabular-nums mb-3"
-        style={{
-          color: '#22d3ee',
-          textShadow: '0 0 40px rgba(34,211,238,0.5)',
-        }}
+        className="text-8xl font-black tabular-nums text-[var(--color-secondary)] mb-3"
       >
         {yearFormatter.format(song.year)}
       </motion.div>
-      <p className="text-lg font-black mb-5" style={{ color: '#67e8f9' }}>
+      <p className="text-lg font-black text-[var(--color-text)] mb-5">
         {headline}
       </p>
       <SongAttribution song={song} />
@@ -108,15 +104,14 @@ export function HintMasterReveal({ song }: { song: RevealSong }) {
         border: '2px solid rgba(139,92,246,0.4)',
       }}
     >
-      <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-50 mb-4">
+      <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[var(--color-text-secondary)] mb-4">
         <ModeArt mode="hint-master" size={40} /> {subline}
       </p>
       <motion.h2
         initial={{ opacity: 0, y: 15 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.15 }}
-        className="text-4xl font-black leading-tight mb-2"
-        style={{ color: '#c4b5fd' }}
+        className="text-4xl font-black leading-tight text-[var(--color-accent)] mb-2"
       >
         {song.title}
       </motion.h2>
@@ -124,11 +119,11 @@ export function HintMasterReveal({ song }: { song: RevealSong }) {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.3 }}
-        className="text-xl font-bold opacity-80 mb-2"
+        className="text-xl font-bold text-[var(--color-text)] mb-2"
       >
         {song.artist}
       </motion.p>
-      <p className="text-xs opacity-30 font-black uppercase tracking-widest mt-4">
+      <p className="text-xs font-black uppercase tracking-widest text-[var(--color-text-secondary)] mt-4">
         {t('game.reveal.decadeSuffix', {
           decade: yearFormatter.format(Math.floor(song.year / 10) * 10),
         })}
@@ -174,20 +169,20 @@ export function LyricsReveal({ song }: { song: RevealSong }) {
       }}
     >
       <div className="text-center">
-        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-red-400 opacity-80 mb-3">
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[var(--color-error)] mb-3">
           <ModeArt mode="lyrics" size={40} /> {fakeLabel}
         </p>
         <motion.p
           initial={{ opacity: 0, x: -10 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.2 }}
-          className="text-base font-mono italic text-red-300 leading-relaxed px-2"
+          className="text-base font-mono italic text-[var(--color-error)] leading-relaxed px-2"
         >
           &ldquo;{song.lyrics.fake}&rdquo;
         </motion.p>
       </div>
       <div className="flex justify-center">
-        <span className="px-4 py-1.5 bg-green-500/20 text-green-400 text-[10px] font-black rounded-full border border-green-500/25 uppercase tracking-widest">
+        <span className="px-4 py-1.5 bg-green-500/15 text-[var(--color-success)] border-[var(--color-success)] text-[10px] font-black rounded-full border uppercase tracking-widest">
           {t('game.reveal.lyrics.othersReal')}
         </span>
       </div>
@@ -200,7 +195,10 @@ export function VibeCheckReveal({ song }: { song: RevealSong }) {
   const { t } = useTranslation();
 
   const headline = useMemo(() => {
-    const index = pickVariantIndex(`cover:${song.id}`, VIBE_HEADLINE_KEYS.length);
+    const index = pickVariantIndex(
+      `cover:${song.id}`,
+      VIBE_HEADLINE_KEYS.length
+    );
     return t(VIBE_HEADLINE_KEYS[index]!);
   }, [song.id, t]);
 
@@ -216,7 +214,7 @@ export function VibeCheckReveal({ song }: { song: RevealSong }) {
         border: '2px solid rgba(34,197,94,0.35)',
       }}
     >
-      <p className="text-[10px] font-black uppercase tracking-[0.3em] text-green-400 opacity-80 mb-5">
+      <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[var(--color-success)] mb-5">
         <ModeArt mode="vibe-check" size={40} /> {headline}
       </p>
       <div className="flex flex-wrap justify-center gap-3 mb-6">
@@ -233,8 +231,8 @@ export function VibeCheckReveal({ song }: { song: RevealSong }) {
             }}
             className="px-6 py-3 rounded-full font-black text-lg text-white shadow-lg"
             style={{
-              background: 'linear-gradient(135deg, #22c55e, #16a34a)',
-              boxShadow: '0 8px 24px rgba(34,197,94,0.35)',
+              background: 'linear-gradient(135deg, #15803d, #166534)',
+              boxShadow: '0 8px 24px rgba(21,128,61,0.35)',
             }}
           >
             {m}
@@ -288,7 +286,7 @@ export function SurvivorReveal({ song }: { song: RevealSong }) {
       >
         <Icon name={isOHW ? 'person' : 'star'} size={16} />
       </motion.div>
-      <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-50 mb-3">
+      <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[var(--color-text-secondary)] mb-3">
         {t('game.reveal.survivor.label')}
       </p>
       <motion.p
@@ -296,7 +294,11 @@ export function SurvivorReveal({ song }: { song: RevealSong }) {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.25 }}
         className="text-xl font-black leading-snug mb-5"
-        style={{ color: isOHW ? '#fca5a5' : '#fde68a' }}
+        style={{
+          color: isOHW
+            ? 'var(--color-error)'
+            : 'var(--color-warning, var(--color-secondary))',
+        }}
       >
         {headline}
       </motion.p>
@@ -309,7 +311,10 @@ export function CoverConfusionReveal({ song }: { song: RevealSong }) {
   const { t } = useTranslation();
 
   const headline = useMemo(() => {
-    const index = pickVariantIndex(`cover:${song.id}`, COVER_HEADLINE_KEYS.length);
+    const index = pickVariantIndex(
+      `cover:${song.id}`,
+      COVER_HEADLINE_KEYS.length
+    );
     return t(COVER_HEADLINE_KEYS[index]!);
   }, [song.id, t]);
 
@@ -325,21 +330,22 @@ export function CoverConfusionReveal({ song }: { song: RevealSong }) {
         border: '2px solid rgba(var(--color-accent-rgb),0.4)',
       }}
     >
-      <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-60 mb-4">
+      <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[var(--color-text-secondary)] mb-4">
         <ModeArt mode="cover-confusion" size={40} /> {headline}
       </p>
       <motion.p
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2 }}
-        className="text-4xl font-black mb-2"
-        style={{ color: 'var(--color-accent)' }}
+        className="text-4xl font-black text-[var(--color-accent)] mb-2"
       >
         {song.artist}
       </motion.p>
-      <p className="text-lg font-bold opacity-70 mb-4">{song.title}</p>
+      <p className="text-lg font-bold text-[var(--color-text)] mb-4">
+        {song.title}
+      </p>
       {song.links.coverLink && (
-        <span className="text-[10px] font-black uppercase tracking-widest opacity-40 italic">
+        <span className="text-[10px] font-black uppercase tracking-widest text-[var(--color-text-secondary)] italic">
           {t('game.reveal.cover.coverVersionHeard')}
         </span>
       )}
@@ -351,7 +357,7 @@ export function CoverConfusionReveal({ song }: { song: RevealSong }) {
 
 export function SongAttribution({ song }: { song: RevealSong }) {
   return (
-    <p className="text-[10px] font-black uppercase tracking-widest opacity-25 mt-2">
+    <p className="text-[10px] font-black uppercase tracking-widest text-[var(--color-text-secondary)] mt-2">
       {song.title} &middot; {song.artist}
     </p>
   );

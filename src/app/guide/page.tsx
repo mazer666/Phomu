@@ -9,38 +9,50 @@ import { ModeArt } from '@/components/art/ModeArt';
 
 const MODE_CARDS = [
   {
-    id: 'timeline', mode: 'timeline' as const,
+    id: 'timeline',
+    mode: 'timeline' as const,
     nameKey: 'guide.mode.timelineName',
     visualKey: 'guide.mode.timelineVisual',
     textKey: 'guide.mode.timelineText',
   },
   {
-    id: 'hintMaster', mode: 'hint-master' as const,
+    id: 'hintMaster',
+    mode: 'hint-master' as const,
     nameKey: 'guide.mode.hintMasterName',
     visualKey: 'guide.mode.hintMasterVisual',
     textKey: 'guide.mode.hintMasterText',
   },
   {
-    id: 'lyrics', mode: 'lyrics' as const,
+    id: 'lyrics',
+    mode: 'lyrics' as const,
     nameKey: 'guide.mode.lyricsName',
     visualKey: 'guide.mode.lyricsVisual',
     textKey: 'guide.mode.lyricsText',
   },
-  { id: 'mixTape', mode: 'mix-tape' as const, nameKey: 'guide.mode.mixTapeName', visualKey: 'guide.mode.mixTapeVisual', textKey: 'guide.mode.mixTapeText' },
   {
-    id: 'vibeCheck', mode: 'vibe-check' as const,
+    id: 'mixTape',
+    mode: 'mix-tape' as const,
+    nameKey: 'guide.mode.mixTapeName',
+    visualKey: 'guide.mode.mixTapeVisual',
+    textKey: 'guide.mode.mixTapeText',
+  },
+  {
+    id: 'vibeCheck',
+    mode: 'vibe-check' as const,
     nameKey: 'guide.mode.vibeCheckName',
     visualKey: 'guide.mode.vibeCheckVisual',
     textKey: 'guide.mode.vibeCheckText',
   },
   {
-    id: 'survivor', mode: 'survivor' as const,
+    id: 'survivor',
+    mode: 'survivor' as const,
     nameKey: 'guide.mode.survivorName',
     visualKey: 'guide.mode.survivorVisual',
     textKey: 'guide.mode.survivorText',
   },
   {
-    id: 'coverConfusion', mode: 'cover-confusion' as const,
+    id: 'coverConfusion',
+    mode: 'cover-confusion' as const,
     nameKey: 'guide.mode.coverConfusionName',
     visualKey: 'guide.mode.coverConfusionVisual',
     textKey: 'guide.mode.coverConfusionText',
@@ -74,21 +86,34 @@ export default function GuidePage() {
   const { t } = useTranslation();
   const router = useRouter();
 
+  const handleBack = () => {
+    if (typeof window !== 'undefined' && window.history.length <= 1) {
+      router.push('/');
+    } else {
+      router.back();
+    }
+  };
+
   return (
     <main className="flex-1 min-h-0 overflow-y-auto max-w-6xl mx-auto p-4 md:p-8 space-y-8">
       <header className="rounded-3xl border border-white/10 bg-gradient-to-br from-fuchsia-500/15 via-orange-400/10 to-cyan-400/10 p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h1 className="text-3xl md:text-4xl font-black">
-              <Icon name="compass" size={22} className="text-[var(--color-accent)]" /> {t('guide.title')}
+              <Icon
+                name="compass"
+                size={22}
+                className="text-[var(--color-accent)]"
+              />{' '}
+              {t('guide.title')}
             </h1>
             <p className="mt-2 text-sm md:text-base opacity-85 max-w-2xl">
               {t('guide.intro')}
             </p>
           </div>
           <button
-            onClick={() => router.back()}
-            className="px-4 py-2 rounded-xl bg-[var(--color-accent)] text-white text-xs font-black uppercase tracking-wider min-h-[44px]"
+            onClick={handleBack}
+            className="px-4 py-2 rounded-xl bg-[var(--color-accent)] text-[var(--color-on-primary)] text-xs font-black uppercase tracking-wider min-h-[44px]"
           >
             {t('common.back')}
           </button>
@@ -114,7 +139,14 @@ export default function GuidePage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-black"><Icon name="controller" size={20} className="text-[var(--color-accent)]" /> {t('guide.modesOverview')}</h2>
+        <h2 className="text-xl font-black">
+          <Icon
+            name="controller"
+            size={20}
+            className="text-[var(--color-accent)]"
+          />{' '}
+          {t('guide.modesOverview')}
+        </h2>
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
           {MODE_CARDS.map((mode, idx) => (
             <motion.article
@@ -128,7 +160,7 @@ export default function GuidePage() {
                 <h3 className="font-black">{t(mode.nameKey)}</h3>
                 <ModeArt mode={mode.mode} size={30} />
               </div>
-              <p className="font-mono text-xs mt-3 px-2 py-1 rounded-lg bg-black/30 inline-block">
+              <p className="font-mono text-xs mt-3 px-2 py-1 rounded-lg bg-[var(--color-bg-card)] border border-[var(--color-border)] inline-block">
                 {t(mode.visualKey)}
               </p>
               <p className="text-sm opacity-80 mt-2">{t(mode.textKey)}</p>
@@ -161,8 +193,17 @@ export default function GuidePage() {
         </ul>
       </section>
 
-      <footer className="text-center text-xs opacity-65 pb-8">
-        <Link href="/settings/audio" className="underline hover:opacity-100">
+      <footer className="flex flex-col items-center gap-3 text-center text-xs pb-8">
+        <Link
+          href="/"
+          className="inline-flex items-center justify-center min-h-[44px] py-2 px-6 rounded-xl bg-[var(--color-accent)] text-[var(--color-on-primary)] text-xs font-black uppercase tracking-wider hover:opacity-90 transition-opacity"
+        >
+          {t('landing.quickStart')}
+        </Link>
+        <Link
+          href="/settings/audio"
+          className="inline-flex items-center min-h-[44px] py-2 underline opacity-75 hover:opacity-100"
+        >
           {t('guide.audioLink')}
         </Link>
       </footer>

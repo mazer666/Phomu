@@ -147,7 +147,7 @@ export default function PrivacyPage() {
               <br />
               <Link
                 href="https://github.com/mazer666/Phomu"
-                className="underline font-bold hover:text-[var(--color-primary)]"
+                className="inline-flex items-center min-h-[44px] py-2 underline font-bold hover:text-[var(--color-primary)]"
               >
                 {t('legal.footer.repoLabel')}
               </Link>
@@ -162,7 +162,7 @@ export default function PrivacyPage() {
               <br />
               <Link
                 href="https://github.com/mazer666/Phomu"
-                className="underline font-bold hover:text-[var(--color-primary)]"
+                className="inline-flex items-center min-h-[44px] py-2 underline font-bold hover:text-[var(--color-primary)]"
               >
                 {t('legal.footer.repoLabel')}
               </Link>
@@ -174,11 +174,11 @@ export default function PrivacyPage() {
         <footer className="pt-12 flex items-center justify-between border-t border-[var(--color-border)]">
           <Link
             href="/"
-            className="text-sm font-bold opacity-60 hover:opacity-100 hover:text-[var(--color-primary)] transition-all"
+            className="inline-flex items-center min-h-[44px] py-2 text-sm font-bold opacity-60 hover:opacity-100 hover:text-[var(--color-primary)] transition-all"
           >
             {t('legal.footer.backHome')}
           </Link>
-          <p className="text-xs opacity-40 font-mono">
+          <p className="text-xs text-[var(--color-text-secondary)] font-mono">
             {t('legal.footer.privacyVersion')}
           </p>
         </footer>
