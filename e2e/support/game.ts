@@ -2,6 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import en from '../../src/i18n/locales/en.json';
 import de from '../../src/i18n/locales/de.json';
 import { DEFAULT_GAME_CONFIG } from '../../src/config/default-game-config';
+import { productUrl } from './page';
 
 export async function setupGame(
   page: Page,
@@ -37,9 +38,7 @@ export async function setupGame(
     },
     { config: DEFAULT_GAME_CONFIG, selectedMode: mode, language }
   );
-  await page.goto(
-    `${(baseURL ?? 'http://127.0.0.1:3000').replace(/\/$/, '')}/lobby`
-  );
+  await page.goto(`${productUrl(baseURL)}/lobby`);
   // The development toolbar is not part of the product under test.
   await page.addStyleTag({
     content: 'nextjs-portal { display:none !important; }',

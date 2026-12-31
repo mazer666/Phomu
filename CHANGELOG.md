@@ -14,6 +14,20 @@ document state, not as a version history.
 
 ## [Unreleased]
 
+### Testing — The E2E suite survives a stale cache of the bundler
+
+- The development server of the Playwright suite starts with an empty
+  persistent cache of Turbopack. A cache that was written by another state
+  of the repository can hold a task that no longer exists; the bundler then
+  panics ("task is missing in memory or persistent storage") and aborts the
+  server, and the tests fail with a timeout and a refused connection.
+- The anti-spoiler spec warms the routes it walks through up (`/browse`,
+  `/game`, `/lobby`), like the projector spec does, so the cold compilation
+  of a route does not eat the budget of a test.
+- The helper that opens the game addresses the product through the baseURL
+  of Playwright and fails loudly when there is none, instead of falling
+  back to a hard-coded port.
+
 ### Security — Untrusted input of the browser
 
 - A scanned QR code is refused when it carries no usable intent: an empty

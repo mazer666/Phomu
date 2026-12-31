@@ -37,7 +37,26 @@ import {
   type CatalogueSong,
 } from './support/catalogue';
 import { setupGame, startGame } from './support/game';
-import { accessibleNamesOf, productUrl, visibleTextOf } from './support/page';
+import {
+  accessibleNamesOf,
+  productUrl,
+  visibleTextOf,
+  warmUpRoutes,
+} from './support/page';
+
+/**
+ * The routes this file walks through.
+ *
+ * WHY the warm-up: the development server compiles a route the first time
+ * it is asked for it. The compilation of the library and of the game belongs
+ * to the hook, which has its own budget — a cold route inside the budget of
+ * a test would eat the time the test needs for its own promise.
+ */
+const ROUTES_OF_THE_FILE = ['/browse', '/game', '/lobby'];
+
+test.beforeAll(async ({ browser, baseURL }) => {
+  await warmUpRoutes(browser, baseURL, ROUTES_OF_THE_FILE);
+});
 
 /**
  * Plays the song of the fixture: the library starts the round with it.
@@ -130,7 +149,8 @@ function foldCase(text: string): string {
 function namesSong(text: string, song: CatalogueSong): boolean {
   const folded = foldCase(text);
   return (
-    folded.includes(foldCase(song.title)) || folded.includes(foldCase(song.artist))
+    folded.includes(foldCase(song.title)) ||
+    folded.includes(foldCase(song.artist))
   );
 }
 
@@ -154,21 +174,20 @@ test('the question phase of the round does not name the song that is on the tabl
   // WHY the case is folded: a leak that is set in capitals is a leak. The
   // comparison has to see the text the player reads, not the text of the
   // source.
-  expect(
-    namesSong(visibleText, song),
-    'the visible text names the song'
-  ).toBe(false);
-  expect(visibleText.toLocaleLowerCase(), 'the title of the song').not.toContain(
-    foldCase(song.title)
+  expect(namesSong(visibleText, song), 'the visible text names the song').toBe(
+    false
   );
+  expect(
+    visibleText.toLocaleLowerCase(),
+    'the title of the song'
+  ).not.toContain(foldCase(song.title));
   expect(
     visibleText.toLocaleLowerCase(),
     'the artist of the song'
   ).not.toContain(foldCase(song.artist));
-  expect(
-    visibleText.toLocaleLowerCase(),
-    'the year of the song'
-  ).not.toContain(String(song.year));
+  expect(visibleText.toLocaleLowerCase(), 'the year of the song').not.toContain(
+    String(song.year)
+  );
   for (const name of accessibleNames) {
     expect(foldCase(name), 'an accessible name').not.toContain(
       foldCase(song.title)

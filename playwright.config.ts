@@ -31,7 +31,16 @@ const playwrightConfig = {
     trace: 'on-first-retry',
   },
   webServer: {
-    command: 'npm run dev',
+    // WHY the cache of the bundler is cleared before the server starts: the
+    // persistent storage of Turbopack survives the process that wrote it. A
+    // cache that was written by another state of the repository can hold a
+    // task that no longer exists, and the bundler then panics ("task is
+    // missing in memory or persistent storage") and aborts the server with
+    // SIGABRT. A dead server makes the tests fail with a timeout and a
+    // refused connection — a symptom that has nothing to do with the
+    // promise of the test. The cache is a build artefact, not a state of
+    // the product, so clearing it costs a compilation and nothing else.
+    command: 'rm -rf .next/cache && npm run dev',
     port: 3000,
     timeout: 120_000,
     reuseExistingServer: !process.env.CI,
