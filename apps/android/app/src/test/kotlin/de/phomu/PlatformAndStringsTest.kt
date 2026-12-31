@@ -2,14 +2,18 @@ package de.phomu
 
 import android.content.Context
 import android.media.AudioManager
+import android.os.Looper
 import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.test.core.app.ApplicationProvider
+import de.phomu.config.GameConfigFactory
+import de.phomu.game.GamePhase
 import de.phomu.platform.AudioFocusController
 import de.phomu.platform.MusicPlayer
 import de.phomu.platform.ScreenPolicy
 import de.phomu.ui.text.PhomuStrings
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -19,10 +23,13 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.phomu.bridge.PhomuPlayer
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowMediaPlayer
+import org.robolectric.shadows.util.DataSource
 import java.io.IOException
 
 @RunWith(RobolectricTestRunner::class)
@@ -186,6 +193,107 @@ class PlatformAndStringsTest {
             ),
         )
         player.stop()
+    }
+
+    @Test
+    fun musicPlayer_outcomesPlayedUnavailableBlockedFailedIsPlayingAndStop() {
+        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val shadowAudio = Shadows.shadowOf(audioManager)
+        shadowAudio.setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
+
+        val player = MusicPlayer(AudioFocusController(context))
+
+        val playableUrl = "https://example.invalid/playable.mp3"
+        ShadowMediaPlayer.addMediaInfo(
+            DataSource.toDataSource(playableUrl),
+            ShadowMediaPlayer.MediaInfo(30_000, 0),
+        )
+        assertEquals(MusicPlayer.Outcome.Played, player.play(playableUrl, 5))
+        assertTrue(player.isPlaying())
+
+        // Playing again stops the previous player first and handles startSeconds = 0
+        assertEquals(MusicPlayer.Outcome.Played, player.play(playableUrl, 0))
+        assertTrue(player.isPlaying())
+
+        player.stop()
+        assertFalse(player.isPlaying())
+
+        val unavailableUrl = "https://example.invalid/unavailable.mp3"
+        ShadowMediaPlayer.addException(
+            DataSource.toDataSource(unavailableUrl),
+            IOException("unreachable"),
+        )
+        assertEquals(MusicPlayer.Outcome.Unavailable, player.play(unavailableUrl, 0))
+        assertFalse(player.isPlaying())
+
+        val blockedUrl = "https://example.invalid/blocked.mp3"
+        ShadowMediaPlayer.addException(
+            DataSource.toDataSource(blockedUrl),
+            SecurityException("denied"),
+        )
+        assertEquals(MusicPlayer.Outcome.Blocked, player.play(blockedUrl, 0))
+        assertFalse(player.isPlaying())
+
+        val illegalStateUrl = "https://example.invalid/illegal-state.mp3"
+        ShadowMediaPlayer.addException(
+            DataSource.toDataSource(illegalStateUrl),
+            IllegalStateException("bad state"),
+        )
+        assertEquals(MusicPlayer.Outcome.Failed, player.play(illegalStateUrl, 0))
+        assertFalse(player.isPlaying())
+
+        val illegalArgUrl = "https://example.invalid/illegal-arg.mp3"
+        ShadowMediaPlayer.addException(
+            DataSource.toDataSource(illegalArgUrl),
+            IllegalArgumentException("bad arg"),
+        )
+        assertEquals(MusicPlayer.Outcome.Failed, player.play(illegalArgUrl, 0))
+        assertFalse(player.isPlaying())
+    }
+
+    @Test
+    fun mainActivity_lifecycleAndScreenPolicy_idleToDrawingAndDestroy() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(ScreenPolicy.READ_ORIENTATION, activity.requestedOrientation)
+        assertFalse(
+            (activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) != 0,
+        )
+
+        val container = (activity.application as PhomuApplication).container
+        val catalogue = runBlocking { container.sharedCatalogueHandle()!! }
+        val packId = container.bridge.cataloguePacks(catalogue).first().id
+        val failure = container.gameController.start(
+            config = GameConfigFactory.create(
+                selectedModes = listOf("timeline"),
+                selectedPacks = listOf(packId),
+            ),
+            players = listOf(
+                PhomuPlayer(
+                    id = "p1",
+                    name = "Alice",
+                    teamId = null,
+                    isSpectator = false,
+                    isPilot = true,
+                    color = null,
+                    avatar = null,
+                ),
+            ),
+            teams = emptyList(),
+            catalogue = catalogue,
+        )
+        assertNull(failure)
+        assertEquals(GamePhase.Drawing, container.gameController.state.value.phase)
+
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(ScreenPolicy.GAME_ORIENTATION, activity.requestedOrientation)
+        assertTrue(
+            (activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) != 0,
+        )
+
+        controller.pause().stop().destroy()
     }
 
     @Test

@@ -31,6 +31,7 @@ import de.phomu.bridge.BridgeFailure
 import de.phomu.bridge.BridgeVocabulary
 import de.phomu.bridge.PlayerScore
 import de.phomu.browse.BrowseUiState
+import de.phomu.config.GameConfigFactory
 import de.phomu.game.GameController
 import de.phomu.game.GamePhase
 import de.phomu.game.GameUiState
@@ -61,14 +62,17 @@ import de.phomu.ui.screens.TimelineTable
 import de.phomu.ui.text.PhomuStrings
 import de.phomu.ui.theme.PhomuTheme
 import de.phomu.ui.theme.THEME_NAMES
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.phomu.bridge.PhomuCatalogEntry
 import org.phomu.bridge.PhomuPackInfo
+import org.phomu.bridge.PhomuPlayer
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
@@ -587,6 +591,12 @@ class ComposeScreensTest {
         assertFalse(shouldFetchMediaPlan(GamePhase.Drawing))
         assertFalse(shouldFetchMediaPlan(GamePhase.Idle))
 
+        val container = AppContainer(context)
+        runBlocking {
+            container.sessionPersistence.clear()
+            container.settingsRepository.setLanguage("de")
+        }
+
         val bridge = FakeGameBridge()
         val controller = GameController(bridge)
         var stopped = 0
@@ -605,7 +615,7 @@ class ComposeScreensTest {
                 roundNumber = 1,
                 audioEnabled = false,
             )
-            PhomuNavigation(container = AppContainer(context))
+            PhomuNavigation(container = container)
         }
         composeRule.waitForIdle()
         assertTrue(stopped >= 1)
@@ -624,5 +634,158 @@ class ComposeScreensTest {
         composeRule.onNodeWithContentDescription(s.text("common.settings")).performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText(s.text("common.settings")).assertIsDisplayed()
+    }
+
+    @Test
+    fun phomuNavigation_settingsLobbyGameAndLeaveFlow() {
+        val s = strings
+        val container = AppContainer(context)
+        runBlocking {
+            container.sessionPersistence.clear()
+            container.settingsRepository.setLanguage("de")
+        }
+
+        composeRule.setContent {
+            PhomuTheme("jackbox", darkTheme = true) {
+                PhomuNavigation(container = container)
+            }
+        }
+        composeRule.waitForIdle()
+
+        // Navigate to Settings and exercise all callbacks
+        composeRule.onNodeWithContentDescription(s.text("common.settings")).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("English").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Deutsch").performClick()
+        composeRule.waitForIdle()
+        composeRule.onAllNodesWithText(s.text("themes.spotify")).onFirst().performClick()
+        composeRule.onNodeWithText("Apple Music").performClick()
+        composeRule.onNodeWithText(s.text("settings.sections.audioTitle")).performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription(s.text("common.back")).performClick()
+        composeRule.waitForIdle()
+
+        // Add a player in Lobby and start the game
+        composeRule.onNodeWithText(s.text("lobby.step1.namePlaceholder")).performTextInput("Alice")
+        composeRule.onNodeWithText(s.text("lobby.step1.namePlaceholder")).performImeAction()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(PhomuTestTags.PRIMARY_ACTION).performClick()
+        composeRule.waitForIdle()
+
+        // In GameScreen (Drawing -> Question -> Answer -> Leave)
+        composeRule.onNodeWithTag(PhomuTestTags.PRIMARY_ACTION).performClick()
+        composeRule.waitForIdle()
+        val gameState = container.gameController.state.value
+        when (gameState.mode) {
+            BridgeVocabulary.MODE_TIMELINE -> {
+                composeRule.onNodeWithTag(PhomuTestTags.timelineSlot(0)).performClick()
+                composeRule.onNodeWithTag(PhomuTestTags.PRIMARY_ACTION).performClick()
+            }
+            BridgeVocabulary.MODE_HINT_MASTER -> {
+                composeRule.onNodeWithText(s.text("modes.hintMaster.knewBoth")).performClick()
+            }
+            BridgeVocabulary.MODE_SURVIVOR -> {
+                composeRule.onNodeWithText(s.text("modes.survivor.yes")).performClick()
+            }
+            else -> {
+                composeRule.onNodeWithText(gameState.options.first()).performClick()
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithContentDescription(s.text("game.header.exitAriaLabel")).performClick()
+        composeRule.onNodeWithText(s.text("common.confirm")).performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText(s.text("lobby.title"))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithContentDescription(s.text("common.settings")).assertIsDisplayed()
+    }
+
+    private fun seedGameOverSession(container: AppContainer) = runBlocking {
+        container.settingsRepository.setLanguage("de")
+        val catalogue = container.sharedCatalogueHandle()
+        val packId = container.bridge.cataloguePacks(catalogue!!).first().id
+        val session = container.bridge.newSession(
+            config = GameConfigFactory.create(
+                selectedModes = listOf("timeline"),
+                selectedPacks = listOf(packId),
+            ),
+            players = listOf(
+                PhomuPlayer(
+                    id = "p1",
+                    name = "Alice",
+                    teamId = null,
+                    isSpectator = false,
+                    isPilot = true,
+                    color = null,
+                    avatar = null,
+                ),
+            ),
+            teams = emptyList(),
+            catalogue = catalogue,
+            seed = 42L,
+            nowMs = 1_000L,
+        )
+        container.bridge.start(session, 1_000L)
+        container.bridge.end(session, "p1")
+        container.sessionPersistence.save(container.bridge.toState(session))
+    }
+
+    @Test
+    fun phomuNavigation_restoresGameOver_playAgain() {
+        val s = strings
+        val container = AppContainer(context)
+        seedGameOverSession(container)
+        composeRule.setContent {
+            PhomuTheme("jackbox", darkTheme = true) {
+                PhomuNavigation(container = container)
+            }
+        }
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText(s.text("gameover.playAgain"))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag(PhomuTestTags.PRIMARY_ACTION).performClick()
+        composeRule.waitForIdle()
+        composeRule.onAllNodesWithText(s.text("lobby.title")).onFirst().assertIsDisplayed()
+    }
+
+    @Test
+    fun phomuNavigation_restoresGameOver_newLobbyClearsSession() {
+        val s = strings
+        val container = AppContainer(context)
+        seedGameOverSession(container)
+        composeRule.setContent {
+            PhomuTheme("jackbox", darkTheme = true) {
+                PhomuNavigation(container = container)
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(s.text("gameover.newLobby")).performClick()
+        composeRule.waitForIdle()
+        composeRule.onAllNodesWithText(s.text("lobby.title")).onFirst().assertIsDisplayed()
+        composeRule.waitUntil(timeoutMillis = 2_000) {
+            runBlocking { container.sessionPersistence.load() == null }
+        }
+    }
+
+    @Test
+    fun phomuNavigation_restoresGameOver_backToMenuClearsSession() {
+        val s = strings
+        val container = AppContainer(context)
+        seedGameOverSession(container)
+        composeRule.setContent {
+            PhomuTheme("jackbox", darkTheme = true) {
+                PhomuNavigation(container = container)
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(s.text("gameover.backToMenu")).performClick()
+        composeRule.waitForIdle()
+        composeRule.onAllNodesWithText(s.text("lobby.title")).onFirst().assertIsDisplayed()
+        composeRule.waitUntil(timeoutMillis = 2_000) {
+            runBlocking { container.sessionPersistence.load() == null }
+        }
     }
 }

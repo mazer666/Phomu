@@ -16,6 +16,7 @@ import org.phomu.bridge.PhomuMediaOutcomeDecision
 import org.phomu.bridge.PhomuPlayer
 import org.phomu.bridge.PhomuQrIntent
 import org.phomu.bridge.PhomuRoundView
+import org.phomu.bridge.PhomuTeam
 
 /**
  * The bridge, as the real library.
@@ -312,5 +313,136 @@ class BridgeRoundTripTest {
 
         val drawn = bridge.drawById(session, "test-song")
         assertTrue("drawById opens the question phase", drawn is PhomuRoundView.Question)
+    }
+
+    /**
+     * Exercises the remaining forwarding methods on [UniFfiGameBridge] against
+     * the real native library.
+     */
+    @Test
+    fun exercises_remaining_forwarding_methods_through_real_library() {
+        val bridge = UniFfiGameBridge()
+        val catalogue = bridge.openCatalogue(catalogueJson)
+
+        val messageKey = bridge.messageKey("answer-correct")
+        assertTrue(messageKey.isNotBlank())
+
+        val config = GameConfigFactory.create(
+            selectedModes = listOf("timeline", "vibe-check"),
+            selectedPacks = listOf("pack-one"),
+            targetPoints = 100,
+            targetRounds = 5,
+        )
+        val players = listOf(
+            PhomuPlayer(
+                id = "player-1",
+                name = "Alex",
+                teamId = "team-1",
+                isSpectator = false,
+                isPilot = true,
+                color = null,
+                avatar = null,
+            ),
+            PhomuPlayer(
+                id = "player-2",
+                name = "Sam",
+                teamId = null,
+                isSpectator = false,
+                isPilot = false,
+                color = null,
+                avatar = null,
+            ),
+        )
+        val teams = listOf(
+            PhomuTeam(id = "team-1", name = "Team One", playerIds = listOf("player-1"), color = null),
+        )
+
+        val session = bridge.newSession(
+            config = config,
+            players = players,
+            teams = teams,
+            catalogue = catalogue,
+            seed = 42L,
+            nowMs = 1_000L,
+        )
+        bridge.start(session, 1_000L)
+
+        // Timeline manipulation
+        val initialized = bridge.initTimeline(session, listOf(1970, 1980, 1990))
+        assertEquals(listOf(1970, 1980, 1990), initialized)
+        val added = bridge.addTimelineYear(session, 2000)
+        assertEquals(listOf(1970, 1980, 1990, 2000), added)
+        val removed = bridge.removeTimelineYear(session, 1970)
+        assertEquals(listOf(1980, 1990, 2000), removed)
+
+        // Draw a song and inspect context, decadeHint, cheat, disclose, timeout
+        bridge.draw(session, "random", null)
+        val ctx = bridge.context(session)
+        assertEquals(listOf(1980, 1990, 2000), ctx.timelineYears)
+        assertEquals(1980, bridge.decadeHint(session))
+        val cheatCost = bridge.cheat(session, "timeline-decade-hint")
+        assertNotNull(cheatCost)
+        val disclosed = bridge.disclose(session)
+        assertEquals("Test Song", disclosed.title)
+
+        // answerRaw + lockAnswers + timeout
+        val afterRaw = bridge.answerRaw(session, "player-1", "1985", true, 5L, 2)
+        assertNotNull(afterRaw)
+        val locked = bridge.lockAnswers(session)
+        assertNotNull(locked)
+        val timedOut = bridge.timeout(session)
+        assertEquals("Test Song", timedOut.title)
+
+        // Scoring, teams, config, RNG restore
+        val awarded = bridge.awardPoints(session, "player-1", 10L)
+        assertEquals(10L, awarded.players.first { it.id == "player-1" }.score)
+        val assigned = bridge.assignPlayerToTeam(session, "player-2", "team-1")
+        assertEquals("team-1", assigned.players.first { it.id == "player-2" }.teamId)
+        val teamRemoved = bridge.removeTeam(session, "team-1")
+        assertTrue(teamRemoved.teamScores.isEmpty())
+        val reset = bridge.resetScores(session)
+        assertTrue(reset.players.all { it.score == 0L })
+        val reconfigured = bridge.setConfig(session, config)
+        assertNotNull(reconfigured)
+        val rngRestored = bridge.restoreRngState(session, 123L)
+        assertNotNull(rngRestored)
+
+        // Vibe-check cheat options in a vibe-check session
+        val vibeSession = bridge.newSession(
+            config = GameConfigFactory.create(
+                selectedModes = listOf("vibe-check"),
+                selectedPacks = listOf("pack-one"),
+            ),
+            players = players.take(1),
+            teams = emptyList(),
+            catalogue = catalogue,
+            seed = 7L,
+            nowMs = 1_000L,
+        )
+        bridge.start(vibeSession, 1_000L)
+        bridge.draw(vibeSession, "random", null)
+        val vibeOptions = bridge.vibeOptionsWithCheat(vibeSession)
+        assertTrue(vibeOptions.isNotEmpty())
+
+        // skipBrokenSong on a fresh session in Question phase
+        val skipSession = bridge.newSession(
+            config = GameConfigFactory.create(
+                selectedModes = listOf("timeline"),
+                selectedPacks = listOf("pack-one"),
+            ),
+            players = players.take(1),
+            teams = emptyList(),
+            catalogue = catalogue,
+            seed = 9L,
+            nowMs = 1_000L,
+        )
+        bridge.start(skipSession, 1_000L)
+        bridge.draw(skipSession, "random", null)
+        val skipped = bridge.skipBrokenSong(skipSession)
+        assertTrue(
+            skipped is PhomuRoundView.Question ||
+                skipped is PhomuRoundView.Scoring ||
+                skipped is PhomuRoundView.Drawing,
+        )
     }
 }

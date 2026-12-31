@@ -1,5 +1,6 @@
 package de.phomu.ui.navigation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -15,7 +16,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import de.phomu.AppContainer
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import de.phomu.browse.BrowseViewModel
 import de.phomu.game.GameController
 import de.phomu.game.GamePhase
@@ -106,8 +109,10 @@ fun PhomuNavigation(
             } else {
                 Routes.GAME
             }
-            navController.navigate(target) {
-                launchSingleTop = true
+            withContext(Dispatchers.Main.immediate) {
+                navController.navigate(target) {
+                    launchSingleTop = true
+                }
             }
         }
     }
@@ -135,7 +140,9 @@ fun PhomuNavigation(
 
         composable(Routes.GAME) {
             LaunchedEffect(gameState.phase, gameState.isGameOver) {
-                if (gameState.phase == GamePhase.Scoring || gameState.isGameOver) {
+                if ((gameState.phase == GamePhase.Scoring || gameState.isGameOver) &&
+                    gameState.phase != GamePhase.Finished
+                ) {
                     navController.navigate(Routes.GAME_OVER) {
                         popUpTo(Routes.GAME) { inclusive = true }
                         launchSingleTop = true
@@ -153,14 +160,21 @@ fun PhomuNavigation(
                 onNextRound = { container.gameController.nextRound() },
                 onSkipBrokenSong = { container.gameController.skipBrokenSong() },
                 onLeave = {
+                    navController.popBackStack()
                     container.gameController.end()
                     scope.launch { container.gameController.clearPersistedSession() }
-                    navController.popBackStack()
                 },
             )
         }
 
         composable(Routes.GAME_OVER) {
+            val exitToLobby = {
+                container.gameController.end()
+                scope.launch { container.gameController.clearPersistedSession() }
+                navController.popBackStack(Routes.LOBBY, inclusive = false)
+                Unit
+            }
+            BackHandler(onBack = exitToLobby)
             val winner = gameState.players.firstOrNull { player ->
                 player.id == gameState.winnerId
             }
@@ -169,12 +183,8 @@ fun PhomuNavigation(
                 players = gameState.players,
                 strings = strings,
                 onPlayAgain = { navController.popBackStack(Routes.LOBBY, inclusive = false) },
-                onNewLobby = {
-                    navController.popBackStack(Routes.LOBBY, inclusive = false)
-                },
-                onBackToMenu = {
-                    navController.popBackStack(Routes.LOBBY, inclusive = false)
-                },
+                onNewLobby = exitToLobby,
+                onBackToMenu = exitToLobby,
             )
         }
 
