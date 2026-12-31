@@ -32,7 +32,12 @@ class QrScannerTest {
 
     /** The lobby view model of the test. */
     private val lobbyViewModel = LobbyViewModel(
-        catalogue = CatalogueRepository(bridge, AssetReader { "{}" }),
+        catalogue = CatalogueRepository(
+            bridge,
+            object : AssetReader {
+                override fun read(name: String): String = "{}"
+            },
+        ),
         controller = controller,
         bridge = bridge,
     )
