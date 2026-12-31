@@ -36,8 +36,6 @@ export { extractAmazonTrackId };
 
 interface MusicPlayerProps {
   songId?: string;
-  songTitle?: string;
-  songArtist?: string;
   songPack?: string;
   youtubeLink: string;
   youtubeAlternatives?: string[];
@@ -59,8 +57,6 @@ import type { YTPlayerInstance } from './music/youtube-player';
 
 export function MusicPlayer({
   songId,
-  songTitle,
-  songArtist,
   songPack,
   youtubeLink,
   youtubeAlternatives,
@@ -116,8 +112,6 @@ export function MusicPlayer({
 
   const { reportStatus, handleReportMissing } = useMissingReport({
     songId,
-    songTitle,
-    songArtist,
     songPack,
     preferredMusicProvider,
     youtubeLink,
