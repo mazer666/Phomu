@@ -165,7 +165,8 @@ export function TimelineMode({
         // More than 10 years → the player may optionally remove one
         setRemovalState('choosing');
       }
-    } catch {
+    } catch (failure) {
+      console.error('the answer could not be submitted', failure);
       setSubmitFailed(true);
     } finally {
       submitting.current = false;

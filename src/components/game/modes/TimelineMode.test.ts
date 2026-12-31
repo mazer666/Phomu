@@ -66,22 +66,37 @@ describe('Timeline submission', () => {
   });
 
   it('keeps the card and confirmation usable after a rejected submission', async () => {
-    service.submit.mockRejectedValueOnce(new Error('temporarily unavailable'));
-    await act(async () => {
-      element
-        .querySelector<HTMLButtonElement>('.phomu-primary-action')!
-        .click();
-    });
-    expect(element.querySelector('[role="alert"]')).not.toBeNull();
-    expect(
-      element.querySelector<HTMLButtonElement>('.phomu-primary-action')!
-        .disabled
-    ).toBe(false);
-    expect(
-      element.querySelector('[data-slot="0"]')!.getAttribute('aria-pressed')
-    ).toBe('true');
-    expect(element.querySelector('.phomu-card-back')).not.toBeNull();
-    expect(element.querySelector('.timeline-answer-card')).toBeNull();
+    // WHY the spy: a rejected submission is reported in the console, and the
+    // test must not let the failure flood the output of the suite.
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const failure = new Error('temporarily unavailable');
+    service.submit.mockRejectedValueOnce(failure);
+    try {
+      await act(async () => {
+        element
+          .querySelector<HTMLButtonElement>('.phomu-primary-action')!
+          .click();
+      });
+      expect(element.querySelector('[role="alert"]')).not.toBeNull();
+      expect(
+        element.querySelector<HTMLButtonElement>('.phomu-primary-action')!
+          .disabled
+      ).toBe(false);
+      expect(
+        element.querySelector('[data-slot="0"]')!.getAttribute('aria-pressed')
+      ).toBe('true');
+      expect(element.querySelector('.phomu-card-back')).not.toBeNull();
+      expect(element.querySelector('.timeline-answer-card')).toBeNull();
+      // WHY the assertion: the failure must not be swallowed silently — the
+      // player only sees the alert, and nobody can tell a refused answer from
+      // a broken base apart without the log.
+      expect(errorSpy).toHaveBeenCalledWith(
+        'the answer could not be submitted',
+        failure
+      );
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 
   it('submits only once when confirmation is pressed twice before the render', async () => {
