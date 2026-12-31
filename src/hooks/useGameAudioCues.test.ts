@@ -136,4 +136,108 @@ describe('useGameAudioCues', () => {
     expect(createdUrls).toEqual([]);
     expect(playSpy).not.toHaveBeenCalled();
   });
+
+  it('plays incorrect cue when lastAnswerCorrect is false and clamps volume including muted state', () => {
+    const createdAudios: Array<{ volume: number; currentTime: number; pause: ReturnType<typeof vi.fn> }> = [];
+    globalThis.Audio = vi.fn(function MockAudio(src?: string) {
+      createdUrls.push(src ?? '');
+      const instance = {
+        preload: '',
+        currentTime: 5,
+        volume: 1,
+        pause: vi.fn(),
+        play: playSpy,
+      };
+      createdAudios.push(instance);
+      return instance as unknown as HTMLAudioElement;
+    }) as unknown as typeof Audio;
+
+    function MutedHarness(props: HarnessProps & { sfxVolume: number }) {
+      useGameAudioCues({
+        currentMode: 'timeline',
+        roundPhase: props.roundPhase,
+        answerCount: props.answerCount,
+        lastAnswerCorrect: props.lastAnswerCorrect,
+        isGameOver: props.isGameOver,
+        sfxEnabled: props.sfxEnabled,
+        sfxVolume: props.sfxVolume,
+      });
+      return null;
+    }
+
+    act(() =>
+      root.render(
+        createElement(MutedHarness, {
+          roundPhase: 'question',
+          answerCount: 0,
+          lastAnswerCorrect: null,
+          isGameOver: false,
+          sfxEnabled: true,
+          sfxVolume: 0,
+        })
+      )
+    );
+
+    act(() =>
+      root.render(
+        createElement(MutedHarness, {
+          roundPhase: 'question',
+          answerCount: 1,
+          lastAnswerCorrect: false,
+          isGameOver: false,
+          sfxEnabled: true,
+          sfxVolume: 0,
+        })
+      )
+    );
+
+    expect(createdUrls).toEqual([publicAssetPath(GAME_SFX.incorrect)]);
+    expect(createdAudios[0]?.volume).toBe(0);
+    expect(createdAudios[0]?.currentTime).toBe(0);
+    expect(createdAudios[0]?.pause).toHaveBeenCalledTimes(1);
+  });
+
+  it('fails silently when Audio API is missing or play() rejects', async () => {
+    const rejectingPlay = vi.fn(() => Promise.reject(new Error('autoplay blocked')));
+    globalThis.Audio = vi.fn(function MockRejectAudio(src?: string) {
+      createdUrls.push(src ?? '');
+      return {
+        preload: '',
+        currentTime: 0,
+        volume: 1,
+        pause: vi.fn(),
+        play: rejectingPlay,
+      } as unknown as HTMLAudioElement;
+    }) as unknown as typeof Audio;
+
+    renderHarness({
+      roundPhase: 'drawing',
+      answerCount: 0,
+      lastAnswerCorrect: null,
+      isGameOver: false,
+      sfxEnabled: true,
+    });
+
+    renderHarness({
+      roundPhase: 'reveal',
+      answerCount: 0,
+      lastAnswerCorrect: null,
+      isGameOver: false,
+      sfxEnabled: true,
+    });
+
+    expect(rejectingPlay).toHaveBeenCalledTimes(1);
+
+    // Missing Audio API should not throw
+    (globalThis as { Audio?: typeof Audio }).Audio = undefined;
+    expect(() => {
+      renderHarness({
+        roundPhase: 'reveal',
+        answerCount: 0,
+        lastAnswerCorrect: null,
+        isGameOver: true,
+        sfxEnabled: true,
+      });
+    }).not.toThrow();
+  });
 });
