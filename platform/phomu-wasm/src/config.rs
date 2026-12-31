@@ -101,9 +101,14 @@ fn number_or(config: &Value, field: &str, fallback: i64) -> i64 {
 
 /// The flag of a field of the configuration, or the value of the base.
 fn flag_or(config: &Value, field: &str, fallback: bool) -> bool {
-    config
-        .get(field)
-        .and_then(Value::as_bool)
+    flag_or_any(config, &[field], fallback)
+}
+
+/// The flag of a field of the configuration, checking aliases in order, or the value of the base.
+fn flag_or_any(config: &Value, fields: &[&str], fallback: bool) -> bool {
+    fields
+        .iter()
+        .find_map(|field| config.get(*field).and_then(Value::as_bool))
         .unwrap_or(fallback)
 }
 
@@ -285,8 +290,41 @@ pub fn to_core_config(config: &Value) -> Result<GameConfig, BridgeError> {
         ai_queue_strategy,
         chips_enabled: flag_or(config, "chipsEnabled", defaults.chips_enabled),
         no_cheat_mode: flag_or(config, "noCheatMode", defaults.no_cheat_mode),
-        only_qr_compatible: flag_or(config, "onlyQrCompatible", defaults.only_qr_compatible),
+        only_qr_compatible: flag_or_any(
+            config,
+            &["onlyQRCompatible", "onlyQrCompatible"],
+            defaults.only_qr_compatible,
+        ),
         elimination_rule,
         preferred_music_provider,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used)]
+
+    use super::to_core_config;
+    use phomu_core::facade::GameConfig;
+    use serde_json::json;
+
+    #[test]
+    fn only_qr_compatible_accepts_both_typescript_and_legacy_casing() {
+        let ts_casing = to_core_config(&json!({ "onlyQRCompatible": true })).unwrap();
+        assert!(ts_casing.only_qr_compatible);
+
+        let legacy_casing = to_core_config(&json!({ "onlyQrCompatible": true })).unwrap();
+        assert!(legacy_casing.only_qr_compatible);
+
+        let canonical_wins =
+            to_core_config(&json!({ "onlyQRCompatible": false, "onlyQrCompatible": true }))
+                .unwrap();
+        assert!(!canonical_wins.only_qr_compatible);
+
+        let defaulted = to_core_config(&json!({})).unwrap();
+        assert_eq!(
+            defaulted.only_qr_compatible,
+            GameConfig::default().only_qr_compatible
+        );
+    }
 }

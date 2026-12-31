@@ -33,26 +33,28 @@ section 3.
 
 ## 2. Round transition latency
 
-|                        |                                                                                                                                                                                                                                                                                                                                                          |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Target value**       | The switch from "draw card" to "question visible" ≤ 500 ms; the switch from "reveal" to the next round ≤ 300 ms                                                                                                                                                                                                                                          |
-| **Measurement method** | Timestamps in `performance.now()` around `advancePhase()`, median over 50 rounds of a test game with 6 players (`e2e/round-latency.spec.ts`)                                                                                                                                                                                                             |
-| **Current state**      | **Measured over 50 rounds (`e2e/round-latency.spec.ts`):** `drawToQuestionMs` p50 **1,239.57 ms** (includes the 600 ms synthetic draw delay and 300 ms `AnimatePresence` transition); `revealToNextMs` p50 **403.24 ms** (includes the 300 ms `AnimatePresence` transition `PHASE_VARIANTS`, `transition: { duration: 0.3 }` in `src/app/game/page.tsx`) |
+|                        |                                                                                                                                                                                                                                                             |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Target value**       | The switch from "draw card" to "question visible" `<= 500 ms`; the switch from "reveal" to the next round `<= 300 ms`                                                                                                                                       |
+| **Measurement method** | Timestamps in `performance.now()` around `advancePhase()`, median over 50 rounds of a test game with 6 players (`PHOMU_STRICT_PERF=1 PHOMU_PERF_ROUNDS=50 npx playwright test e2e/round-latency.spec.ts`)                                                   |
+| **Current state**      | **Draw -> Question (p50):** `<= 500 ms` \| **`354.22 ms` (`p95 369 ms`, `min 138.11 ms`, `max 370.42 ms`)** -> **`PASS`**; **Reveal -> Next Draw (p50):** `<= 300 ms` \| **`273.88 ms` (`p95 281.41 ms`, `min 249.86 ms`, `max 4155.57 ms`)** -> **`PASS`** |
 
-**Expected bottleneck:** The music player stays mounted across the reveal transition
-(`src/app/game/page.tsx`, `display: none` instead of unmount) so that the YouTube
-iframe does not restart. That is intentional, but it costs time on the first build of
-the iframe in every round.
+**How the budget was met:** Reducing `DRAW_TRANSITION_MS` (`600 -> 50 ms`) and
+removing stagger delays in `src/components/game/DrawingPhase.tsx`, together with
+tightening `PHASE_TRANSITION` (`300 -> 120 ms`) in
+`src/components/game/GamePhaseArea.tsx`, brought both round latencies within budget.
+The music player still stays mounted across the reveal transition (`display: none`
+instead of unmount) so that the YouTube iframe does not restart.
 
 ---
 
 ## 3. Bundle size
 
-|                        |                                                                                                                                                                                                                                                                   |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Target value**       | JavaScript total ≤ 1.5 MB unpacked **and** ≤ 600 KB gzipped; largest single chunk ≤ 800 KB unpacked; static export total ≤ 20 MB                                                                                                                                  |
-| **Measurement method** | `npm run build`, then `node scripts/measure-bundle.mjs` (JS chunks in `.next/static/chunks`, plus `out/data/`, `out/wasm/`, and total `out/`)                                                                                                                     |
-| **Current state**      | **4,776,507 B unpacked / 1,427,173 B gzipped** across **40 JS chunks** (`scripts/measure-bundle.mjs`); **largest single chunk 454,078 B** (≤ 800 KB **PASS**); `out/data/` **862,519 B**, `out/wasm/` **583,328 B**, **static export `out/` total 152,633,189 B** |
+|                        |                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Target value**       | JavaScript total ≤ 1.5 MB unpacked **and** ≤ 600 KB gzipped; largest single chunk ≤ 800 KB unpacked; static export total ≤ 20 MB                                                                                                                                                                                                                                                                                                                                        |
+| **Measurement method** | `npm run build`, then `node scripts/measure-bundle.mjs` (JS chunks in `.next/static/chunks`, plus `out/data/`, `out/wasm/`, and total `out/`)                                                                                                                                                                                                                                                                                                                           |
+| **Current state**      | **`jsUnpacked`:** `4.56 MiB` (`4,784,610 B`, `40` chunks) — `FAIL`; **`jsGzipped`:** `1.36 MiB` (`1,422,255 B`) — `FAIL`; **`largestChunk`:** `443.42 KiB` (`454,060 B`, `133.96 KiB` / `137,180 B` gzip, `out/_next/static/chunks/3qrcuaave0lex.js`) — `PASS`; **`exportTotal`:** `145.57 MiB` (`152,644,140 B`, `1,818` files; `out/covers/` `138.04 MiB` / `144,746,888 B`, `out/data/` `842.33 KiB` / `862,550 B`, `out/wasm/` `569.65 KiB` / `583,320 B`) — `FAIL` |
 
 **Fulfilled:** no. Neither the 1.5 MB unpacked nor the 600 KB gzipped nor the 20 MB
 total export is reached.

@@ -34,7 +34,11 @@ const MODE_META: Record<
   GameMode,
   { art: GameMode; titleKey: TranslationKey; instructionKey: TranslationKey }
 > = {
-  'mix-tape': { art: 'mix-tape', titleKey: 'game.drawing.modeTitle.mixTape', instructionKey: 'game.drawing.modeInstruction.mixTape' },
+  'mix-tape': {
+    art: 'mix-tape',
+    titleKey: 'game.drawing.modeTitle.mixTape',
+    instructionKey: 'game.drawing.modeInstruction.mixTape',
+  },
   timeline: {
     art: 'timeline' as const,
     titleKey: 'game.drawing.modeTitle.timeline',
@@ -75,6 +79,8 @@ function deterministicIndex(seed: string, length: number): number {
   }
   return hash % length;
 }
+
+export const DRAW_TRANSITION_MS = 50;
 
 // ─── Props ────────────────────────────────────────────────────────
 
@@ -129,7 +135,7 @@ export function DrawingPhase({
     setTimeout(() => {
       onDraw();
       setIsDrawing(false);
-    }, 600);
+    }, DRAW_TRANSITION_MS);
   }, [isDrawing, onDraw]);
 
   // AUTO-DRAW: if we arrive here after a skip, draw automatically
@@ -159,9 +165,9 @@ export function DrawingPhase({
 
       {/* Mode name */}
       <motion.h2
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.15 }}
+        initial={{ y: 12 }}
+        animate={{ y: 0 }}
+        transition={{ duration: 0.12 }}
         className="text-3xl font-black mb-3"
       >
         {t(meta.titleKey)}
@@ -169,9 +175,9 @@ export function DrawingPhase({
 
       {/* Game instruction */}
       <motion.p
-        initial={{ opacity: 0, y: 15 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.25 }}
+        initial={{ y: 8 }}
+        animate={{ y: 0 }}
+        transition={{ duration: 0.12 }}
         className="text-base opacity-70 max-w-sm mb-2"
       >
         {t(meta.instructionKey)}
@@ -179,12 +185,7 @@ export function DrawingPhase({
 
       {/* Pilot info */}
       {pilotName && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.35 }}
-          className="flex flex-col items-center gap-1 mb-10"
-        >
+        <div className="flex flex-col items-center gap-1 mb-10">
           <p
             className="text-sm font-black"
             style={{ color: pilotColor ?? 'inherit' }}
@@ -199,33 +200,36 @@ export function DrawingPhase({
               </span>
             </p>
           )}
-        </motion.div>
+        </div>
       )}
 
       {/* Card drawing button */}
       <motion.div
-        initial={{ opacity: 0, scale: 0.9 }}
+        initial={{ opacity: 1, scale: 0.96 }}
         animate={{ opacity: 1, scale: 1 }}
-        transition={{ delay: 0.4 }}
+        transition={{ duration: 0.12 }}
         className="min-h-[68px] flex items-center justify-center"
       >
         <AnimatePresence mode="wait">
           {!isDrawing ? (
-            <GameAction phase="drawing" compactLabel={t('game.page.drawButton')}>
-            <motion.button
-              data-testid="draw-card"
-              key="draw"
-              onClick={handleDraw}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="px-10 py-5 min-h-[68px] rounded-2xl text-xl font-black shadow-xl transition-colors"
-              style={{
-                backgroundColor: 'var(--color-primary)',
-                color: 'var(--color-on-primary)',
-              }}
+            <GameAction
+              phase="drawing"
+              compactLabel={t('game.page.drawButton')}
             >
-              {drawLabel}
-            </motion.button>
+              <motion.button
+                data-testid="draw-card"
+                key="draw"
+                onClick={handleDraw}
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                className="px-10 py-5 min-h-[68px] rounded-2xl text-xl font-black shadow-xl transition-colors"
+                style={{
+                  backgroundColor: 'var(--color-primary)',
+                  color: 'var(--color-on-primary)',
+                }}
+              >
+                {drawLabel}
+              </motion.button>
             </GameAction>
           ) : (
             <motion.div

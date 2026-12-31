@@ -6,7 +6,7 @@ import { createInstance } from 'i18next';
 import { I18nextProvider } from 'react-i18next';
 import de from '@/i18n/locales/de.json';
 import { useGameStore } from '@/stores/game-store';
-import { DrawingPhase } from './DrawingPhase';
+import { DRAW_TRANSITION_MS, DrawingPhase } from './DrawingPhase';
 import { GameActionsProvider } from './GameAction';
 
 const i18n = createInstance();
@@ -73,7 +73,7 @@ describe('DrawingPhase', () => {
     expect(drawButton!.className).toContain('min-h-[68px]');
   });
 
-  it('keeps button height stable during the 600ms draw state and prevents double draw', () => {
+  it('keeps button height stable during the draw transition and prevents double draw', () => {
     const onDraw = renderPhase();
 
     const drawButton = container.querySelector<HTMLButtonElement>(
@@ -91,7 +91,7 @@ describe('DrawingPhase', () => {
     expect(onDraw).not.toHaveBeenCalled();
 
     act(() => {
-      vi.advanceTimersByTime(600);
+      vi.advanceTimersByTime(DRAW_TRANSITION_MS);
     });
     expect(onDraw).toHaveBeenCalledTimes(1);
   });

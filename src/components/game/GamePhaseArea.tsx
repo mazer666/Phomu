@@ -28,10 +28,12 @@ import { Icon } from '@/components/art/Icon';
 
 /** The animation of the phases. */
 const PHASE_VARIANTS = {
-  initial: { opacity: 0, y: 24 },
+  initial: { opacity: 1, y: 12 },
   animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, y: -16 },
+  exit: { opacity: 0, y: -8 },
 };
+
+const PHASE_TRANSITION = { duration: 0.12 };
 
 interface GamePhaseAreaProps {
   /** The phase of the running round. */
@@ -113,7 +115,11 @@ export function GamePhaseArea({
   return (
     // WHY the height: the mode fills the phase and decides for itself what
     // scrolls. The phase never scrolls the page.
-    <main data-mode={currentMode} data-phase={roundPhase} className={`game-phase-area flex-1 min-h-0 flex flex-col ${currentMode === 'timeline' && roundPhase !== 'reveal' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
+    <main
+      data-mode={currentMode}
+      data-phase={roundPhase}
+      className={`game-phase-area flex-1 min-h-0 flex flex-col ${currentMode === 'timeline' && roundPhase !== 'reveal' ? 'overflow-hidden' : 'overflow-y-auto'}`}
+    >
       {/* ── Drawing + scoring: normal AnimatePresence ─────── */}
       <AnimatePresence mode="wait">
         {roundPhase === 'drawing' && (
@@ -123,7 +129,7 @@ export function GamePhaseArea({
             initial="initial"
             animate="animate"
             exit="exit"
-            transition={{ duration: 0.3 }}
+            transition={PHASE_TRANSITION}
             className="drawing-transition flex-1 min-h-0 flex flex-col"
           >
             <DrawingPhase
@@ -145,10 +151,14 @@ export function GamePhaseArea({
             initial="initial"
             animate="animate"
             exit="exit"
-            transition={{ duration: 0.3 }}
+            transition={PHASE_TRANSITION}
             className="flex flex-col items-center justify-center min-h-[60vh] gap-4 px-6"
           >
-            <Icon name="flag" size={56} className="text-[var(--color-accent)]" />
+            <Icon
+              name="flag"
+              size={56}
+              className="text-[var(--color-accent)]"
+            />
             <h2 className="text-3xl font-black text-center">
               {t('game.page.gameOver')}
             </h2>
@@ -169,14 +179,12 @@ export function GamePhaseArea({
             variants={PHASE_VARIANTS}
             initial="initial"
             animate="animate"
-            transition={{ duration: 0.3 }}
+            transition={PHASE_TRANSITION}
             className="flex-1 min-h-0 flex flex-col"
           >
             {/* QuestionPhase: hidden (not unmounted) during the reveal */}
             <div
-              style={
-                roundPhase === 'reveal' ? { display: 'none' } : undefined
-              }
+              style={roundPhase === 'reveal' ? { display: 'none' } : undefined}
               className="pt-2 flex-1 min-h-0 flex flex-col"
             >
               <QuestionPhase
@@ -198,7 +206,7 @@ export function GamePhaseArea({
                   initial="initial"
                   animate="animate"
                   exit="exit"
-                  transition={{ duration: 0.3 }}
+                  transition={PHASE_TRANSITION}
                 >
                   <RevealPhase
                     song={currentReveal.song}
