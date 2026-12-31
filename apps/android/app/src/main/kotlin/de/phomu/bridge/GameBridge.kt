@@ -8,6 +8,7 @@ import org.phomu.bridge.PhomuMediaPlan
 import org.phomu.bridge.PhomuPackInfo
 import org.phomu.bridge.PhomuPlayer
 import org.phomu.bridge.PhomuPlayerScore
+import org.phomu.bridge.PhomuQrIntent
 import org.phomu.bridge.PhomuRevealView
 import org.phomu.bridge.PhomuRoundContext
 import org.phomu.bridge.PhomuRoundView
@@ -375,6 +376,41 @@ interface GameBridge {
      * @return the snapshot of the session
      */
     fun restoreRngState(handle: PhomuSessionHandle, state: Long): PhomuSessionSnapshot
+
+    /**
+     * Serializes the session into an opaque JSON state string.
+     *
+     * @param handle the handle of the session
+     * @return the serialized state JSON
+     */
+    fun toState(handle: PhomuSessionHandle): String
+
+    /**
+     * Restores a session from a serialized JSON state string.
+     *
+     * @param stateJson the serialized state JSON
+     * @param catalogue the catalogue the session draws from
+     * @return the handle of the restored session
+     */
+    fun fromState(stateJson: String, catalogue: PhomuCatalogHandle?): PhomuSessionHandle
+
+    /**
+     * Classifies a scanned QR payload in the base.
+     *
+     * @param raw the raw QR payload
+     * @param catalogue the open catalogue, if available
+     * @return the classified intent
+     */
+    fun qrParseIntent(raw: String, catalogue: PhomuCatalogHandle?): PhomuQrIntent
+
+    /**
+     * Draws a specific song by identifier and opens the question phase.
+     *
+     * @param handle the handle of the session
+     * @param songId the identifier of the song
+     * @return the view of the round
+     */
+    fun drawById(handle: PhomuSessionHandle, songId: String): PhomuRoundView
 }
 
 /**

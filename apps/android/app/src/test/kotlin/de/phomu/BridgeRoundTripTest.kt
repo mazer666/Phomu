@@ -10,6 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.phomu.bridge.PhomuAnswer
 import org.phomu.bridge.PhomuPlayer
+import org.phomu.bridge.PhomuQrIntent
 import org.phomu.bridge.PhomuRoundView
 
 /**
@@ -69,7 +70,7 @@ class BridgeRoundTripTest {
     fun the_version_of_the_base_lies_inside_the_bracket() {
         val bridge = UniFfiGameBridge()
 
-        assertEquals("the version of the base", "1.2.0", bridge.abiVersion())
+        assertEquals("the version of the base", "1.3.0", bridge.abiVersion())
         assertTrue(
             "the shell accepts the version of the base",
             AbiBracket.accepts(bridge),
@@ -178,5 +179,94 @@ class BridgeRoundTripTest {
 
         val over = bridge.end(session, "player-1")
         assertEquals("the winner of the game", "player-1", over.winnerId)
+    }
+
+    /**
+     * A session can be serialized with [UniFfiGameBridge.toState] and restored
+     * with [UniFfiGameBridge.fromState].
+     */
+    @Test
+    fun round_trips_session_state_through_real_library() {
+        val bridge = UniFfiGameBridge()
+        val catalogue = bridge.openCatalogue(catalogueJson)
+        val session = bridge.newSession(
+            config = GameConfigFactory.create(
+                selectedModes = listOf("timeline"),
+                selectedPacks = listOf("pack-one"),
+            ),
+            players = listOf(
+                PhomuPlayer(
+                    id = "player-1",
+                    name = "Alex",
+                    teamId = null,
+                    isSpectator = false,
+                    isPilot = true,
+                    color = null,
+                    avatar = null,
+                ),
+            ),
+            teams = emptyList(),
+            catalogue = catalogue,
+            seed = 42L,
+            nowMs = 1_000L,
+        )
+        bridge.start(session, 1_000L)
+
+        val stateJson = bridge.toState(session)
+        assertTrue("state json is non-empty", stateJson.isNotBlank())
+
+        val restored = bridge.fromState(stateJson, catalogue)
+        val snapshot = bridge.snapshot(restored)
+        assertEquals("player-1", snapshot.players.first().id)
+        assertEquals("Alex", snapshot.players.first().name)
+    }
+
+    /**
+     * QR payloads are classified by the real library.
+     */
+    @Test
+    fun parses_qr_intents_through_real_library() {
+        val bridge = UniFfiGameBridge()
+        val catalogue = bridge.openCatalogue(catalogueJson)
+
+        val playerIntent = bridge.qrParseIntent("@Alex", catalogue)
+        assertEquals(PhomuQrIntent.Player("Alex"), playerIntent)
+
+        val packIntent = bridge.qrParseIntent("https://phomu.de/?pack=pack-one", catalogue)
+        assertEquals(PhomuQrIntent.Pack("pack-one"), packIntent)
+    }
+
+    /**
+     * A specific song can be drawn by ID through the real library.
+     */
+    @Test
+    fun draws_song_by_id_through_real_library() {
+        val bridge = UniFfiGameBridge()
+        val catalogue = bridge.openCatalogue(catalogueJson)
+        val session = bridge.newSession(
+            config = GameConfigFactory.create(
+                selectedModes = listOf("timeline"),
+                selectedPacks = listOf("pack-one"),
+            ),
+            players = listOf(
+                PhomuPlayer(
+                    id = "player-1",
+                    name = "Alex",
+                    teamId = null,
+                    isSpectator = false,
+                    isPilot = true,
+                    color = null,
+                    avatar = null,
+                ),
+            ),
+            teams = emptyList(),
+            catalogue = catalogue,
+            seed = 42L,
+            nowMs = 1_000L,
+        )
+        bridge.start(session, 1_000L)
+
+        val drawn = bridge.drawById(session, "test-song")
+        assertTrue("drawById opens the question phase", drawn is PhomuRoundView.Question)
     }
 }

@@ -9,6 +9,8 @@ import de.phomu.bridge.UniFfiGameBridge
 import de.phomu.catalogue.AssetReader
 import de.phomu.catalogue.CatalogueRepository
 import de.phomu.game.GameController
+import de.phomu.game.SessionPersistence
+import de.phomu.game.SharedPrefsSessionPersistence
 import de.phomu.platform.AudioFocusController
 import de.phomu.platform.MusicPlayer
 import de.phomu.settings.SettingsRepository
@@ -65,8 +67,14 @@ class AppContainer(context: Context) {
         applicationContext.phomuSettings,
     )
 
+    /** The persistence of the running session. */
+    val sessionPersistence: SessionPersistence = SharedPrefsSessionPersistence(applicationContext)
+
     /** The controller of the running game. */
-    val gameController: GameController = GameController(bridge)
+    val gameController: GameController = GameController(
+        bridge = bridge,
+        persistence = sessionPersistence,
+    )
 
     /** The audio focus of the application. */
     val audioFocusController: AudioFocusController = AudioFocusController(applicationContext)

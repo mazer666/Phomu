@@ -1,28 +1,22 @@
 package de.phomu
 
-import de.phomu.config.GameConfigFactory
+import de.phomu.catalogue.AssetReader
+import de.phomu.catalogue.CatalogueRepository
 import de.phomu.game.GameController
-import org.junit.Assert.assertFalse
+import de.phomu.lobby.LobbyViewModel
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.phomu.bridge.PhomuQrIntent
 import java.io.File
 
 /**
- * The scan of a card.
+ * The scan of a QR code in the lobby.
  *
- * WHAT: the test of the source of a draw.
- *
- * WHY the card source is off in this milestone: the bridge exports no entry
- * point for the intent of a card — the only entry point expects the whole
- * song document, and the format of the card is a rule that belongs to the
- * base (`formats/phomu-qr`). A shell that decoded the card itself would
- * implement a rule of the game, which the architecture forbids. The lobby
- * therefore offers the random draw, and the gap is listed in the delivery
- * report of the track.
- *
- * The test therefore proves two things: the shell never asks the base for
- * the card source, and the shell does not decode a card on its own.
+ * WHAT: proves that QR classification is delegated to the base via
+ * `bridge.qrParseIntent` and that the shell contains no local QR decoder.
  */
 class QrScannerTest {
 
@@ -36,36 +30,53 @@ class QrScannerTest {
         seed = { 42L },
     )
 
+    /** The lobby view model of the test. */
+    private val lobbyViewModel = LobbyViewModel(
+        catalogue = CatalogueRepository(bridge, AssetReader { "{}" }),
+        controller = controller,
+        bridge = bridge,
+    )
+
     /**
-     * A scan of a card does not change the source of the draw.
+     * Scanning a pack QR intent delegates to `bridge.qrParseIntent` and selects the pack.
      */
     @Test
     fun scan_applies_the_pack_intent() {
-        controller.start(
-            config = GameConfigFactory.create(listOf("timeline"), listOf("pack-one")),
-            players = emptyList(),
-            teams = emptyList(),
-            catalogue = null,
-        )
+        bridge.qrIntentResult = PhomuQrIntent.Pack("pack-one")
 
-        assertNull(controller.draw())
+        val intent = lobbyViewModel.handleScannedQr("https://phomu.de/?pack=pack-one")
 
+        assertEquals(PhomuQrIntent.Pack("pack-one"), intent)
         assertTrue(
-            "the draw comes from the catalogue of the base",
-            bridge.commands.contains("draw:random"),
+            "the shell delegates QR parsing to the base",
+            bridge.commands.contains("qrParseIntent"),
         )
-        assertFalse(
-            "the shell never asks for the card source",
-            bridge.commands.any { command -> command.startsWith("draw:qr") },
+        assertTrue(
+            "the pack intent selects the pack in the lobby",
+            lobbyViewModel.state.value.selectedPackIds.contains("pack-one"),
         )
+        assertNull(lobbyViewModel.state.value.failure)
     }
 
     /**
-     * The shell carries no decoder of the format of a card.
+     * Scanning an unsupported song link surfaces a [de.phomu.bridge.BridgeFailure].
+     */
+    @Test
+    fun scan_surfaces_failure_for_unsupported_song_link() {
+        bridge.qrIntentResult = PhomuQrIntent.UnsupportedSongLink("song-1")
+
+        val intent = lobbyViewModel.handleScannedQr("https://phomu.de/?id=song-1")
+
+        assertEquals(PhomuQrIntent.UnsupportedSongLink("song-1"), intent)
+        assertNotNull(lobbyViewModel.state.value.failure)
+    }
+
+    /**
+     * The shell carries no local Kotlin decoder of the QR format.
      *
      * WHY the test scans the sources: a decoder that is added later would
-     * implement a rule in the shell. The scan is the cheapest way to keep
-     * that from happening by accident.
+     * implement a rule in the shell. Generated `PhomuQrIntent` and
+     * `bridge.qrParseIntent` are allowed; local URL/prefix parsing is forbidden.
      */
     @Test
     fun the_shell_carries_no_card_decoder() {
@@ -74,12 +85,20 @@ class QrScannerTest {
             .toList()
 
         assertTrue("the sources of the shell exist", sources.isNotEmpty())
+        val forbiddenPatterns = listOf(
+            "URL(",
+            "Uri.parse",
+            "startsWith(\"@\")",
+            "?pack=",
+            "?id=",
+            "?session=",
+        )
         val offenders = sources.filter { file ->
             val content = file.readText()
-            content.contains("qr-intent") || content.contains("QrIntent")
+            forbiddenPatterns.any { pattern -> content.contains(pattern) }
         }
         assertTrue(
-            "no source of the shell decodes the format of a card: ${offenders.map { it.name }}",
+            "no source of the shell decodes QR payloads locally: ${offenders.map { it.name }}",
             offenders.isEmpty(),
         )
     }

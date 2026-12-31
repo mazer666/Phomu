@@ -4,9 +4,13 @@ import de.phomu.config.GameConfigFactory
 import de.phomu.game.GameController
 import de.phomu.game.GamePhase
 import de.phomu.game.ModeAnswerInput
+import de.phomu.game.SessionPersistence
 import de.phomu.game.modeId
 import de.phomu.game.toWire
 import de.phomu.ui.navigation.shouldFetchMediaPlan
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -369,5 +373,75 @@ class RoundJourneyTest {
         val failure = controller.refreshScores()
         assertNotNull(failure)
         assertEquals("errors.internal", controller.state.value.failure?.messageKey)
+    }
+
+    /**
+     * A persisted session can be restored into a fresh [GameController].
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun restore_loads_persisted_session_and_publishes_phase() = runTest {
+        val persistence = InMemorySessionPersistence()
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val firstController = GameController(
+            bridge = bridge,
+            now = { 1_000L },
+            seed = { 42L },
+            persistence = persistence,
+            persistenceScope = kotlinx.coroutines.CoroutineScope(dispatcher),
+        )
+        firstController.start(
+            config = GameConfigFactory.create(listOf("timeline"), listOf("pack-one")),
+            players = emptyList(),
+            teams = emptyList(),
+            catalogue = null,
+        )
+        assertNotNull("session state was persisted", persistence.load())
+        assertTrue(bridge.commands.contains("toState"))
+
+        val secondController = GameController(
+            bridge = bridge,
+            now = { 1_000L },
+            seed = { 42L },
+            persistence = persistence,
+            persistenceScope = kotlinx.coroutines.CoroutineScope(dispatcher),
+        )
+        assertTrue("restore succeeds", secondController.restore(null))
+        assertEquals(GamePhase.Drawing, secondController.state.value.phase)
+        assertTrue(bridge.commands.contains("fromState"))
+    }
+
+    /**
+     * Corrupted persisted state is cleared and [GameController.restore] returns false.
+     */
+    @Test
+    fun restore_clears_corrupted_state_and_returns_false() = runTest {
+        val persistence = InMemorySessionPersistence(initial = "corrupted-json")
+        bridge.fromStateFailure = PhomuException.Internal(
+            code = 1500.toUShort(),
+            messageKey = "errors.internal",
+            context = emptyMap(),
+        )
+        val restoringController = GameController(
+            bridge = bridge,
+            persistence = persistence,
+        )
+
+        assertFalse("restore fails on corrupted state", restoringController.restore(null))
+        assertNull("corrupted state is cleared", persistence.load())
+    }
+
+    private class InMemorySessionPersistence(initial: String? = null) : SessionPersistence {
+        private var stored: String? = initial
+
+        override suspend fun save(stateJson: String) {
+            stored = stateJson
+        }
+
+        override suspend fun load(): String? = stored
+
+        override suspend fun clear() {
+            stored = null
+        }
     }
 }

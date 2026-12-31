@@ -7,6 +7,7 @@ import org.phomu.bridge.PhomuGameOverSnapshot
 import org.phomu.bridge.PhomuMediaPlan
 import org.phomu.bridge.PhomuPackInfo
 import org.phomu.bridge.PhomuPlayer
+import org.phomu.bridge.PhomuQrIntent
 import org.phomu.bridge.PhomuRevealView
 import org.phomu.bridge.PhomuRoundContext
 import org.phomu.bridge.PhomuRoundView
@@ -23,6 +24,7 @@ import org.phomu.bridge.phomuCatalogPacks
 import org.phomu.bridge.phomuCatalogSongs
 import org.phomu.bridge.phomuMediaPlan
 import org.phomu.bridge.phomuMessageKey
+import org.phomu.bridge.phomuQrParseIntent
 import org.phomu.bridge.phomuSessionAddTimelineYear
 import org.phomu.bridge.phomuSessionAdvancePhase
 import org.phomu.bridge.phomuSessionAnswer
@@ -34,7 +36,9 @@ import org.phomu.bridge.phomuSessionContext
 import org.phomu.bridge.phomuSessionDecadeHint
 import org.phomu.bridge.phomuSessionDisclose
 import org.phomu.bridge.phomuSessionDraw
+import org.phomu.bridge.phomuSessionDrawById
 import org.phomu.bridge.phomuSessionEnd
+import org.phomu.bridge.phomuSessionFromState
 import org.phomu.bridge.phomuSessionInitTimeline
 import org.phomu.bridge.phomuSessionLockAnswers
 import org.phomu.bridge.phomuSessionNew
@@ -49,6 +53,7 @@ import org.phomu.bridge.phomuSessionSkipBrokenSong
 import org.phomu.bridge.phomuSessionSnapshot
 import org.phomu.bridge.phomuSessionStart
 import org.phomu.bridge.phomuSessionTimeout
+import org.phomu.bridge.phomuSessionToState
 import org.phomu.bridge.phomuSessionVibeOptionsWithCheat
 
 /**
@@ -220,6 +225,18 @@ class UniFfiGameBridge : GameBridge {
 
     override fun restoreRngState(handle: PhomuSessionHandle, state: Long): PhomuSessionSnapshot =
         phomuSessionRestoreRngState(handle, state.toULong())
+
+    override fun toState(handle: PhomuSessionHandle): String =
+        phomuSessionToState(handle)
+
+    override fun fromState(stateJson: String, catalogue: PhomuCatalogHandle?): PhomuSessionHandle =
+        phomuSessionFromState(stateJson, catalogue)
+
+    override fun qrParseIntent(raw: String, catalogue: PhomuCatalogHandle?): PhomuQrIntent =
+        phomuQrParseIntent(raw, catalogue)
+
+    override fun drawById(handle: PhomuSessionHandle, songId: String): PhomuRoundView =
+        phomuSessionDrawById(handle, songId)
 }
 
 /**
@@ -233,7 +250,7 @@ class UniFfiGameBridge : GameBridge {
 object AbiBracket {
 
     /** The lowest version of the surface the shell accepts. */
-    val MINIMUM: Triple<Int, Int, Int> = Triple(1, 0, 0)
+    val MINIMUM: Triple<Int, Int, Int> = Triple(1, 3, 0)
 
     /** The highest version of the surface the shell accepts. */
     val MAXIMUM: Triple<Int, Int, Int> = Triple(1, 99, 0)

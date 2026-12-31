@@ -79,7 +79,11 @@ fun PhomuNavigation(
     val lobbyViewModel: LobbyViewModel = viewModel(
         factory = viewModelFactory {
             initializer {
-                LobbyViewModel(container.catalogueRepository, container.gameController)
+                LobbyViewModel(
+                    container.catalogueRepository,
+                    container.gameController,
+                    container.bridge,
+                )
             }
         },
     )
@@ -91,6 +95,20 @@ fun PhomuNavigation(
 
     val gameState by container.gameController.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(Unit) {
+        val catalogue = runCatching { container.catalogueRepository.open() }.getOrNull()
+        if (container.gameController.restore(catalogue?.handle)) {
+            val target = if (container.gameController.state.value.isGameOver) {
+                Routes.GAME_OVER
+            } else {
+                Routes.GAME
+            }
+            navController.navigate(target) {
+                launchSingleTop = true
+            }
+        }
+    }
 
     NavHost(navController = navController, startDestination = Routes.LOBBY) {
         composable(Routes.LOBBY) {

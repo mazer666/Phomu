@@ -11,6 +11,7 @@ import org.phomu.bridge.PhomuMediaPlan
 import org.phomu.bridge.PhomuPackInfo
 import org.phomu.bridge.PhomuPlayer
 import org.phomu.bridge.PhomuPlayerScore
+import org.phomu.bridge.PhomuQrIntent
 import org.phomu.bridge.PhomuRevealView
 import org.phomu.bridge.PhomuRoundContext
 import org.phomu.bridge.PhomuRoundView
@@ -39,7 +40,7 @@ class FakeGameBridge : GameBridge {
     val commands: MutableList<String> = mutableListOf()
 
     /** The version the fake bridge reports. */
-    var version: String = "1.2.0"
+    var version: String = "1.3.0"
 
     /** Whether the fake bridge accepts the bracket of the shell. */
     var accepts: Boolean = true
@@ -52,6 +53,18 @@ class FakeGameBridge : GameBridge {
 
     /** The failure the fake bridge raises from [snapshot], if there is one. */
     var snapshotFailure: PhomuException? = null
+
+    /** The serialized session state returned by [toState]. */
+    var serializedState: String = """{"version":1}"""
+
+    /** The failure raised by [fromState], if any. */
+    var fromStateFailure: PhomuException? = null
+
+    /** The intent returned by [qrParseIntent]. */
+    var qrIntentResult: PhomuQrIntent = PhomuQrIntent.Pack("pack-one")
+
+    /** The failure raised by [qrParseIntent], if any. */
+    var qrIntentFailure: PhomuException? = null
 
     /** The years of the timeline of the round. */
     var timelineYears: List<Int> = listOf(1970, 1980)
@@ -383,5 +396,27 @@ class FakeGameBridge : GameBridge {
     override fun messageKey(event: String): String {
         commands.add("messageKey")
         return "game.feedback.$event"
+    }
+
+    override fun toState(handle: PhomuSessionHandle): String {
+        commands.add("toState")
+        return serializedState
+    }
+
+    override fun fromState(stateJson: String, catalogue: PhomuCatalogHandle?): PhomuSessionHandle {
+        commands.add("fromState")
+        fromStateFailure?.let { throw it }
+        return PhomuSessionHandle(id = 7u)
+    }
+
+    override fun qrParseIntent(raw: String, catalogue: PhomuCatalogHandle?): PhomuQrIntent {
+        commands.add("qrParseIntent")
+        qrIntentFailure?.let { throw it }
+        return qrIntentResult
+    }
+
+    override fun drawById(handle: PhomuSessionHandle, songId: String): PhomuRoundView {
+        commands.add("drawById:$songId")
+        return questionView
     }
 }

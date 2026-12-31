@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.phomu.bridge.BridgeFailure
 import de.phomu.bridge.BridgeVocabulary
+import de.phomu.bridge.GameBridge
 import de.phomu.catalogue.Catalogue
 import de.phomu.catalogue.CatalogueRepository
 import de.phomu.config.GameConfigFactory
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.phomu.bridge.PhomuException
 import org.phomu.bridge.PhomuPlayer
+import org.phomu.bridge.PhomuQrIntent
 import org.phomu.bridge.PhomuTeam
 
 /**
@@ -30,6 +32,7 @@ import org.phomu.bridge.PhomuTeam
 class LobbyViewModel(
     private val catalogue: CatalogueRepository,
     private val controller: GameController,
+    private val bridge: GameBridge,
 ) : ViewModel() {
 
     /** The state of the lobby. */
@@ -204,6 +207,67 @@ class LobbyViewModel(
         val failure = controller.start(config, players, teams, openCatalogue?.handle)
         mutableState.update { it.copy(isStarted = failure == null, failure = failure) }
         return failure
+    }
+
+    /**
+     * Classifies a scanned QR payload via the base and applies lobby intents.
+     *
+     * @param raw the raw QR payload
+     * @return the classified intent, or `null` when the base failed
+     */
+    fun handleScannedQr(raw: String): PhomuQrIntent? = try {
+        val intent = bridge.qrParseIntent(raw, openCatalogue?.handle)
+        when (intent) {
+            is PhomuQrIntent.Player -> {
+                addPlayer(intent.name)
+                mutableState.update { it.copy(failure = null) }
+            }
+            is PhomuQrIntent.Pack -> {
+                mutableState.update { current ->
+                    current.copy(
+                        selectedPackIds = current.selectedPackIds + intent.packId,
+                        failure = null,
+                    )
+                }
+            }
+            is PhomuQrIntent.Session -> {
+                mutableState.update {
+                    it.copy(
+                        failure = BridgeFailure(
+                            code = 0,
+                            messageKey = "errors.invalidDraw",
+                            context = mapOf("sessionCode" to intent.sessionCode),
+                        ),
+                    )
+                }
+            }
+            is PhomuQrIntent.UnsupportedSongLink -> {
+                mutableState.update {
+                    it.copy(
+                        failure = BridgeFailure(
+                            code = 0,
+                            messageKey = "errors.invalidDraw",
+                            context = mapOf("songId" to intent.songId),
+                        ),
+                    )
+                }
+            }
+            is PhomuQrIntent.Unknown -> {
+                mutableState.update {
+                    it.copy(
+                        failure = BridgeFailure(
+                            code = 0,
+                            messageKey = "errors.invalidDraw",
+                            context = mapOf("raw" to intent.raw),
+                        ),
+                    )
+                }
+            }
+        }
+        intent
+    } catch (failure: PhomuException) {
+        mutableState.update { it.copy(failure = failure.toBridgeFailure()) }
+        null
     }
 
     /**

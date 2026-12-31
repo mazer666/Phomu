@@ -3,8 +3,6 @@ package de.phomu.game
 import de.phomu.bridge.BridgeFailure
 import de.phomu.bridge.BridgeVocabulary
 import de.phomu.bridge.GameBridge
-import de.phomu.bridge.PlayerScore
-import de.phomu.bridge.TeamScore
 import de.phomu.bridge.toBridgeFailure
 import de.phomu.bridge.toPlayerScores
 import de.phomu.bridge.toTeamScores
@@ -15,132 +13,16 @@ import org.phomu.bridge.PhomuPlayer
 import org.phomu.bridge.PhomuRoundView
 import org.phomu.bridge.PhomuSessionHandle
 import org.phomu.bridge.PhomuAnswer
+import org.phomu.bridge.PhomuRevealView
 import org.phomu.bridge.PhomuTeam
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-
-/**
- * The phase of the round, as the shell shows it.
- *
- * WHY the shell has an enumeration of its own: the base decides which phase
- * a round is in, and the shell draws it. The enumeration is the drawing, not
- * the decision — every value of it is read out of a view model of the base.
- */
-enum class GamePhase {
-    /** No round is running. */
-    Idle,
-
-    /** A card is being drawn. */
-    Drawing,
-
-    /** The question stands. */
-    Question,
-
-    /** The round is scored. */
-    Scoring,
-
-    /** The solution of the round is released. */
-    Reveal,
-
-    /** The game is over. */
-    Finished,
-}
-
-/**
- * The solution of the round, as the shell shows it after the reveal.
- *
- * WHY the solution has its own type: in the question phase the shell has no
- * field that could carry the identity of the song. The type exists only
- * after the base has released it
- * (docs/design/PLATFORM-ARCHITECTURE.md § 10.2, rule C-1).
- *
- * @param title the title of the song
- * @param artist the artist of the song
- * @param year the year of the release
- * @param isCorrect whether the answer of the pilot was correct
- * @param pointsAwarded the number of points that were awarded
- */
-data class RevealContent(
-    val title: String,
-    val artist: String,
-    val year: Int,
-    val isCorrect: Boolean,
-    val pointsAwarded: Int,
-)
-
-/**
- * One source the shell may play, as the base named it.
- *
- * @param source the identifier of the source
- * @param kind the kind of the source: `embed`, `preview-audio` or `deep-link`
- * @param location the location the shell has to open
- */
-data class MediaCandidate(
-    val source: String,
-    val kind: String,
-    val location: String,
-)
-
-/**
- * The plan of the base for the media of the round.
- *
- * @param candidates the sources, in the order they have to be tried
- * @param startSeconds the offset the playback starts at
- * @param endSeconds the offset the playback stops at
- */
-data class MediaPlan(
-    val candidates: List<MediaCandidate>,
-    val startSeconds: Int,
-    val endSeconds: Int?,
-)
-
-/**
- * The state of the game, as the shell draws it.
- *
- * WHY the state has no field for the song: in the question phase the base
- * does not hand the identity of the song over, and the shell must not have
- * one either. The field [reveal] is filled only after the base has released
- * the solution.
- *
- * @param phase the phase of the round
- * @param roundNumber the number of the round
- * @param mode the identifier of the mode of the round
- * @param hints the censored hints of the song
- * @param options the options the mode offers
- * @param timelineYears the years that lie on the timeline — the Timeline mode
- * @param pointsPossible the number of points the round is worth
- * @param answersLocked whether the answers are locked in
- * @param reveal the solution of the round, after the reveal
- * @param players the scores of the players
- * @param teams the scores of the teams
- * @param roundCount the number of rounds that were played
- * @param isGameOver whether the game is over
- * @param winnerId the identifier of the winner
- * @param mediaPlan the plan of the base for the media of the round
- * @param failure the failure of the last command, if there was one
- * @param isBusy whether a command of the base is running
- */
-data class GameUiState(
-    val phase: GamePhase = GamePhase.Idle,
-    val roundNumber: Int = 0,
-    val mode: String = "",
-    val hints: List<String> = emptyList(),
-    val options: List<String> = emptyList(),
-    val timelineYears: List<Int> = emptyList(),
-    val pointsPossible: Int = 0,
-    val answersLocked: Boolean = false,
-    val reveal: RevealContent? = null,
-    val players: List<PlayerScore> = emptyList(),
-    val teams: List<TeamScore> = emptyList(),
-    val roundCount: Int = 0,
-    val isGameOver: Boolean = false,
-    val winnerId: String? = null,
-    val mediaPlan: MediaPlan? = null,
-    val failure: BridgeFailure? = null,
-    val isBusy: Boolean = false,
-)
+import kotlinx.coroutines.launch
 
 /**
  * The controller of a running game.
@@ -162,6 +44,8 @@ class GameController(
     private val bridge: GameBridge,
     private val now: () -> Long = { System.currentTimeMillis() },
     private val seed: () -> Long = { kotlin.random.Random.nextLong() },
+    private val persistence: SessionPersistence? = null,
+    private val persistenceScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) {
 
     /** The handle of the session of the base. */
@@ -198,6 +82,7 @@ class GameController(
             )
         }
         publish(view)
+        persistState(session)
     }
 
     /**
@@ -208,6 +93,19 @@ class GameController(
     fun draw(): BridgeFailure? = runCommand {
         val session = requireHandle()
         publish(bridge.draw(session, BridgeVocabulary.DRAW_SOURCE_RANDOM, null))
+        persistState(session)
+    }
+
+    /**
+     * Draws a specific song by identifier and opens the question phase.
+     *
+     * @param songId the identifier of the song
+     * @return the failure of the base, if there was one
+     */
+    fun drawById(songId: String): BridgeFailure? = runCommand {
+        val session = requireHandle()
+        publish(bridge.drawById(session, songId))
+        persistState(session)
     }
 
     /**
@@ -243,6 +141,7 @@ class GameController(
                 roundCount = snapshot?.roundCount?.toInt() ?: it.roundCount,
             )
         }
+        persistState(session)
     }
 
     /**
@@ -253,9 +152,7 @@ class GameController(
     fun reveal(): BridgeFailure? = runCommand {
         val session = requireHandle()
         // WHY the lock before the reveal: the core refuses the reveal of a
-        // round whose answers are not locked in. The shell asks for the lock
-        // and reports the failure if it does not succeed — without it the
-        // round could never be revealed.
+        // round whose answers are not locked in.
         bridge.lockAnswers(session)
         val reveal = bridge.reveal(session)
         // WHY context() instead of addTimelineYear(): Session::submit_answer
@@ -263,29 +160,12 @@ class GameController(
         // answer, so the shell only reads the updated timeline from the core.
         val years = runCatching { bridge.context(session).timelineYears }
             .getOrDefault(mutableState.value.timelineYears)
-        mutableState.update {
-            it.copy(
-                phase = GamePhase.Reveal,
-                timelineYears = years,
-                reveal = RevealContent(
-                    title = reveal.title,
-                    artist = reveal.artist,
-                    year = reveal.year,
-                    isCorrect = reveal.isCorrect,
-                    pointsAwarded = reveal.pointsAwarded.toInt(),
-                ),
-                players = it.players,
-            )
-        }
+        publishReveal(reveal, years, lockAnswers = mutableState.value.answersLocked)
+        persistState(session)
     }
 
     /**
      * Adds a year to the timeline of the round.
-     *
-     * WHY the shell asks for it: the timeline of the round grows with every
-     * correct answer, and the years are the rule of the base. A shell that
-     * keeps its own timeline lets the two drift apart — and the core refuses
-     * the next answer when they differ.
      *
      * @param year the year that joins the timeline
      * @return the failure of the base, if there was one
@@ -294,6 +174,7 @@ class GameController(
         val session = requireHandle()
         val years = bridge.addTimelineYear(session, year)
         mutableState.update { it.copy(timelineYears = years) }
+        persistState(session)
     }
 
     /**
@@ -306,13 +187,11 @@ class GameController(
         val session = requireHandle()
         val years = bridge.removeTimelineYear(session, year)
         mutableState.update { it.copy(timelineYears = years) }
+        persistState(session)
     }
 
     /**
      * Uses a helper of the round — the decade hint or the joker.
-     *
-     * WHY the base decides: the helpers cost points, and the cost is a rule
-     * of the base. The command returns the penalty in points.
      *
      * @param cheat the identifier of the helper
      * @return the failure of the base, if there was one
@@ -320,6 +199,7 @@ class GameController(
     fun useCheat(cheat: String): BridgeFailure? = runCommand {
         val session = requireHandle()
         bridge.cheat(session, cheat)
+        persistState(session)
     }
 
     /**
@@ -346,20 +226,8 @@ class GameController(
     fun timeout(): BridgeFailure? = runCommand {
         val session = requireHandle()
         val reveal = bridge.timeout(session)
-        mutableState.update {
-            it.copy(
-                phase = GamePhase.Reveal,
-                answersLocked = true,
-                reveal = RevealContent(
-                    title = reveal.title,
-                    artist = reveal.artist,
-                    year = reveal.year,
-                    isCorrect = reveal.isCorrect,
-                    pointsAwarded = reveal.pointsAwarded.toInt(),
-                ),
-                players = it.players,
-            )
-        }
+        publishReveal(reveal, mutableState.value.timelineYears, lockAnswers = true)
+        persistState(session)
     }
 
     /**
@@ -370,6 +238,7 @@ class GameController(
     fun nextRound(): BridgeFailure? = runCommand {
         val session = requireHandle()
         publish(bridge.nextRound(session, now()))
+        persistState(session)
     }
 
     /**
@@ -389,6 +258,46 @@ class GameController(
                 teams = over.teamScores.toTeamScores(),
             )
         }
+        persistState(session)
+    }
+
+    /**
+     * Restores a previously persisted session from [persistence].
+     *
+     * @param catalogue the open catalogue, if available
+     * @return `true` when a valid session was restored
+     */
+    suspend fun restore(catalogue: PhomuCatalogHandle?): Boolean {
+        val target = persistence ?: return false
+        val stateJson = target.load() ?: return false
+        return try {
+            val restored = bridge.fromState(stateJson, catalogue)
+            val snap = bridge.snapshot(restored)
+            handle = restored
+            mutableState.update { current ->
+                current.copy(
+                    phase = if (snap.isGameOver) GamePhase.Finished else GamePhase.Drawing,
+                    roundNumber = snap.roundNumber.toInt(),
+                    mode = snap.currentMode,
+                    pointsPossible = snap.pointsPossible.toInt(),
+                    players = snap.players.toPlayerScores(),
+                    teams = snap.teamScores.toTeamScores(),
+                    roundCount = snap.roundCount.toInt(),
+                    isGameOver = snap.isGameOver,
+                    winnerId = snap.winnerId,
+                    failure = null,
+                )
+            }
+            true
+        } catch (_: PhomuException) {
+            target.clear()
+            false
+        }
+    }
+
+    /** Clears any persisted session state. */
+    suspend fun clearPersistedSession() {
+        persistence?.clear()
     }
 
     /**
@@ -494,6 +403,29 @@ class GameController(
         if (view is PhomuRoundView.Scoring) {
             handle?.let { refreshScoresSafely(it) }
         }
+    }
+
+    private fun publishReveal(reveal: PhomuRevealView, years: List<Int>, lockAnswers: Boolean) {
+        mutableState.update {
+            it.copy(
+                phase = GamePhase.Reveal,
+                answersLocked = lockAnswers,
+                timelineYears = years,
+                reveal = RevealContent(
+                    title = reveal.title,
+                    artist = reveal.artist,
+                    year = reveal.year,
+                    isCorrect = reveal.isCorrect,
+                    pointsAwarded = reveal.pointsAwarded.toInt(),
+                ),
+            )
+        }
+    }
+
+    private fun persistState(session: PhomuSessionHandle) {
+        val target = persistence ?: return
+        val stateJson = runCatching { bridge.toState(session) }.getOrNull() ?: return
+        persistenceScope.launch { target.save(stateJson) }
     }
 
     /**
