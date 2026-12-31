@@ -32,15 +32,15 @@ export default defineConfig({
         'src/i18n/locales/**',
         'src/i18n/variant-keys.ts',
       ],
-      // Measured: 79.76 % | 74.02 % | 76.10 % | 80.72 %:
-      //   thresholds ratcheted to 75 / 70 / 72 / 77.
+      // Measured: 83.73 % | 75.95 % | 81.49 % | 84.71 %:
+      //   thresholds ratcheted to 79 / 72 / 77 / 80.
       // Thresholds sit safely below the measured values so ordinary
       // development does not trip the gate while preventing regression.
       thresholds: {
-        statements: 75,
-        branches: 70,
-        functions: 72,
-        lines: 77,
+        statements: 79,
+        branches: 72,
+        functions: 77,
+        lines: 80,
       },
     },
   },
