@@ -136,7 +136,7 @@ export function SongList({ songs, selectedId, onSelect }: SongListProps) {
               <tr>
                 <td
                   colSpan={6}
-                  className="px-4 py-8 text-center text-gray-400 text-sm"
+                  className="px-4 py-8 text-center text-gray-600 text-sm"
                 >
                   {t('admin.songs.noSongs')}
                 </td>
@@ -153,7 +153,7 @@ export function SongList({ songs, selectedId, onSelect }: SongListProps) {
             )}
           </tbody>
         </table>
-        <div className="px-3 py-2 border-t border-gray-100 text-xs text-gray-400">
+        <div className="px-3 py-2 border-t border-gray-100 text-xs text-gray-600">
           {t('admin.songs.songCount', {
             count: filteredSongs.length,
             shown: filteredSongs.length,
@@ -222,15 +222,17 @@ function SongRow({
       </td>
       <td className="px-3 py-2">
         <span
-          className={`text-xs ${hasLyrics ? 'text-green-600' : 'text-gray-400'}`}
+          className={`text-xs ${hasLyrics ? 'text-green-600' : 'text-gray-600'}`}
         >
-          <Icon name={hasLyrics ? 'check' : 'close'} size={18} /> {t('admin.songs.lyricsLabel')}
+          <Icon name={hasLyrics ? 'check' : 'close'} size={18} />{' '}
+          {t('admin.songs.lyricsLabel')}
         </span>
         {'  '}
         <span
-          className={`text-xs ${hasYoutube ? 'text-green-600' : 'text-gray-400'}`}
+          className={`text-xs ${hasYoutube ? 'text-green-600' : 'text-gray-600'}`}
         >
-          <Icon name={hasYoutube ? 'check' : 'close'} size={18} /> {t('admin.songs.youtubeShort')}
+          <Icon name={hasYoutube ? 'check' : 'close'} size={18} />{' '}
+          {t('admin.songs.youtubeShort')}
         </span>
       </td>
     </tr>

@@ -55,6 +55,8 @@ export default function AdminSongsPage() {
   const [songs, setSongs] = useState<AdminSong[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
+  const [confirmReset, setConfirmReset] = useState(false);
 
   // The list is filled when the records of the base arrive. The edits of the
   // browser win over the catalogue — they are the newer state.
@@ -66,46 +68,48 @@ export default function AdminSongsPage() {
   // Save song (update in the list)
   const handleSave = useCallback(
     (updated: AdminSong) => {
-      setSongs((prev) => {
-        const isExisting = prev.some((s) => s.id === updated.id);
-        const baseline = isExisting
-          ? prev.filter((s) => s.id !== updated.id)
-          : prev;
+      const isExisting = songs.some((s) => s.id === updated.id);
+      const baseline = isExisting
+        ? songs.filter((s) => s.id !== updated.id)
+        : songs;
 
-        // Duplicate policy A: globally strict
-        const newKey = duplicateKey(updated);
-        const duplicate = baseline.find(
-          (s) => duplicateKey(s) === newKey || s.id === updated.id
+      // Duplicate policy A: globally strict
+      const newKey = duplicateKey(updated);
+      const duplicate = baseline.find(
+        (s) => duplicateKey(s) === newKey || s.id === updated.id
+      );
+      if (duplicate) {
+        setSavedMessage('');
+        setErrorMessage(
+          t('admin.songs.duplicateAlert', {
+            artist: duplicate.artist,
+            title: duplicate.title,
+            year: duplicate.year,
+          })
         );
-        if (duplicate) {
-          alert(
-            t('admin.songs.duplicateAlert', {
-              artist: duplicate.artist,
-              title: duplicate.title,
-              year: duplicate.year,
-            })
-          );
-          return prev;
-        }
+        return;
+      }
 
-        // Hint quality gates
-        if (hasHintSpoiler(updated)) {
-          alert(t('admin.songs.spoilerBlocked'));
-          return prev;
-        }
-        if (!hasVerifiableHints(updated)) {
-          alert(t('admin.songs.evidenceBlocked'));
-          return prev;
-        }
+      // Hint quality gates
+      if (hasHintSpoiler(updated)) {
+        setSavedMessage('');
+        setErrorMessage(t('admin.songs.spoilerBlocked'));
+        return;
+      }
+      if (!hasVerifiableHints(updated)) {
+        setSavedMessage('');
+        setErrorMessage(t('admin.songs.evidenceBlocked'));
+        return;
+      }
 
-        const next = [...baseline, updated];
-        saveSongsToStorage(next);
-        return next;
-      });
+      const next = [...baseline, updated];
+      saveSongsToStorage(next);
+      setSongs(next);
+      setErrorMessage('');
       setSavedMessage(t('admin.songs.savedMessage', { title: updated.title }));
       setTimeout(() => setSavedMessage(''), 3000);
     },
-    [t]
+    [songs, t]
   );
 
   // JSON export: offer all songs as a download
@@ -130,11 +134,12 @@ export default function AdminSongsPage() {
   }
 
   // Reset localStorage (to the JSON source data)
-  function handleReset() {
-    if (!confirm(t('admin.songs.resetConfirm'))) return;
+  function handleResetConfirm() {
     clearAdminSongs();
     setSongs(records);
     setSelectedId(null);
+    setConfirmReset(false);
+    setErrorMessage('');
   }
 
   // A new song enters the list as a draft; it is stored when it is saved.
@@ -165,24 +170,49 @@ export default function AdminSongsPage() {
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">
-              <Icon name="note" size={20} className="text-[var(--color-accent)]" /> {t('admin.songs.title')}
+              <Icon
+                name="note"
+                size={20}
+                className="text-[var(--color-accent)]"
+              />{' '}
+              {t('admin.songs.title')}
             </h1>
             <p className="text-sm text-gray-500 mt-0.5">
               {t('admin.songs.subtitle')}
             </p>
           </div>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {savedMessage && (
               <span className="text-sm text-green-600 bg-green-50 px-3 py-1.5 rounded-lg">
                 {savedMessage}
               </span>
             )}
-            <button
-              onClick={handleReset}
-              className="px-4 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50"
-            >
-              {t('admin.songs.resetButton')}
-            </button>
+            {confirmReset ? (
+              <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 px-3 py-1 rounded-lg">
+                <span className="text-sm text-amber-900">
+                  {t('admin.songs.resetConfirm')}
+                </span>
+                <button
+                  onClick={handleResetConfirm}
+                  className="px-2.5 py-1 text-xs bg-red-600 text-white rounded font-semibold hover:bg-red-700"
+                >
+                  {t('common.confirm')}
+                </button>
+                <button
+                  onClick={() => setConfirmReset(false)}
+                  className="px-2.5 py-1 text-xs border border-gray-300 bg-white text-gray-700 rounded hover:bg-gray-50"
+                >
+                  {t('common.cancel')}
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => setConfirmReset(true)}
+                className="px-4 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50"
+              >
+                {t('admin.songs.resetButton')}
+              </button>
+            )}
             <button
               onClick={handleExport}
               className="px-4 py-1.5 text-sm bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition-colors"
@@ -194,6 +224,21 @@ export default function AdminSongsPage() {
       </header>
 
       <div className="max-w-7xl mx-auto px-6 py-6">
+        {errorMessage && (
+          <div
+            role="alert"
+            className="mb-4 flex items-center justify-between gap-3 bg-red-50 border border-red-200 text-red-700 px-4 py-2.5 rounded-xl text-sm"
+          >
+            <span>{errorMessage}</span>
+            <button
+              onClick={() => setErrorMessage('')}
+              aria-label={t('common.close')}
+              className="text-red-700 hover:text-red-900 font-semibold"
+            >
+              ×
+            </button>
+          </div>
+        )}
         {/* Statistic cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           {[

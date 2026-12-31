@@ -61,7 +61,7 @@ export function SongEditorPanel({
   }
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-8 text-center text-gray-400">
+    <div className="bg-white rounded-xl border border-gray-200 p-8 text-center text-gray-600">
       <Icon name="note" size={38} className="mb-3 opacity-60" />
       <p className="font-medium">{t('admin.songs.noSelection')}</p>
       <p className="text-sm mt-1">{t('admin.songs.noSelectionHint')}</p>

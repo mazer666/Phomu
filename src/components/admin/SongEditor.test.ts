@@ -102,9 +102,15 @@ describe('SongEditor', () => {
   it('renders modal wrapper by default and inline wrapper when variant="inline"', () => {
     renderEditor(makeSong());
     expect(container.firstElementChild?.className).toContain('fixed inset-0');
+    const modalPanel = container.firstElementChild?.firstElementChild;
+    expect(modalPanel?.className).toContain('max-h-[90vh]');
+    expect(modalPanel?.className).toContain('overflow-y-auto');
 
     renderEditor(makeSong(), 'inline');
     expect(container.firstElementChild?.className).toBe('w-full');
+    const inlinePanel = container.firstElementChild?.firstElementChild;
+    expect(inlinePanel?.className).not.toContain('max-h-[90vh]');
+    expect(inlinePanel?.className).not.toContain('overflow-y-auto');
   });
 
   it('populates initial values and saves edited metadata, hints, lyrics, and QR state', () => {

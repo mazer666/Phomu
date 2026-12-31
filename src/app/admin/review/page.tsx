@@ -45,7 +45,7 @@ function SortIcon({
   sortField: SortField;
   sortDir: SortDir;
 }) {
-  if (sortField !== field) return <span className="opacity-30">↕</span>;
+  if (sortField !== field) return <span className="opacity-60">↕</span>;
   return <span>{sortDir === 'asc' ? '↑' : '↓'}</span>;
 }
 
@@ -59,6 +59,8 @@ export default function AdminReviewPage() {
   const [filterPack, setFilterPack] = useState<string>('all');
   const [search, setSearch] = useState('');
   const [savedMsg, setSavedMsg] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+  const [confirmReset, setConfirmReset] = useState(false);
 
   useEffect(() => {
     setEdits(loadEdits());
@@ -122,16 +124,18 @@ export default function AdminReviewPage() {
 
   function handleExportDelta() {
     if (Object.keys(edits).length === 0) {
-      alert(t('admin.review.noChangesAlert'));
+      setErrorMsg(t('admin.review.noChangesAlert'));
       return;
     }
+    setErrorMsg('');
     exportDeltaJson(mergedSongs, edits, t('admin.review.unassigned'));
   }
 
-  function handleResetAll() {
-    if (!confirm(t('admin.review.resetConfirm'))) return;
+  function handleResetAllConfirm() {
     setEdits({});
     saveEdits({});
+    setConfirmReset(false);
+    setErrorMsg('');
     setSavedMsg(t('admin.review.resetMessage'));
     setTimeout(() => setSavedMsg(''), 2500);
   }
@@ -157,20 +161,39 @@ export default function AdminReviewPage() {
                 {savedMsg}
               </span>
             )}
-            {stats.modified > 0 && (
-              <button
-                onClick={handleResetAll}
-                className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50"
-              >
-                {t('admin.review.resetButton', { count: stats.modified })}
-              </button>
-            )}
+            {stats.modified > 0 &&
+              (confirmReset ? (
+                <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 px-3 py-1 rounded-lg">
+                  <span className="text-sm text-amber-900">
+                    {t('admin.review.resetConfirm')}
+                  </span>
+                  <button
+                    onClick={handleResetAllConfirm}
+                    className="px-2.5 py-1 text-xs bg-red-600 text-white rounded font-semibold hover:bg-red-700"
+                  >
+                    {t('common.confirm')}
+                  </button>
+                  <button
+                    onClick={() => setConfirmReset(false)}
+                    className="px-2.5 py-1 text-xs border border-gray-300 bg-white text-gray-700 rounded hover:bg-gray-50"
+                  >
+                    {t('common.cancel')}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => setConfirmReset(true)}
+                  className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50"
+                >
+                  {t('admin.review.resetButton', { count: stats.modified })}
+                </button>
+              ))}
             <button
               onClick={handleExportDelta}
               className={`px-3 py-1.5 text-sm rounded-lg font-semibold transition-colors ${
                 stats.modified > 0
                   ? 'bg-amber-500 text-white hover:bg-amber-600'
-                  : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                  : 'bg-gray-100 text-gray-600 cursor-not-allowed'
               }`}
               title={t('admin.review.exportDeltaTitle')}
             >
@@ -188,6 +211,21 @@ export default function AdminReviewPage() {
       </header>
 
       <div className="max-w-screen-xl mx-auto px-4 py-6">
+        {errorMsg && (
+          <div
+            role="alert"
+            className="mb-4 flex items-center justify-between gap-3 bg-red-50 border border-red-200 text-red-700 px-4 py-2.5 rounded-xl text-sm"
+          >
+            <span>{errorMsg}</span>
+            <button
+              onClick={() => setErrorMsg('')}
+              aria-label={t('common.close')}
+              className="text-red-700 hover:text-red-900 font-semibold"
+            >
+              ×
+            </button>
+          </div>
+        )}
         {/* Stats */}
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
           {buildStatCards(stats, numberFormat).map((stat) => (
@@ -260,7 +298,11 @@ export default function AdminReviewPage() {
                     onClick={() => handleSort(field)}
                   >
                     {t(labelKey)}{' '}
-                    <SortIcon field={field} sortField={sortField} sortDir={sortDir} />
+                    <SortIcon
+                      field={field}
+                      sortField={sortField}
+                      sortDir={sortDir}
+                    />
                   </th>
                 ))}
                 <th className="px-3 py-2">
@@ -277,7 +319,7 @@ export default function AdminReviewPage() {
                 <tr>
                   <td
                     colSpan={7}
-                    className="px-4 py-10 text-center text-gray-400 text-sm"
+                    className="px-4 py-10 text-center text-gray-600 text-sm"
                   >
                     {t('admin.review.noSongs')}
                   </td>
@@ -300,7 +342,7 @@ export default function AdminReviewPage() {
               )}
             </tbody>
           </table>
-          <div className="px-4 py-2 border-t border-gray-100 text-xs text-gray-400 flex items-center justify-between">
+          <div className="px-4 py-2 border-t border-gray-100 text-xs text-gray-600 flex items-center justify-between">
             <span>
               {t('admin.review.songCount', {
                 count: displaySongs.length,

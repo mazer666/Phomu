@@ -3,12 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PhomuSong } from '@/types/song';
-import {
-  hasHints,
-  hasYoutube,
-  isComplete,
-  isStub,
-} from '../_lib/review-model';
+import { hasHints, hasYoutube, isComplete, isStub } from '../_lib/review-model';
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
@@ -82,8 +77,8 @@ export function InlineEditor({
 
   return (
     <tr className="bg-blue-50 border-b-2 border-blue-200">
-      <td colSpan={8} className="px-4 py-4">
-        <div className="grid grid-cols-2 gap-4 max-w-3xl">
+      <td colSpan={7} className="px-4 py-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl">
           {/* YouTube */}
           <div>
             <label className="block text-xs font-semibold text-gray-600 mb-1">
@@ -140,7 +135,7 @@ export function InlineEditor({
             </select>
           </div>
           {/* OneHitWonder */}
-          <div className="flex items-center gap-2 col-span-2">
+          <div className="flex items-center gap-2 sm:col-span-2">
             <input
               type="checkbox"
               id={`ohw-${song.id}`}
@@ -153,14 +148,14 @@ export function InlineEditor({
             </label>
           </div>
           {/* Hints */}
-          <div className="col-span-2">
+          <div className="sm:col-span-2">
             <label className="block text-xs font-semibold text-gray-600 mb-1">
               {t('admin.review.fieldHints')}
             </label>
             <div className="space-y-1">
               {hints.map((h, i) => (
                 <div key={i} className="flex items-center gap-2">
-                  <span className="text-xs text-gray-400 w-6 shrink-0">
+                  <span className="text-xs text-gray-600 w-6 shrink-0">
                     {t('admin.review.hintPlaceholder', { level: i + 1 })}
                   </span>
                   <input
@@ -180,7 +175,7 @@ export function InlineEditor({
             </div>
           </div>
         </div>
-        <div className="flex gap-2 mt-4">
+        <div className="flex flex-wrap gap-2 mt-4">
           <button
             onClick={handleSave}
             className="px-4 py-1.5 bg-blue-600 text-white text-sm rounded font-semibold hover:bg-blue-700"

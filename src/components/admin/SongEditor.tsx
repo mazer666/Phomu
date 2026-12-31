@@ -114,7 +114,7 @@ export function SongEditor({
   const panelClass =
     variant === 'modal'
       ? 'bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 space-y-6'
-      : 'bg-white rounded-2xl shadow-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-6';
+      : 'bg-white rounded-2xl shadow-2xl w-full p-6 space-y-6';
 
   return (
     <div className={containerClass}>
@@ -125,7 +125,7 @@ export function SongEditor({
           </h2>
           <button
             onClick={onCancel}
-            className="text-gray-400 hover:text-gray-900 text-2xl"
+            className="text-gray-600 hover:text-gray-900 text-2xl"
           >
             <Icon name="close" size={20} />
           </button>
@@ -230,7 +230,7 @@ export function SongEditor({
         </div>
 
         <div className="space-y-3">
-          <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">
+          <label className="text-xs font-bold text-gray-600 uppercase tracking-widest">
             {t('admin.editor.hintsLabel')}
           </label>
           {form.hints.map((hint, i) => (
@@ -245,7 +245,7 @@ export function SongEditor({
         </div>
 
         <div className="bg-gray-50 rounded-2xl p-4 space-y-4">
-          <label className="text-xs font-bold text-gray-400 uppercase tracking-widest">
+          <label className="text-xs font-bold text-gray-600 uppercase tracking-widest">
             {t('admin.editor.lyricsLabel')}
           </label>
           <div className="grid gap-2">
@@ -290,7 +290,7 @@ export function SongEditor({
             placeholder="timeline, hint-master, ..."
           />
           <div className="flex flex-col gap-2">
-            <label className="text-[10px] font-black text-gray-400 uppercase tracking-tighter">
+            <label className="text-[10px] font-black text-gray-600 uppercase tracking-tighter">
               {t('admin.editor.qrCompatibleLabel')}
             </label>
             <button
@@ -305,7 +305,7 @@ export function SongEditor({
         </div>
 
         <div className="space-y-2">
-          <label className="text-[10px] font-black text-gray-400 uppercase tracking-tighter">
+          <label className="text-[10px] font-black text-gray-600 uppercase tracking-tighter">
             {t('admin.editor.hintEvidenceLabel')}
           </label>
           <textarea
@@ -351,7 +351,7 @@ function Input({
 }) {
   return (
     <div className="space-y-1">
-      <label className="text-[10px] font-black text-gray-400 uppercase tracking-tighter">
+      <label className="text-[10px] font-black text-gray-600 uppercase tracking-tighter">
         {label}
       </label>
       <input
