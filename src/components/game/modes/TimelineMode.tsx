@@ -2,7 +2,6 @@
 'use client';
 
 import { GameAction } from '../GameAction';
-
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { RoundQuestion, SongIdentity } from '@/core/types';
@@ -67,11 +66,7 @@ export function TimelineMode({
   const { isLandscape } = useOrientation();
   const axis: TimelineAxis = isLandscape ? 'horizontal' : 'vertical';
 
-  // Number formats of the active locale (years without a thousands separator)
-  const numberFormat = useMemo(
-    () => new Intl.NumberFormat(i18n.language),
-    [i18n.language]
-  );
+  // Number format of the active locale (years without a thousands separator)
   const yearFormat = useMemo(
     () => new Intl.NumberFormat(i18n.language, { useGrouping: false }),
     [i18n.language]
@@ -92,7 +87,6 @@ export function TimelineMode({
   const points = timelinePointBudget(question.pointsPossible);
 
   const questionStartedAt = useRef<number>(Date.now());
-
   useEffect(() => {
     questionStartedAt.current = Date.now();
   }, [question.songId]);
@@ -113,6 +107,8 @@ export function TimelineMode({
   const [jokerSlot, setJokerSlot] = useState<number | null>(null);
 
   const submitting = useRef(false);
+  const cheatInFlight = useRef(false);
+  const jokerInFlight = useRef(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitFailed, setSubmitFailed] = useState(false);
 
@@ -191,53 +187,65 @@ export function TimelineMode({
     setRemovalState('done');
   }
 
-  async function handleCheat() {
-    if (cheatActive || isRevealed || !currentPlayerId) return;
-    setCheatActive(true);
-    // The base computes the decade: the year of the song is the answer of
-    // the mode.
-    const outcome = await applyCheat('timeline-decade-hint');
-    if (outcome.decadeHint === null) {
-      setCheatHint('');
-    } else {
-      const key = pickDecadeHintKey(outcome.decadeHint);
-      setCheatHint(
-        key === DECADE_HINT_FALLBACK_KEY
-          ? t(key, { decade: decadeOf(outcome.decadeHint) })
-          : t(key)
-      );
+  async function runCheatAction(
+    kind: 'timeline-decade-hint' | 'timeline-joker',
+    alreadyUsed: boolean,
+    inFlight: { current: boolean },
+    onOutcome: (
+      outcome: Awaited<ReturnType<typeof applyCheat>>
+    ) => boolean | void
+  ) {
+    if (alreadyUsed || inFlight.current || isRevealed || !currentPlayerId)
+      return;
+    inFlight.current = true;
+    try {
+      const outcome = await applyCheat(kind);
+      if (onOutcome(outcome) !== false) {
+        awardPoints(currentPlayerId, TIMELINE_CHEAT_PENALTIES[kind]);
+      }
+    } catch (failure) {
+      console.error(`${kind} could not be applied`, failure);
+    } finally {
+      inFlight.current = false;
     }
-    // Immediate deduction of 2 points for the decade hint
-    awardPoints(
-      currentPlayerId,
-      TIMELINE_CHEAT_PENALTIES['timeline-decade-hint']
+  }
+  const handleCheat = () =>
+    runCheatAction(
+      'timeline-decade-hint',
+      cheatActive,
+      cheatInFlight,
+      ({ decadeHint }) => {
+        setCheatActive(true);
+        if (decadeHint === null) return setCheatHint('');
+        const key = pickDecadeHintKey(decadeHint);
+        setCheatHint(
+          key === DECADE_HINT_FALLBACK_KEY
+            ? t(key, { decade: decadeOf(decadeHint) })
+            : t(key)
+        );
+      }
     );
-  }
-
-  async function handleJoker() {
-    if (jokerUsed || isRevealed || !currentPlayerId) return;
-    // The base draws the slot: it knows which slots are correct.
-    const outcome = await applyCheat('timeline-joker');
-    const pick = outcome.jokerSlot;
-    if (pick === null) return;
-    setJokerSlot(pick);
-    setJokerUsed(true);
-    // Immediate deduction of 1 point for the joker
-    awardPoints(currentPlayerId, TIMELINE_CHEAT_PENALTIES['timeline-joker']);
-    // Clear selection if the joker removed the selected slot
-    if (selectedSlot === pick) setSelectedSlot(null);
-  }
-
-  const canProceed = isRevealed;
+  const handleJoker = () =>
+    runCheatAction('timeline-joker', jokerUsed, jokerInFlight, (outcome) => {
+      if (outcome.jokerSlot === null) return false;
+      setJokerSlot(outcome.jokerSlot);
+      setJokerUsed(true);
+      if (selectedSlot === outcome.jokerSlot) setSelectedSlot(null);
+    });
 
   // Keyboard navigation
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      const target = e.target instanceof HTMLElement ? e.target : null;
       if (
         isRevealed ||
         submitting.current ||
-        (e.target instanceof HTMLElement &&
-          e.target.closest('input,textarea,select,button'))
+        target?.closest('input, textarea, select, [contenteditable="true"]')
+      )
+        return;
+      if (
+        (e.key === 'Enter' || e.key === ' ') &&
+        target?.closest('button:not(.timeline-placement)')
       )
         return;
       if (
@@ -283,9 +291,6 @@ export function TimelineMode({
             // WHY the height: the landscape has half the height of the
             // portrait, and the player takes a sixteenth of the width — the
             // timeline would be pushed out of the screen.
-            // WHY the height: the landscape has half the height of the
-            // portrait, and the player takes a sixteenth of the width — the
-            // timeline would be pushed out of the screen.
             className="timeline-player"
           />
         </div>
@@ -320,7 +325,9 @@ export function TimelineMode({
           hasAnswer={hasAnswer}
           identity={identity}
           axis={axis}
-          onSelect={handleDrop}
+          onSelect={(slot) => {
+            if (!isRevealed && !submitting.current) setSelectedSlot(slot);
+          }}
         />
       </div>
 
@@ -368,7 +375,7 @@ export function TimelineMode({
           >
             <button
               disabled={isSubmitting || (!isRevealed && selectedSlot === null)}
-              onClick={canProceed ? onReveal : handleReveal}
+              onClick={isRevealed ? onReveal : handleReveal}
               className="phomu-primary-action"
             >
               {isRevealed ? t('modes.continue') : t('modes.timeline.reveal')}
@@ -389,9 +396,4 @@ export function TimelineMode({
       </footer>
     </div>
   );
-
-  function handleDrop(slotIndex: number) {
-    if (isRevealed || submitting.current) return;
-    setSelectedSlot(slotIndex);
-  }
 }

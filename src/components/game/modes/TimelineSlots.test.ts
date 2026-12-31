@@ -56,13 +56,14 @@ describe('TimelineSlots', () => {
   function renderSlots(
     axis: TimelineAxis,
     isRevealed = false,
-    hasAnswer = true
+    hasAnswer = true,
+    selectedSlot: number | null = 1
   ): void {
     act(() => {
       root.render(
         createElement(TimelineSlots, {
           timelineYears: YEARS,
-          selectedSlot: 1,
+          selectedSlot,
           jokerSlot: null,
           correctSlot: null,
           isAnswerCorrect: true,
@@ -148,5 +149,25 @@ describe('TimelineSlots', () => {
       expect(slot.disabled).toBe(true);
       expect(slot.getAttribute('aria-label')).toContain('Position');
     }
+  });
+
+  it('renders a live range pill for the selected slot and omits tabIndex on the rail', () => {
+    renderSlots('horizontal', false, true, 1);
+    expect(
+      container.querySelector('.timeline-rail')?.getAttribute('tabindex')
+    ).toBeNull();
+    expect(container.querySelector('.timeline-slot-range')?.textContent).toBe(
+      '1970–1980'
+    );
+
+    renderSlots('horizontal', false, true, 0);
+    expect(container.querySelector('.timeline-slot-range')?.textContent).toBe(
+      '< 1970'
+    );
+
+    renderSlots('horizontal', false, true, 3);
+    expect(container.querySelector('.timeline-slot-range')?.textContent).toBe(
+      '> 1990'
+    );
   });
 });

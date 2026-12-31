@@ -7,6 +7,7 @@ import { useGameStore } from '@/stores/game-store';
 import { DEFAULT_GAME_CONFIG } from '@/config/default-game-config';
 import type { RoundQuestion } from '@/core/types';
 import '@/i18n/config';
+import i18n from '@/i18n/config';
 const service = vi.hoisted(() => ({
   submit: vi.fn(),
   applyCheat: vi.fn(),
@@ -97,5 +98,69 @@ describe('Timeline submission', () => {
       element.querySelector<HTMLButtonElement>('.phomu-primary-action')!
         .disabled
     ).toBe(true);
+  });
+
+  it('keeps arrow and number key navigation working when focus is on a timeline slot button', () => {
+    const slot0 = element.querySelector<HTMLButtonElement>('[data-slot="0"]')!;
+    act(() => {
+      slot0.focus();
+      slot0.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })
+      );
+    });
+    expect(
+      element.querySelector('[data-slot="1"]')!.getAttribute('aria-pressed')
+    ).toBe('true');
+
+    const slot1 = element.querySelector<HTMLButtonElement>('[data-slot="1"]')!;
+    act(() => {
+      slot1.focus();
+      slot1.dispatchEvent(
+        new KeyboardEvent('keydown', { key: '3', bubbles: true })
+      );
+    });
+    expect(
+      element.querySelector('[data-slot="2"]')!.getAttribute('aria-pressed')
+    ).toBe('true');
+  });
+
+  it('does not set cheatActive when applyCheat rejects and guards double-clicks', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await act(async () => {
+        useGameStore.setState({
+          timelineYears: question.context.timelineYears,
+          config: { ...DEFAULT_GAME_CONFIG, noCheatMode: false },
+          turnOrder: ['p1'],
+          currentTurnIndex: 0,
+        });
+        root.render(
+          createElement(TimelineMode, { question, onAnswer: vi.fn() })
+        );
+      });
+
+      const findCheatButton = () =>
+        Array.from(element.querySelectorAll('button')).find((btn) =>
+          btn.textContent?.includes(i18n.t('modes.timeline.decadeHintShort'))
+        );
+
+      service.applyCheat.mockRejectedValueOnce(new Error('cheat failed'));
+      await act(async () => {
+        findCheatButton()!.click();
+      });
+      expect(service.applyCheat).toHaveBeenCalledTimes(1);
+      expect(element.querySelector('.timeline-decade-hint')).toBeNull();
+      expect(findCheatButton()).toBeDefined();
+
+      service.applyCheat.mockImplementation(() => new Promise(() => undefined));
+      await act(async () => {
+        const cheatButton = findCheatButton()!;
+        cheatButton.click();
+        cheatButton.click();
+      });
+      expect(service.applyCheat).toHaveBeenCalledTimes(2);
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 });

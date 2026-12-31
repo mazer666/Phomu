@@ -30,6 +30,28 @@ interface TimelineSlotsProps {
   onSelect: (slot: number) => void;
 }
 
+/** Formats the year interval for a slot as `< YYYY`, `YYYY–YYYY`, or `> YYYY`. */
+function formatSlotRange(
+  years: number[],
+  slotIndex: number | null
+): string | null {
+  if (slotIndex === null || slotIndex < 0 || slotIndex > years.length) {
+    return null;
+  }
+  const before = years[slotIndex - 1];
+  const after = years[slotIndex];
+  if (before !== undefined && after !== undefined) {
+    return `${before}–${after}`;
+  }
+  if (after !== undefined) {
+    return `< ${after}`;
+  }
+  if (before !== undefined) {
+    return `> ${before}`;
+  }
+  return null;
+}
+
 /** A movable card table. Only the rail scrolls; controls and the answer stay in view. */
 export function TimelineSlots({
   timelineYears,
@@ -46,8 +68,11 @@ export function TimelineSlots({
   const { t } = useTranslation();
   const rail = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ before: false, after: false });
+  const [hoveredSlot, setHoveredSlot] = useState<number | null>(null);
   const drag = useRef<{ x: number; left: number } | null>(null);
   const moved = useRef(false);
+  const activeSlot = isRevealed ? selectedSlot : (hoveredSlot ?? selectedSlot);
+  const activeRange = formatSlotRange(timelineYears, activeSlot);
 
   useEffect(() => {
     const element = rail.current;
@@ -98,6 +123,14 @@ export function TimelineSlots({
         <span>
           <Icon name="card" size={18} /> {t('modes.timeline.tableHint')}
         </span>
+        {activeRange && (
+          <span
+            className="timeline-slot-range inline-flex items-center rounded-full border border-white/20 bg-white/10 px-3 py-0.5 text-xs font-black tracking-wide tabular-nums"
+            aria-live="polite"
+          >
+            {activeRange}
+          </span>
+        )}
         <span className="timeline-navigation">
           <button
             type="button"
@@ -125,7 +158,6 @@ export function TimelineSlots({
         <div
           className="timeline-rail"
           ref={rail}
-          tabIndex={0}
           aria-label={t('modes.timeline.swipeHint')}
           onPointerDown={(event) => {
             moved.current = false;
@@ -191,6 +223,18 @@ export function TimelineSlots({
                     })}
                     disabled={isRevealed || slot.kind === 'joker'}
                     onClick={() => onSelect(index)}
+                    onMouseEnter={() => setHoveredSlot(index)}
+                    onMouseLeave={() =>
+                      setHoveredSlot((current) =>
+                        current === index ? null : current
+                      )
+                    }
+                    onFocus={() => setHoveredSlot(index)}
+                    onBlur={() =>
+                      setHoveredSlot((current) =>
+                        current === index ? null : current
+                      )
+                    }
                   >
                     {judged ? (
                       <span className="timeline-answer-card">
