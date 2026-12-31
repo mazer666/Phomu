@@ -52,9 +52,11 @@ export function CoverConfusionMode({
   const [wasCorrect, setWasCorrect] = useState<boolean | null>(null);
   const [identity, setIdentity] = useState<SongIdentity | null>(null);
 
-  // 50% chance for "Original or Cover" variation - stabilized in state
-  const [variation] = useState(() =>
-    Math.random() > 0.5 ? 'who-is-it' : 'original-or-cover'
+  // 50% chance for "Original or Cover" variation (only when a coverLink exists) - stabilized in state
+  const [variation] = useState<'who-is-it' | 'original-or-cover'>(() =>
+    Boolean(question.media.coverLink) && Math.random() <= 0.5
+      ? 'original-or-cover'
+      : 'who-is-it'
   );
 
   const points = Math.min(

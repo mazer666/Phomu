@@ -232,4 +232,38 @@ describe('CoverConfusionMode', () => {
     });
     expect(onAnswer).toHaveBeenCalledWith(true, 3);
   });
+
+  it.each<string | null>([null, undefined as unknown as string | null, ''])(
+    'never chooses original-or-cover when coverLink is %s',
+    async (coverLink) => {
+      vi.spyOn(Math, 'random').mockReturnValue(0.1); // would pick original-or-cover if coverLink existed
+
+      const questionWithoutCover: RoundQuestion = {
+        ...baseQuestion,
+        media: {
+          ...baseQuestion.media,
+          coverLink,
+        },
+      };
+
+      await act(async () => {
+        root.render(
+          createElement(CoverConfusionMode, {
+            question: questionWithoutCover,
+            onAnswer: vi.fn(),
+          })
+        );
+      });
+
+      expect(element.textContent).toContain(
+        i18n.t('modes.cover-confusion.variationWhoIsIt')
+      );
+      expect(element.textContent).not.toContain(
+        i18n.t('modes.cover-confusion.variationCoverOrOriginal')
+      );
+      expect(element.textContent).not.toContain(
+        i18n.t('modes.cover-confusion.coverButton')
+      );
+    }
+  );
 });
