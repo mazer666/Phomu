@@ -99,15 +99,19 @@ export function BrowseFilterSidebar({
 
             <div className="space-y-4">
               <div className="space-y-2">
-                <label className="text-[9px] font-black text-white/20 uppercase tracking-widest ml-1">
+                <label
+                  htmlFor="browse-filter-decade"
+                  className="text-[9px] font-black text-white/20 uppercase tracking-widest ml-1"
+                >
                   {t('browse.releaseLabel')}
                 </label>
                 <select
+                  id="browse-filter-decade"
                   value={filters.decade}
                   onChange={(e) =>
                     onFiltersChange((p) => ({ ...p, decade: e.target.value }))
                   }
-                  className="w-full min-h-[44px] bg-white/5 border border-white/10 rounded-2xl px-4 py-3 text-xs outline-none focus:border-blue-500/50 appearance-none cursor-pointer"
+                  className="w-full min-h-[44px] bg-white/5 border border-white/10 rounded-2xl px-4 py-3 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus:border-blue-500/50 appearance-none cursor-pointer"
                 >
                   <option value="">{t('browse.allDecades')}</option>
                   {decades.map((d) => (
@@ -119,15 +123,19 @@ export function BrowseFilterSidebar({
               </div>
 
               <div className="space-y-2">
-                <label className="text-[9px] font-black text-white/20 uppercase tracking-widest ml-1">
+                <label
+                  htmlFor="browse-filter-mood"
+                  className="text-[9px] font-black text-white/20 uppercase tracking-widest ml-1"
+                >
                   {t('browse.moodLabel')}
                 </label>
                 <select
+                  id="browse-filter-mood"
                   value={filters.mood}
                   onChange={(e) =>
                     onFiltersChange((p) => ({ ...p, mood: e.target.value }))
                   }
-                  className="w-full min-h-[44px] bg-white/5 border border-white/10 rounded-2xl px-4 py-3 text-xs outline-none focus:border-blue-500/50 appearance-none cursor-pointer"
+                  className="w-full min-h-[44px] bg-white/5 border border-white/10 rounded-2xl px-4 py-3 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus:border-blue-500/50 appearance-none cursor-pointer"
                 >
                   <option value="">{t('browse.anyMood')}</option>
                   {moods.map((m) => (
@@ -139,15 +147,19 @@ export function BrowseFilterSidebar({
               </div>
 
               <div className="space-y-2">
-                <label className="text-[9px] font-black text-white/20 uppercase tracking-widest ml-1">
+                <label
+                  htmlFor="browse-filter-genre"
+                  className="text-[9px] font-black text-white/20 uppercase tracking-widest ml-1"
+                >
                   {t('browse.genreLabel')}
                 </label>
                 <select
+                  id="browse-filter-genre"
                   value={filters.genre}
                   onChange={(e) =>
                     onFiltersChange((p) => ({ ...p, genre: e.target.value }))
                   }
-                  className="w-full min-h-[44px] bg-white/5 border border-white/10 rounded-2xl px-4 py-3 text-xs outline-none focus:border-blue-500/50 appearance-none cursor-pointer"
+                  className="w-full min-h-[44px] bg-white/5 border border-white/10 rounded-2xl px-4 py-3 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus:border-blue-500/50 appearance-none cursor-pointer"
                 >
                   <option value="">{t('browse.allGenres')}</option>
                   {genres.map((g) => (

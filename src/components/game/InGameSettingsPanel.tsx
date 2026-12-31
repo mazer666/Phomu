@@ -60,7 +60,7 @@ export function InGameSettingsPanel({
               </h2>
               <button
                 onClick={onClose}
-                className="text-xl opacity-50 hover:opacity-100"
+                className="text-xl opacity-50 hover:opacity-100 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl"
                 aria-label={t('game.settings.closeAriaLabel')}
               >
                 <Icon name="close" size={20} />

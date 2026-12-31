@@ -104,13 +104,19 @@ export function TeamSetupStep({
                           onChange={(e) =>
                             onUpdateTeam(team.id, { name: e.target.value })
                           }
-                          className="bg-transparent font-black px-2 py-1 text-sm outline-none w-full min-w-0"
+                          aria-label={t('common.team')}
+                          className="bg-transparent font-black px-2 py-1 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] rounded-lg min-h-[44px] w-full min-w-0"
                           style={{ color: team.color }}
                         />
                         <button
                           type="button"
                           onClick={() =>
-                            selectRandomTeamName(teams, team.id, t, onUpdateTeam)
+                            selectRandomTeamName(
+                              teams,
+                              team.id,
+                              t,
+                              onUpdateTeam
+                            )
                           }
                           className="min-w-[44px] min-h-[44px] flex items-center justify-center opacity-40 hover:opacity-100 transition-opacity shrink-0"
                           title={t('lobby.team.randomNameTitle')}

@@ -169,6 +169,7 @@ export function SongCard({
               }}
               className="w-16 h-16 bg-white text-black rounded-full flex items-center justify-center shadow-2xl hover:scale-110 active:scale-95 transition-all group/btn"
               title={t('browse.playNowTitle')}
+              aria-label={t('browse.playNowTitle')}
             >
               <span className="text-2xl group-hover:scale-125 transition-transform">
                 <Icon name="play" size={26} />
@@ -183,6 +184,7 @@ export function SongCard({
               onClick={(e) => e.stopPropagation()}
               className="w-12 h-12 bg-red-600/90 text-white rounded-full flex items-center justify-center shadow-2xl hover:scale-110 active:scale-95 transition-all border border-red-500/50"
               title={t('browse.originalVideoTitle')}
+              aria-label={t('browse.originalVideoTitle')}
             >
               <Icon name="film" size={18} />
             </a>
@@ -195,8 +197,11 @@ export function SongCard({
               }}
               className="w-12 h-12 bg-blue-600/90 text-white rounded-full flex items-center justify-center shadow-2xl hover:scale-110 active:scale-95 transition-all border border-blue-500/50"
               title={t('browse.editSongTitle')}
+              aria-label={t('browse.editSongTitle')}
             >
-              <span className="text-lg"><Icon name="edit" size={20} /></span>
+              <span className="text-lg">
+                <Icon name="edit" size={20} />
+              </span>
             </button>
           )}
         </div>

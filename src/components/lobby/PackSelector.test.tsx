@@ -137,4 +137,18 @@ describe('PackSelector', () => {
 
     expect(container.textContent).not.toContain('Songs bereit zum Spielen');
   });
+
+  it('applies keyboard focus-visible ring classes to pack cards', () => {
+    renderSelector([ALL_PACKS[0]!.id]);
+
+    const packButton = getPackButtons()[0]!;
+    expect(packButton.className).toContain('focus-visible:ring-2');
+    expect(packButton.className).toContain(
+      'focus-visible:ring-[var(--color-accent)]'
+    );
+    expect(packButton.className).toContain('focus-visible:ring-offset-2');
+    expect(packButton.className).toContain(
+      'focus-visible:ring-offset-[var(--color-bg)]'
+    );
+  });
 });

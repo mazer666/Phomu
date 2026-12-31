@@ -66,7 +66,8 @@ export function NavBar() {
           className="text-xl font-black tracking-tight shrink-0 hover:opacity-80 transition-opacity"
           style={{ color: 'var(--color-primary)' }}
         >
-          <Icon name="note" size={20} className="text-[var(--color-accent)]" /> {t('common.appName')}
+          <Icon name="note" size={20} className="text-[var(--color-accent)]" />{' '}
+          {t('common.appName')}
         </Link>
 
         {/* Page links */}
@@ -135,7 +136,7 @@ export function NavBar() {
                 <button
                   key={lang}
                   onClick={() => i18n.changeLanguage(lang)}
-                  className="px-3 py-1 text-sm font-bold transition-colors"
+                  className="min-h-[44px] min-w-[44px] px-3 py-1 text-sm font-bold transition-colors"
                   style={{
                     backgroundColor:
                       currentLang === lang
@@ -146,6 +147,7 @@ export function NavBar() {
                         ? '#fff'
                         : 'var(--color-text-secondary)',
                   }}
+                  aria-pressed={currentLang === lang}
                 >
                   {lang.toUpperCase()}
                 </button>
@@ -164,16 +166,24 @@ export function NavBar() {
                   key={themeName}
                   onClick={() => setTheme(themeName)}
                   title={t(THEME_LABEL_KEYS[themeName])}
-                  className="w-7 h-7 rounded-full transition-transform"
-                  style={{
-                    backgroundColor: THEME_COLORS[themeName],
-                    border:
-                      theme === themeName
-                        ? '2px solid var(--color-text)'
-                        : '2px solid transparent',
-                    transform: theme === themeName ? 'scale(1.2)' : 'scale(1)',
-                  }}
-                />
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center"
+                  aria-label={t(THEME_LABEL_KEYS[themeName])}
+                  aria-pressed={theme === themeName}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="w-7 h-7 rounded-full transition-transform"
+                    style={{
+                      backgroundColor: THEME_COLORS[themeName],
+                      border:
+                        theme === themeName
+                          ? '2px solid var(--color-text)'
+                          : '2px solid transparent',
+                      transform:
+                        theme === themeName ? 'scale(1.2)' : 'scale(1)',
+                    }}
+                  />
+                </button>
               ))}
             </div>
           </div>

@@ -131,7 +131,7 @@ export function PackSelector({ selectedPacks, onChange }: PackSelectorProps) {
                 onClick={() => togglePack(pack.id)}
                 onMouseEnter={() => setHoveredId(pack.id)}
                 onMouseLeave={() => setHoveredId(null)}
-                className="relative text-left rounded-2xl overflow-hidden focus:outline-none"
+                className="relative text-left rounded-2xl overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-bg)]"
                 style={{ height: '120px' }}
               >
                 {/* Background gradient — always visible, dimmed when not selected */}

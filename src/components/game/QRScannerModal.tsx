@@ -268,7 +268,7 @@ export function QRScannerModal({
                 onChange={(event) => setManualCode(event.target.value)}
                 aria-label={t('game.qr.hint')}
                 placeholder={t('game.qr.hint')}
-                className="flex-1 px-4 py-3 rounded-2xl bg-white/10 text-white placeholder:text-white/40 border border-white/20 text-sm focus:outline-none focus:border-[var(--color-accent)]"
+                className="flex-1 px-4 py-3 rounded-2xl bg-white/10 text-white placeholder:text-white/40 border border-white/20 text-sm focus:outline-none focus:border-[var(--color-accent)] focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] min-h-[44px]"
               />
               <button
                 type="submit"

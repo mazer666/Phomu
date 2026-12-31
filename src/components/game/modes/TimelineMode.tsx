@@ -342,7 +342,7 @@ export function TimelineMode({
                 <button
                   key={`${year}-${i}`}
                   onClick={() => handleRemoveYear(year)}
-                  className="px-4 py-2 rounded-xl border border-white/20 font-black text-sm hover:bg-red-500/20 hover:border-red-500/50 transition-all active:scale-95"
+                  className="px-4 py-2 min-h-[44px] min-w-[44px] rounded-xl border border-white/20 font-black text-sm hover:bg-red-500/20 hover:border-red-500/50 transition-all active:scale-95"
                 >
                   {yearFormat.format(year)}
                 </button>

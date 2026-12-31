@@ -26,11 +26,15 @@ import type { TimelineSlotKind } from './timeline-logic';
  */
 export function slotBoxClass(kind: TimelineSlotKind): string {
   return [
-    'rounded-xl border-2 border-dashed flex items-center justify-center transition-all focus:outline-none',
+    'rounded-xl border-2 border-dashed flex items-center justify-center transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-bg)]',
     // The player placed the song here
-    kind === 'placed' ? 'border-[var(--color-accent)] bg-[var(--color-accent)]/10' : '',
+    kind === 'placed'
+      ? 'border-[var(--color-accent)] bg-[var(--color-accent)]/10'
+      : '',
     // A free slot before the reveal
-    kind === 'open' ? 'border-white/10 bg-white/[0.02] hover:border-white/20' : '',
+    kind === 'open'
+      ? 'border-white/10 bg-white/[0.02] hover:border-white/20'
+      : '',
     // Correct: green only where user placed
     kind === 'correct' ? 'border-green-500 bg-green-500/10' : '',
     // Wrong: red where user placed

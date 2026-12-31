@@ -76,7 +76,7 @@ export function MusicPlayerErrorView({
 
             <button
               onClick={onToggleDomain}
-              className="w-full py-3 text-[10px] font-black uppercase tracking-widest text-white/30 hover:text-white transition-colors"
+              className="w-full py-3 min-h-[44px] text-[10px] font-black uppercase tracking-widest text-white/30 hover:text-white transition-colors"
             >
               {t('game.music.alternativePlayer', {
                 variant: t(

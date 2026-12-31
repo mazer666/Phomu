@@ -235,7 +235,7 @@ export function VibeCheckMode({ question, onAnswer }: VibeCheckModeProps) {
               animate={{ opacity: 0.3 }}
               whileHover={{ opacity: 1 }}
               onClick={handleCheat}
-              className="w-full max-w-sm py-2 rounded-xl border border-yellow-500/20 text-[9px] font-black uppercase tracking-[0.2em] text-yellow-500 hover:bg-yellow-500/5 transition-all"
+              className="w-full max-w-sm py-2 min-h-[44px] rounded-xl border border-yellow-500/20 text-[9px] font-black uppercase tracking-[0.2em] text-yellow-500 hover:bg-yellow-500/5 transition-all"
             >
               {t('modes.vibe-check.cheatButton')}
             </motion.button>

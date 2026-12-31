@@ -233,4 +233,18 @@ describe('TeamSetupStep', () => {
       i18n.t('lobby.team.minPlayersHint', { count: 4 })
     );
   });
+
+  it('gives team name input an accessible label, 44px touch target, and focus-visible ring', () => {
+    renderStep({ teamMode: 'fixed' });
+
+    const nameInput = container.querySelector('input') as HTMLInputElement;
+    expect(nameInput.getAttribute('aria-label')).toBe(i18n.t('common.team'));
+    expect(nameInput.className).toContain('min-h-[44px]');
+    expect(nameInput.className).toContain('focus:outline-none');
+    expect(nameInput.className).toContain('focus-visible:ring-2');
+    expect(nameInput.className).toContain(
+      'focus-visible:ring-[var(--color-accent)]'
+    );
+    expect(nameInput.className).toContain('rounded-lg');
+  });
 });

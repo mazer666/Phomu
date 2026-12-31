@@ -31,18 +31,23 @@ export default function ThemeSwitcher() {
             key={themeName}
             onClick={() => setTheme(themeName)}
             title={t(THEME_LABEL_KEYS[themeName])}
-            className="flex h-8 w-8 items-center justify-center rounded-full transition-all"
-            style={{
-              backgroundColor: THEME_COLORS[themeName],
-              border:
-                theme === themeName
-                  ? '3px solid var(--color-text)'
-                  : '3px solid transparent',
-              transform: theme === themeName ? 'scale(1.15)' : 'scale(1)',
-            }}
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center"
             aria-label={t(THEME_LABEL_KEYS[themeName])}
             aria-pressed={theme === themeName}
-          />
+          >
+            <span
+              aria-hidden="true"
+              className="w-7 h-7 rounded-full transition-all"
+              style={{
+                backgroundColor: THEME_COLORS[themeName],
+                border:
+                  theme === themeName
+                    ? '3px solid var(--color-text)'
+                    : '3px solid transparent',
+                transform: theme === themeName ? 'scale(1.15)' : 'scale(1)',
+              }}
+            />
+          </button>
         ))}
       </div>
     </div>

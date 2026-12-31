@@ -27,17 +27,18 @@ export default function LanguageSwitcher() {
       >
         {t('settings.language')}
       </span>
-      <div className="flex overflow-hidden rounded-lg" style={{ border: '1px solid var(--color-border)' }}>
+      <div
+        className="flex overflow-hidden rounded-lg"
+        style={{ border: '1px solid var(--color-border)' }}
+      >
         {PHOMU_CONFIG.SUPPORTED_LANGUAGES.map((lang) => (
           <button
             key={lang}
             onClick={() => i18n.changeLanguage(lang)}
-            className="px-3 py-1.5 text-sm font-bold transition-colors"
+            className="min-h-[44px] px-3 py-1.5 text-sm font-bold transition-colors"
             style={{
               backgroundColor:
-                currentLang === lang
-                  ? 'var(--color-primary)'
-                  : 'transparent',
+                currentLang === lang ? 'var(--color-primary)' : 'transparent',
               color:
                 currentLang === lang
                   ? '#ffffff'

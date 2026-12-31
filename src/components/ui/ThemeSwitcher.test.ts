@@ -70,7 +70,12 @@ describe('ThemeSwitcher', () => {
       const expectedLabel = i18n.t(THEME_LABEL_KEYS[themeName]);
       expect(btn.getAttribute('aria-label')).toBe(expectedLabel);
       expect(btn.getAttribute('title')).toBe(expectedLabel);
-      expect(btn.style.backgroundColor).not.toBe('');
+      expect(btn.className).toContain('min-w-[44px]');
+      expect(btn.className).toContain('min-h-[44px]');
+      const swatch = btn.querySelector('span') as HTMLSpanElement;
+      expect(swatch).not.toBeNull();
+      expect(swatch.getAttribute('aria-hidden')).toBe('true');
+      expect(swatch.style.backgroundColor).not.toBe('');
       expect(THEME_COLORS[themeName]).toBeTruthy();
     });
   });
@@ -85,7 +90,11 @@ describe('ThemeSwitcher', () => {
       const btn = buttons[index] as HTMLButtonElement;
       const isActive = themeName === secondTheme;
       expect(btn.getAttribute('aria-pressed')).toBe(String(isActive));
-      expect(btn.style.transform).toBe(isActive ? 'scale(1.15)' : 'scale(1)');
+      const swatch = btn.querySelector('span') as HTMLSpanElement;
+      expect(swatch).not.toBeNull();
+      expect(swatch.style.transform).toBe(
+        isActive ? 'scale(1.15)' : 'scale(1)'
+      );
     });
   });
 

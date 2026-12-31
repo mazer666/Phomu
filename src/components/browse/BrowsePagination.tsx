@@ -116,6 +116,7 @@ function PaginationButton({
       onClick={onClick}
       disabled={disabled}
       title={title}
+      aria-label={title}
       className="min-w-[44px] min-h-[44px] rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-sm font-black transition-all hover:bg-white/10 active:scale-95 disabled:opacity-20 disabled:pointer-events-none"
     >
       {icon}
