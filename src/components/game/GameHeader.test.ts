@@ -6,10 +6,20 @@ import i18n from '@/i18n/config';
 import type { GameMode } from '@/config/game-config';
 
 const routerPush = vi.hoisted(() => vi.fn());
+const mockReduceMotion = vi.hoisted(() => ({ value: false }));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: routerPush }),
 }));
+
+vi.mock('framer-motion', async () => {
+  const actual =
+    await vi.importActual<typeof import('framer-motion')>('framer-motion');
+  return {
+    ...actual,
+    useReducedMotion: () => mockReduceMotion.value,
+  };
+});
 
 import { GameHeader } from './GameHeader';
 
@@ -23,6 +33,7 @@ describe('GameHeader', () => {
     ).IS_REACT_ACT_ENVIRONMENT = true;
     vi.useFakeTimers();
     routerPush.mockClear();
+    mockReduceMotion.value = false;
     await i18n.changeLanguage('en');
     container = document.createElement('div');
     document.body.appendChild(container);
@@ -264,5 +275,30 @@ describe('GameHeader', () => {
     });
     expect(firstOnTimeUp).not.toHaveBeenCalled();
     expect(secondOnTimeUp).toHaveBeenCalledTimes(1);
+  });
+
+  it('activates urgency pulse at secondsLeft <= 10 and disables it when reduced motion is preferred', () => {
+    renderHeader({ roundNumber: 1, timeLimitSeconds: 11 });
+
+    const getTimerEl = () =>
+      container.querySelector('[role="timer"]') as HTMLElement | null;
+
+    expect(getTimerEl()?.getAttribute('data-urgent-pulse')).toBe('false');
+    expect(getTimerEl()?.style.color).toBe('var(--color-secondary)');
+
+    // Advance 1s -> 10s (urgent threshold)
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(getTimerEl()?.textContent).toBe('10');
+    expect(getTimerEl()?.style.color).toBe('var(--color-error)');
+    expect(getTimerEl()?.getAttribute('data-urgent-pulse')).toBe('true');
+
+    // With reduced motion enabled, pulse is disabled while error color remains
+    mockReduceMotion.value = true;
+    renderHeader({ roundNumber: 2, timeLimitSeconds: 10 });
+    expect(getTimerEl()?.textContent).toBe('10');
+    expect(getTimerEl()?.style.color).toBe('var(--color-error)');
+    expect(getTimerEl()?.getAttribute('data-urgent-pulse')).toBe('false');
   });
 });

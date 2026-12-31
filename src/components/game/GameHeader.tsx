@@ -13,7 +13,7 @@
 import { Icon } from '@/components/art/Icon';
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import type { GameMode } from '@/config/game-config';
 import type { TranslationKey } from '@/i18n/types';
@@ -72,6 +72,7 @@ interface TimerCountdownProps {
 
 function TimerCountdown({ initialSeconds, onTimeUp }: TimerCountdownProps) {
   const { t } = useTranslation();
+  const prefersReducedMotion = useReducedMotion();
   const [secondsLeft, setSecondsLeft] = useState(initialSeconds);
   const onTimeUpRef = useRef(onTimeUp);
 
@@ -95,18 +96,24 @@ function TimerCountdown({ initialSeconds, onTimeUp }: TimerCountdownProps) {
         ? 'var(--color-secondary)'
         : 'var(--color-error)';
 
+  const isUrgent = secondsLeft <= 10;
+  const shouldPulse = isUrgent && !prefersReducedMotion;
+
   return (
-    <div
+    <motion.div
       role="timer"
       className="text-3xl font-black tabular-nums min-w-[2.5ch] text-right"
       style={{
         color: timerColor,
         filter: `drop-shadow(0 0 8px ${timerColor}44)`,
       }}
+      animate={shouldPulse ? { scale: [1, 1.06, 1] } : { scale: 1 }}
+      transition={shouldPulse ? { repeat: Infinity, duration: 0.9 } : undefined}
+      data-urgent-pulse={shouldPulse ? 'true' : 'false'}
       aria-label={t('game.header.secondsLeft', { seconds: secondsLeft })}
     >
       {secondsLeft}
-    </div>
+    </motion.div>
   );
 }
 
