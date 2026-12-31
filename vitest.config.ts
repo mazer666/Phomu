@@ -33,14 +33,14 @@ export default defineConfig({
         'src/i18n/variant-keys.ts',
       ],
       // Measured with Node 26 + localStorage polyfill:
-      //   statements 53.31 % | branches 49.42 % | functions 47.76 % | lines 53.93 %
+      //   thresholds ratcheted to 55 / 50 / 49 / 55.
       // Thresholds sit safely below the measured values so ordinary
       // development does not trip the gate while preventing regression.
       thresholds: {
-        statements: 48,
-        branches: 44,
-        functions: 42,
-        lines: 48,
+        statements: 55,
+        branches: 50,
+        functions: 49,
+        lines: 55,
       },
     },
   },

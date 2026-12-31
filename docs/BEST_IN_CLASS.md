@@ -150,11 +150,11 @@ report (`npm run validate-catalog:report` →
 
 ## 9. Test coverage
 
-|                        |                                                                                                                                                                                                                                                              |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Target value**       | ≥ 80 % line coverage across `src/`, **every** core logic (`song-picker`, `qr-intent`, `game-store`, `censor-utils`, `ai-task-queue`) with a unit test, an E2E test that checks the core journey **by content** (not only the URL)                            |
-| **Measurement method** | `npm run test` (Vitest with v8 coverage); coverage threshold in `vitest.config.ts`                                                                                                                                                                           |
-| **Current state**      | **53.31 % statements, 49.42 % branches, 47.76 % functions, 53.93 % lines** across all measured files (`npx vitest run --coverage`). **64 test files, 472+ tests**, all green, with coverage thresholds ratcheted in `vitest.config.ts` (`48 / 44 / 42 / 48`) |
+|                        |                                                                                                                                                                                                                                                           |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Target value**       | ≥ 80 % line coverage across `src/`, **every** core logic (`song-picker`, `qr-intent`, `game-store`, `censor-utils`, `ai-task-queue`) with a unit test, an E2E test that checks the core journey **by content** (not only the URL)                         |
+| **Measurement method** | `npm run test` (Vitest with v8 coverage); coverage threshold in `vitest.config.ts`                                                                                                                                                                        |
+| **Current state**      | **59.92 % statements, 54.9 % branches, 53.24 % functions, 60.6 % lines** across all measured files (`npx vitest run --coverage`). **78 test files, 537 tests**, all green, with coverage thresholds ratcheted in `vitest.config.ts` (`55 / 50 / 49 / 55`) |
 
 **Fulfilled:** no, clearly not. Two concrete gaps:
 
