@@ -1,7 +1,7 @@
 # Phomu — Product specification (Requirements)
 
 **Requirements baseline:** 0.1
-**Status:** Product baseline — derived from the code state `feature/vocument-style-docs-and-i18n`, commit `d5b6422` (2026-10-25)
+**Status:** Product baseline — see [`project/project.yaml`](project/project.yaml) → `project.baseline_commit` (initially derived on 2026-10-25 at commit `d5b6422`)
 **Rule:** The requirements in this document are the truth for the behaviour of Phomu. Code that behaves differently is a bug in the code — not a silent change of the requirement.
 
 **Origin of this document:** The document was **derived from the code**, not from the legacy specifications. The predecessor documents (`LLM.md` as well as `specifications/*.md`) were moved on 25.10.2026 to `specifications/archive/*_archivstand_2026-10-25.md` and are **historical, no longer binding** (see `specifications/README.md`). The comparison with the archived state is listed in [Contradictions](#contradictions) with evidence. Every requirement names the path that proves it and the command with which it is checked. Where a rule is not yet tested, this is stated explicitly and the associated gap is tracked in [Open gaps](#open-gaps).

@@ -5,7 +5,7 @@ goal names a target value, a measurement method and the current state. What was 
 measured is marked as **"not measured"** — an estimated number would be worse than
 no number.
 
-**State of the measurements:** 2026-04 (branch `feature/vocument-style-docs-and-i18n`).
+**State of the measurements:** 2026-04 (baseline: see [`project/project.yaml`](../project/project.yaml) → `project.baseline_commit`).
 All values below come from commands that run in the repository; the command is given
 with every goal.
 

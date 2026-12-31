@@ -1075,7 +1075,7 @@ This document does not claim that the violations are already fixed.
 ### 11.3 The measured status of the web budget
 
 Quoted from [`../BEST_IN_CLASS.md`](../BEST_IN_CLASS.md) §3, measured there on
-2026-04 on branch `feature/vocument-style-docs-and-i18n`. **These values were
+2026-04 (baseline: see [`project/project.yaml`](../../project/project.yaml) → `project.baseline_commit`). **These values were
 not re-measured for this document.**
 
 | Target                                       | Measured                                              | Met?   |

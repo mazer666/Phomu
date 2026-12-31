@@ -206,8 +206,8 @@ rule visible; that is a follow-up decision of the owner.
 
 The rollback is **lossless**, because nothing is deleted:
 
-1. `git checkout -- .` (or `git restore .`) on the branch
-   `feature/vocument-style-docs-and-i18n` restores the state before the reform;
+1. `git checkout -- .` (or `git restore .`) on branch
+   `main` (originally the reform branch) restores the state before the reform;
    no conflict with the archived files arises.
 2. The moved files are moved back:
    `git mv specifications/archive/<name>_archivstand_2026-10-25.md specifications/<name>`

@@ -1,7 +1,7 @@
 # Phomu Roadmap
 
 **Roadmap version:** 0.1
-**Measurement baseline:** 2026-10-25, branch `feature/vocument-style-docs-and-i18n`, commit `d5b6422`
+**Measurement baseline:** see [`project/project.yaml`](project/project.yaml) → `project.baseline_commit` (initial M0/M1 measurements 2026-10-25 at commit `d5b6422`)
 **Current milestone:** M3 — Documentation, requirement and i18n reform (**IN PROGRESS**)
 **Machine-readable truth:** [`project/project.yaml`](project/project.yaml)
 

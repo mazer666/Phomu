@@ -2,7 +2,7 @@
 
 **Document version:** 1.0
 **Status:** Accepted — binding baseline for code reviews
-**Measurement date:** 2026-10-25, branch `feature/vocument-style-docs-and-i18n`
+**Measurement date:** 2026-10-25; baseline: see [`project/project.yaml`](project/project.yaml) → `project.baseline_commit`
 **Change rule:** Every deviation from the boundaries described here requires an
 ADR in `docs/adr/`. Every boundary that changes additionally requires an
 adjustment to `docs/adr/ADR-0001-schichten-und-abhaengigkeitsrichtung.md`.

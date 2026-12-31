@@ -28,6 +28,8 @@ const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const GATES = [
   { name: 'i18n completeness', script: 'check-i18n-completeness.mjs' },
   { name: 'Doc link check', script: 'check-doc-links.mjs' },
+  { name: 'Doc reference check', script: 'check-doc-refs.mjs' },
+  { name: 'Doc reference check (self-test)', script: 'check-doc-refs.mjs', args: ['--self-test'] },
   { name: 'File size', script: 'check-file-size.mjs' },
   { name: 'Documentation language', script: 'check-doc-language.mjs' },
   { name: 'Crate boundaries', script: 'check-crate-boundaries.mjs' },

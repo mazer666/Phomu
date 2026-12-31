@@ -4,7 +4,7 @@
 (every visible text comes from the translation), CORE-003 (no acceptance based on
 stubs), QA-003
 **Build/commit:** `d5b6422` (commit subject: `chore(catalog): Phomu-Katalog fortschreitend bereinigt`),
-Branch `feature/vocument-style-docs-and-i18n`; at the time of measurement the working tree contains
+baseline pointer: [`project/project.yaml`](../../project/project.yaml) → `project.baseline_commit`; at the time of measurement the working tree contains
 uncommitted changes from several parallel agents (documentation, i18n, security, UI).
 **Tester/agent roles:** QA & Test Engineer (measurement), in parallel: Docs Lead, i18n Engineer,
 Security & Privacy Manager

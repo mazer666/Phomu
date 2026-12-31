@@ -9,12 +9,14 @@
 # Where something is unknown, `null` stands with a comment — not a plausible
 # number.
 #
-# As of: 2026-10-25, branch feature/vocument-style-docs-and-i18n, commit d5b6422
+# Baseline: see project.baseline_commit and project.baseline_date below.
 
 project:
   name: 'Phomu'
   description: 'Hybrid music party game: physical QR cards plus web app.'
   baseline_version: '0.1'
+  baseline_commit: '8f3cbb317c2040550737f9c633c190032f74e1a8'
+  baseline_date: '2026-12-31'
 
   # Short status for tooling. Composed from completed_milestones and
   # milestones[].status (see below).

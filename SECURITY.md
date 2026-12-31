@@ -3,7 +3,7 @@
 **Project:** Phomu — hybrid music party game
 **Repository:** <https://github.com/mazer666/Phomu>
 **As of:** 2026-10-25
-**Applies to:** the state on branch `feature/vocument-style-docs-and-i18n`
+**Applies to:** the state on branch `main` (baseline: see [`project/project.yaml`](project/project.yaml) → `project.baseline_commit`)
 
 This document describes **what Phomu actually secures** and **what it does not
 secure**. Every statement under "What is already secured" is backed by a file and
