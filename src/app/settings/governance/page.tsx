@@ -1,5 +1,6 @@
 'use client';
 
+import { useId } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { useGameStore } from '@/stores/game-store';
@@ -113,14 +114,14 @@ function Header({
         {gameIsActive && onBackToGame && (
           <button
             onClick={onBackToGame}
-            className="px-4 py-2 rounded-xl bg-[var(--color-accent)] text-white text-sm font-black"
+            className="px-4 py-2 min-h-[44px] rounded-xl bg-[var(--color-accent)] text-white text-sm font-black"
           >
             {t('settings.toGame')}
           </button>
         )}
         <button
           onClick={onBack}
-          className="px-4 py-2 rounded-xl border border-[var(--color-border)] text-[var(--color-text)] text-sm font-black hover:bg-[var(--color-bg-secondary)]"
+          className="px-4 py-2 min-h-[44px] rounded-xl border border-[var(--color-border)] text-[var(--color-text)] text-sm font-black hover:bg-[var(--color-bg-secondary)]"
         >
           {t('settings.backToOverview')}
         </button>
@@ -152,7 +153,8 @@ function ToggleRow({
       </div>
       <button
         onClick={() => onChange(!value)}
-        className={`px-4 py-2 rounded-xl text-xs font-black shrink-0 ${value ? 'bg-[var(--color-error)]/15 text-[var(--color-error)] border border-[var(--color-error)]/30' : 'bg-[var(--color-bg)] text-[var(--color-text-secondary)] border border-[var(--color-border)]'}`}
+        aria-pressed={value}
+        className={`px-4 py-2 min-h-[44px] min-w-[44px] rounded-xl text-xs font-black shrink-0 ${value ? 'bg-[var(--color-error)]/15 text-[var(--color-error)] border border-[var(--color-error)]/30' : 'bg-[var(--color-bg)] text-[var(--color-text-secondary)] border border-[var(--color-border)]'}`}
       >
         {value ? t('settings.on') : t('settings.off')}
       </button>
@@ -171,15 +173,22 @@ function SelectRow({
   onChange: (value: string) => void;
   options: Array<{ value: string; label: string }>;
 }) {
+  const selectId = useId();
+
   return (
     <div>
-      <p className="text-xs uppercase tracking-widest font-black text-[var(--color-text-secondary)] mb-2">
+      <label
+        htmlFor={selectId}
+        className="block text-xs uppercase tracking-widest font-black text-[var(--color-text-secondary)] mb-2"
+      >
         {label}
-      </p>
+      </label>
       <select
+        id={selectId}
+        aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-text)] rounded-xl p-3 text-sm"
+        className="w-full min-h-[44px] bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-text)] rounded-xl p-3 text-sm"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>

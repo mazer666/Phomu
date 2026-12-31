@@ -73,10 +73,11 @@ export default function SettingsProfilePage() {
                   <input
                     type="text"
                     value={player.name}
+                    aria-label={t('common.player')}
                     onChange={(e) =>
                       updatePlayer(player.id, { name: e.target.value })
                     }
-                    className="bg-transparent border-none p-0 text-xl font-black w-full focus:ring-0"
+                    className="bg-transparent border-none p-0 text-xl font-black w-full min-h-[44px] rounded-lg focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
                   />
                 </div>
                 <button
@@ -85,7 +86,7 @@ export default function SettingsProfilePage() {
                       prev === player.id ? null : player.id
                     )
                   }
-                  className="shrink-0 px-3 py-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)] text-xs font-black"
+                  className="shrink-0 px-3 py-2 min-h-[44px] min-w-[44px] rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)] text-xs font-black"
                 >
                   {editingPlayerId === player.id
                     ? t('settings.profile.done')
@@ -106,7 +107,7 @@ export default function SettingsProfilePage() {
                           onClick={() =>
                             updatePlayer(player.id, { avatar: kind })
                           }
-                          className="w-9 h-9 rounded-lg flex items-center justify-center bg-[var(--color-bg)] border border-[var(--color-border)] hover:border-[var(--color-accent)]/50 transition-colors"
+                          className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg flex items-center justify-center bg-[var(--color-bg)] border border-[var(--color-border)] hover:border-[var(--color-accent)]/50 transition-colors"
                           aria-label={kind}
                         >
                           <PlayerSticker
@@ -128,7 +129,9 @@ export default function SettingsProfilePage() {
                         <button
                           key={color}
                           onClick={() => updatePlayer(player.id, { color })}
-                          className={`w-8 h-8 rounded-lg border-2 border-[var(--color-border)] ${player.color === color ? 'ring-2 ring-[var(--color-accent)] ring-offset-2 ring-offset-[var(--color-bg-card)]' : ''}`}
+                          aria-label={`${t('settings.profile.colorLabel')} ${color}`}
+                          aria-pressed={player.color === color}
+                          className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg border-2 border-[var(--color-border)] ${player.color === color ? 'ring-2 ring-[var(--color-accent)] ring-offset-2 ring-offset-[var(--color-bg-card)]' : ''}`}
                           style={{ backgroundColor: color }}
                         />
                       ))}
@@ -164,14 +167,14 @@ function Header({
         {gameIsActive && onBackToGame && (
           <button
             onClick={onBackToGame}
-            className="px-4 py-2 rounded-xl bg-[var(--color-accent)] text-white text-sm font-black"
+            className="px-4 py-2 min-h-[44px] rounded-xl bg-[var(--color-accent)] text-white text-sm font-black"
           >
             {t('settings.toGame')}
           </button>
         )}
         <button
           onClick={onBack}
-          className="px-4 py-2 rounded-xl border border-[var(--color-border)] text-[var(--color-text)] text-sm font-black hover:bg-[var(--color-bg-secondary)]"
+          className="px-4 py-2 min-h-[44px] rounded-xl border border-[var(--color-border)] text-[var(--color-text)] text-sm font-black hover:bg-[var(--color-bg-secondary)]"
         >
           {t('settings.backToOverview')}
         </button>

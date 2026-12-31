@@ -99,13 +99,13 @@ export default function SettingsAudioPage() {
         <div className="flex bg-[var(--color-bg)] border border-[var(--color-border)] p-1 rounded-xl">
           <button
             onClick={() => setPreferredPlayer('standard')}
-            className={`flex-1 py-2 rounded-lg text-xs font-black ${preferredPlayer === 'standard' ? 'bg-[var(--color-accent)] text-white' : 'text-[var(--color-text-secondary)]'}`}
+            className={`flex-1 py-2 min-h-[44px] rounded-lg text-xs font-black ${preferredPlayer === 'standard' ? 'bg-[var(--color-accent)] text-white' : 'text-[var(--color-text-secondary)]'}`}
           >
             {t('settings.audio.playerStandard')}
           </button>
           <button
             onClick={() => setPreferredPlayer('music')}
-            className={`flex-1 py-2 rounded-lg text-xs font-black ${preferredPlayer === 'music' ? 'bg-[var(--color-accent)] text-white' : 'text-[var(--color-text-secondary)]'}`}
+            className={`flex-1 py-2 min-h-[44px] rounded-lg text-xs font-black ${preferredPlayer === 'music' ? 'bg-[var(--color-accent)] text-white' : 'text-[var(--color-text-secondary)]'}`}
           >
             {t('settings.audio.playerMusic')}
           </button>
@@ -125,6 +125,7 @@ export default function SettingsAudioPage() {
           step={1}
           disabled={!musicEnabled}
           value={Math.round(musicVolume * 100)}
+          aria-label={t('game.settings.musicVolume')}
           onChange={(e) =>
             setAudioSettings({ musicVolume: Number(e.target.value) / 100 })
           }
@@ -143,6 +144,7 @@ export default function SettingsAudioPage() {
           step={1}
           disabled={!sfxEnabled}
           value={Math.round(sfxVolume * 100)}
+          aria-label={t('game.settings.sfxVolume')}
           onChange={(e) =>
             setAudioSettings({ sfxVolume: Number(e.target.value) / 100 })
           }
@@ -175,14 +177,14 @@ function Header({
         {gameIsActive && onBackToGame && (
           <button
             onClick={onBackToGame}
-            className="px-4 py-2 rounded-xl bg-[var(--color-accent)] text-white text-sm font-black"
+            className="px-4 py-2 min-h-[44px] rounded-xl bg-[var(--color-accent)] text-white text-sm font-black"
           >
             {t('settings.toGame')}
           </button>
         )}
         <button
           onClick={onBack}
-          className="px-4 py-2 rounded-xl border border-[var(--color-border)] text-[var(--color-text)] text-sm font-black hover:bg-[var(--color-bg-secondary)]"
+          className="px-4 py-2 min-h-[44px] rounded-xl border border-[var(--color-border)] text-[var(--color-text)] text-sm font-black hover:bg-[var(--color-bg-secondary)]"
         >
           {backLabel}
         </button>
@@ -209,7 +211,8 @@ function ToggleRow({
       </p>
       <button
         onClick={onToggle}
-        className={`px-3 py-1 rounded-lg text-xs font-black shrink-0 ${enabled ? 'bg-[var(--color-success)]/15 text-[var(--color-success)] border border-[var(--color-success)]/30' : 'bg-[var(--color-bg)] text-[var(--color-text-secondary)] border border-[var(--color-border)]'}`}
+        aria-pressed={enabled}
+        className={`px-3 py-1 min-h-[44px] min-w-[44px] rounded-lg text-xs font-black shrink-0 ${enabled ? 'bg-[var(--color-success)]/15 text-[var(--color-success)] border border-[var(--color-success)]/30' : 'bg-[var(--color-bg)] text-[var(--color-text-secondary)] border border-[var(--color-border)]'}`}
       >
         {enabled ? t('settings.on') : t('settings.off')}
       </button>

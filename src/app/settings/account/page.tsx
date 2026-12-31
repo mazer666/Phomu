@@ -135,14 +135,14 @@ function Header({
         {gameIsActive && onBackToGame && (
           <button
             onClick={onBackToGame}
-            className="px-4 py-2 rounded-xl bg-[var(--color-accent)] text-white text-sm font-black"
+            className="px-4 py-2 min-h-[44px] rounded-xl bg-[var(--color-accent)] text-white text-sm font-black"
           >
             {t('settings.toGame')}
           </button>
         )}
         <button
           onClick={onBack}
-          className="px-4 py-2 rounded-xl border border-[var(--color-border)] text-[var(--color-text)] text-sm font-black hover:bg-[var(--color-bg-secondary)]"
+          className="px-4 py-2 min-h-[44px] rounded-xl border border-[var(--color-border)] text-[var(--color-text)] text-sm font-black hover:bg-[var(--color-bg-secondary)]"
         >
           {t('settings.backToOverview')}
         </button>

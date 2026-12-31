@@ -69,14 +69,14 @@ export default function SettingsHubPage() {
           {gameIsActive && (
             <button
               onClick={() => router.push('/game')}
-              className="px-6 py-3 rounded-2xl bg-[var(--color-accent)] text-white font-black text-sm"
+              className="px-6 py-3 min-h-[44px] rounded-2xl bg-[var(--color-accent)] text-white font-black text-sm"
             >
               {t('settings.backToGame')}
             </button>
           )}
           <button
             onClick={() => router.back()}
-            className="px-6 py-3 rounded-2xl border border-[var(--color-border)] text-[var(--color-text)] font-black text-sm hover:bg-[var(--color-bg-secondary)]"
+            className="px-6 py-3 min-h-[44px] rounded-2xl border border-[var(--color-border)] text-[var(--color-text)] font-black text-sm hover:bg-[var(--color-bg-secondary)]"
           >
             {t('common.back')}
           </button>
