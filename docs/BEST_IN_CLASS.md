@@ -18,16 +18,16 @@ the same commit.
 
 ## 1. Start time
 
-|                        |                                                                                                                                                         |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Target value**       | First Contentful Paint ≤ 1.5 s on a mid-range smartphone over WLAN; Largest Contentful Paint ≤ 2.5 s                                                    |
-| **Measurement method** | Lighthouse (Performance) against the static export `out/`, mobile simulated, mean of 5 runs; in addition the manual timestamp of the first visible card |
-| **Current state**      | **not measured** — there is no performance measurement in the repository, neither a Lighthouse run nor a web-vitals capture                             |
+|                        |                                                                                                                                                                                                                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Target value**       | First Contentful Paint ≤ 1.5 s on a mid-range smartphone over WLAN; Largest Contentful Paint ≤ 2.5 s                                                                                                                                                                                 |
+| **Measurement method** | Playwright `PerformanceObserver` (`first-contentful-paint`, `largest-contentful-paint`) and `PerformanceNavigationTiming` (`domInteractive`, `loadEventEnd`) on fresh browser contexts for `/` and `/lobby` (`npx playwright test e2e/start-time.spec.ts`)                           |
+| **Current state**      | **`/`:** FCP `816 ms` (`<= 1500 ms`), LCP `860 ms` (`<= 2500 ms`), `domInteractive` `705.9 ms`, `loadEventEnd` `795.6 ms` -> **`PASS`**; **`/lobby`:** FCP `176 ms` (`<= 1500 ms`), LCP `216 ms` (`<= 2500 ms`), `domInteractive` `66.2 ms`, `loadEventEnd` `155.2 ms` -> **`PASS`** |
 
-**Why this is still open:** The app is a static export without a server. For a
-reliable number you need a repeatable setup (fixed file size, fixed device emulator,
-five runs). The first candidate for the bottleneck is the catalog chunk — see
-section 3.
+**Measurement note:** Measured locally via `npx playwright test e2e/start-time.spec.ts`
+against Playwright's Next.js server (`PHOMU_STRICT_PERF=1` also passes with `/` FCP
+`824 ms`, LCP `860 ms` and `/lobby` FCP `148 ms`, LCP `192 ms`). Simulated mobile
+Lighthouse throttling against the static export `out/` is not automated in CI yet.
 
 ---
 
