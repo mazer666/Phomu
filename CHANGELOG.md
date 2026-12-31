@@ -64,6 +64,19 @@ document state, not as a version history.
   `text-transform` to the `innerText` of the page. A leak that is set in
   capitals is a leak.
 
+### Fixed — The draw waits for the session of the core
+
+- The promise of the session of the core is no longer dropped between two runs
+  of the effect: a draw that reached the base before the session existed was
+  refused ("no game is running"), the message of the failure disappeared again
+  when the session finally opened, and the round stood in the drawing phase
+  without a visible reason (`src/hooks/useCoreSession.ts`).
+- The helper of the E2E clicks the button of the drawing phase again when the
+  click was lost: the button moves into the bar of the actions while the layout
+  of the page settles, and a click that lands in that very moment reaches a node
+  that is already gone (`e2e/support/game.ts`). The game itself is not changed
+  by this.
+
 ### Fixed — The failure of the session does not block the game any longer
 
 - A session of the core that could not be opened no longer locks the round:
