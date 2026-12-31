@@ -944,6 +944,207 @@ public func FfiConverterTypePhomuCapabilities_lower(_ value: PhomuCapabilities) 
 
 
 /**
+ * Browse-safe metadata of one song of the catalogue.
+ *
+ * WHY no hints, lyrics, hint evidence, or reveal prompt: those carry
+ * round spoilers. This view is only available outside active `Question`
+ * and `LockedIn` phases.
+ */
+public struct PhomuCatalogEntry {
+    /**
+     * The unique identifier of the song.
+     */
+    public var id: String
+    /**
+     * The title of the song.
+     */
+    public var title: String
+    /**
+     * The artist of the song.
+     */
+    public var artist: String
+    /**
+     * The release year of the song.
+     */
+    public var year: Int32
+    /**
+     * The genre of the song.
+     */
+    public var genre: String
+    /**
+     * The difficulty of the song.
+     */
+    public var difficulty: String
+    /**
+     * The identifiers of the packs the song belongs to.
+     */
+    public var packs: [String]
+    /**
+     * The identifiers of the modes the song supports.
+     */
+    public var supportedModes: [String]
+    /**
+     * Whether the song is on the physical card deck.
+     */
+    public var isQrCompatible: Bool
+    /**
+     * Whether the song carries lyric data.
+     */
+    public var hasLyrics: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * The unique identifier of the song.
+         */id: String, 
+        /**
+         * The title of the song.
+         */title: String, 
+        /**
+         * The artist of the song.
+         */artist: String, 
+        /**
+         * The release year of the song.
+         */year: Int32, 
+        /**
+         * The genre of the song.
+         */genre: String, 
+        /**
+         * The difficulty of the song.
+         */difficulty: String, 
+        /**
+         * The identifiers of the packs the song belongs to.
+         */packs: [String], 
+        /**
+         * The identifiers of the modes the song supports.
+         */supportedModes: [String], 
+        /**
+         * Whether the song is on the physical card deck.
+         */isQrCompatible: Bool, 
+        /**
+         * Whether the song carries lyric data.
+         */hasLyrics: Bool) {
+        self.id = id
+        self.title = title
+        self.artist = artist
+        self.year = year
+        self.genre = genre
+        self.difficulty = difficulty
+        self.packs = packs
+        self.supportedModes = supportedModes
+        self.isQrCompatible = isQrCompatible
+        self.hasLyrics = hasLyrics
+    }
+}
+
+#if compiler(>=6)
+extension PhomuCatalogEntry: Sendable {}
+#endif
+
+
+extension PhomuCatalogEntry: Equatable, Hashable {
+    public static func ==(lhs: PhomuCatalogEntry, rhs: PhomuCatalogEntry) -> Bool {
+        if lhs.id != rhs.id {
+            return false
+        }
+        if lhs.title != rhs.title {
+            return false
+        }
+        if lhs.artist != rhs.artist {
+            return false
+        }
+        if lhs.year != rhs.year {
+            return false
+        }
+        if lhs.genre != rhs.genre {
+            return false
+        }
+        if lhs.difficulty != rhs.difficulty {
+            return false
+        }
+        if lhs.packs != rhs.packs {
+            return false
+        }
+        if lhs.supportedModes != rhs.supportedModes {
+            return false
+        }
+        if lhs.isQrCompatible != rhs.isQrCompatible {
+            return false
+        }
+        if lhs.hasLyrics != rhs.hasLyrics {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
+        hasher.combine(title)
+        hasher.combine(artist)
+        hasher.combine(year)
+        hasher.combine(genre)
+        hasher.combine(difficulty)
+        hasher.combine(packs)
+        hasher.combine(supportedModes)
+        hasher.combine(isQrCompatible)
+        hasher.combine(hasLyrics)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePhomuCatalogEntry: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PhomuCatalogEntry {
+        return
+            try PhomuCatalogEntry(
+                id: FfiConverterString.read(from: &buf), 
+                title: FfiConverterString.read(from: &buf), 
+                artist: FfiConverterString.read(from: &buf), 
+                year: FfiConverterInt32.read(from: &buf), 
+                genre: FfiConverterString.read(from: &buf), 
+                difficulty: FfiConverterString.read(from: &buf), 
+                packs: FfiConverterSequenceString.read(from: &buf), 
+                supportedModes: FfiConverterSequenceString.read(from: &buf), 
+                isQrCompatible: FfiConverterBool.read(from: &buf), 
+                hasLyrics: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PhomuCatalogEntry, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.artist, into: &buf)
+        FfiConverterInt32.write(value.year, into: &buf)
+        FfiConverterString.write(value.genre, into: &buf)
+        FfiConverterString.write(value.difficulty, into: &buf)
+        FfiConverterSequenceString.write(value.packs, into: &buf)
+        FfiConverterSequenceString.write(value.supportedModes, into: &buf)
+        FfiConverterBool.write(value.isQrCompatible, into: &buf)
+        FfiConverterBool.write(value.hasLyrics, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePhomuCatalogEntry_lift(_ buf: RustBuffer) throws -> PhomuCatalogEntry {
+    return try FfiConverterTypePhomuCatalogEntry.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePhomuCatalogEntry_lower(_ value: PhomuCatalogEntry) -> RustBuffer {
+    return FfiConverterTypePhomuCatalogEntry.lower(value)
+}
+
+
+/**
  * The handle of an open catalogue.
  */
 public struct PhomuCatalogHandle {
@@ -4112,6 +4313,119 @@ extension PhomuError: Foundation.LocalizedError {
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 /**
+ * The decision of the base after the shell reports a playback outcome.
+ */
+
+public enum PhomuMediaOutcomeDecision {
+    
+    /**
+     * The candidate played successfully.
+     */
+    case played
+    /**
+     * Try the next candidate of the same kind.
+     */
+    case tryNext(
+        /**
+         * The index of the next candidate in the media plan.
+         */nextIndex: UInt32, 
+        /**
+         * The next candidate to try.
+         */candidate: PhomuMediaCandidate, 
+        /**
+         * The i18n message key describing the failure of the previous candidate.
+         */failureMessageKey: String
+    )
+    /**
+     * All candidates of this kind are exhausted.
+     */
+    case exhausted(
+        /**
+         * The i18n message key for the exhausted state.
+         */messageKey: String, 
+        /**
+         * The auto-skip countdown in seconds, if applicable.
+         */autoSkipSeconds: UInt32?
+    )
+}
+
+
+#if compiler(>=6)
+extension PhomuMediaOutcomeDecision: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePhomuMediaOutcomeDecision: FfiConverterRustBuffer {
+    typealias SwiftType = PhomuMediaOutcomeDecision
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PhomuMediaOutcomeDecision {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .played
+        
+        case 2: return .tryNext(nextIndex: try FfiConverterUInt32.read(from: &buf), candidate: try FfiConverterTypePhomuMediaCandidate.read(from: &buf), failureMessageKey: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 3: return .exhausted(messageKey: try FfiConverterString.read(from: &buf), autoSkipSeconds: try FfiConverterOptionUInt32.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: PhomuMediaOutcomeDecision, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .played:
+            writeInt(&buf, Int32(1))
+        
+        
+        case let .tryNext(nextIndex,candidate,failureMessageKey):
+            writeInt(&buf, Int32(2))
+            FfiConverterUInt32.write(nextIndex, into: &buf)
+            FfiConverterTypePhomuMediaCandidate.write(candidate, into: &buf)
+            FfiConverterString.write(failureMessageKey, into: &buf)
+            
+        
+        case let .exhausted(messageKey,autoSkipSeconds):
+            writeInt(&buf, Int32(3))
+            FfiConverterString.write(messageKey, into: &buf)
+            FfiConverterOptionUInt32.write(autoSkipSeconds, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePhomuMediaOutcomeDecision_lift(_ buf: RustBuffer) throws -> PhomuMediaOutcomeDecision {
+    return try FfiConverterTypePhomuMediaOutcomeDecision.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePhomuMediaOutcomeDecision_lower(_ value: PhomuMediaOutcomeDecision) -> RustBuffer {
+    return FfiConverterTypePhomuMediaOutcomeDecision.lower(value)
+}
+
+
+extension PhomuMediaOutcomeDecision: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
  * The classified intent of a scanned QR payload.
  */
 
@@ -4572,6 +4886,31 @@ fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypePhomuCatalogEntry: FfiConverterRustBuffer {
+    typealias SwiftType = [PhomuCatalogEntry]
+
+    public static func write(_ value: [PhomuCatalogEntry], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypePhomuCatalogEntry.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [PhomuCatalogEntry] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [PhomuCatalogEntry]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypePhomuCatalogEntry.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypePhomuMediaCandidate: FfiConverterRustBuffer {
     typealias SwiftType = [PhomuMediaCandidate]
 
@@ -4849,6 +5188,26 @@ public func phomuCapabilities(shell: PhomuCapabilities) -> PhomuCapabilities  {
 })
 }
 /**
+ * Browse-safe metadata of an open catalogue, optionally filtered by packs.
+ *
+ * WHY the active-round anti-spoiler guard: returning titles, artists, and
+ * years while any session using this catalogue is in `Question` or
+ * `LockedIn` would leak the answer of the running round.
+ *
+ * # Errors
+ * Returns `InvalidConfiguration` when the handle is unknown, or
+ * `NotAvailableInPhase` when any active session using this catalogue is in
+ * `Question` or `LockedIn`.
+ */
+public func phomuCatalogBrowse(handle: PhomuCatalogHandle, packs: [String])throws  -> [PhomuCatalogEntry]  {
+    return try  FfiConverterSequenceTypePhomuCatalogEntry.lift(try rustCallWithError(FfiConverterTypePhomuError_lift) {
+    uniffi_phomu_ffi_fn_func_phomu_catalog_browse(
+        FfiConverterTypePhomuCatalogHandle_lower(handle),
+        FfiConverterSequenceString.lower(packs),$0
+    )
+})
+}
+/**
  * Open a catalogue.
  *
  * # Errors
@@ -4898,6 +5257,22 @@ public func phomuMediaPlan(handle: PhomuSessionHandle)throws  -> PhomuMediaPlan 
     return try  FfiConverterTypePhomuMediaPlan_lift(try rustCallWithError(FfiConverterTypePhomuError_lift) {
     uniffi_phomu_ffi_fn_func_phomu_media_plan(
         FfiConverterTypePhomuSessionHandle_lower(handle),$0
+    )
+})
+}
+/**
+ * Report the playback outcome of a candidate in the running round's media plan.
+ *
+ * # Errors
+ * Returns `NoSongDrawn` when no song is drawn, or `InvalidConfiguration` when
+ * `candidate_index` is out of bounds or `outcome` is unknown.
+ */
+public func phomuMediaReportOutcome(handle: PhomuSessionHandle, candidateIndex: UInt32, outcome: String)throws  -> PhomuMediaOutcomeDecision  {
+    return try  FfiConverterTypePhomuMediaOutcomeDecision_lift(try rustCallWithError(FfiConverterTypePhomuError_lift) {
+    uniffi_phomu_ffi_fn_func_phomu_media_report_outcome(
+        FfiConverterTypePhomuSessionHandle_lower(handle),
+        FfiConverterUInt32.lower(candidateIndex),
+        FfiConverterString.lower(outcome),$0
     )
 })
 }
@@ -5462,6 +5837,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_phomu_ffi_checksum_func_phomu_capabilities() != 45928) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_phomu_ffi_checksum_func_phomu_catalog_browse() != 32567) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_phomu_ffi_checksum_func_phomu_catalog_open() != 4682) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -5472,6 +5850,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_phomu_ffi_checksum_func_phomu_media_plan() != 26191) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_phomu_ffi_checksum_func_phomu_media_report_outcome() != 50194) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_phomu_ffi_checksum_func_phomu_message_key() != 12864) {

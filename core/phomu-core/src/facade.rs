@@ -51,6 +51,7 @@ pub use phomu_catalog::{
     Confidence, CoverMode, Difficulty, Fallback, Links, Lyrics, Pack, PreviewTimestamp,
     RelationType, Selection, SelectionCriteria, Song, filter_pool, select_song,
 };
+pub use phomu_config::MEDIA_AUTO_SKIP_COUNTDOWN_SECONDS;
 pub use phomu_errors::{ErrorCode, PhomuError, Result};
 pub use phomu_i18n::{GameEvent, Language, MessageKey, message_key};
 pub use phomu_media::{

@@ -17,8 +17,10 @@
 //! let key = phomu_message_key("answer-correct".to_string());
 //! ```
 
-use phomu_core::facade::ErrorCode;
-use phomu_core::facade::{GameEvent, MediaPlan, MediaSource, MediaSources, PlaybackWindow};
+use phomu_core::facade::{
+    AutoSkipDecision, ErrorCode, GameEvent, MEDIA_AUTO_SKIP_COUNTDOWN_SECONDS, MediaPlan,
+    MediaSource, MediaSources, PlaybackWindow, ProviderCandidate, SessionState,
+};
 
 use crate::error::{PhomuError, failure};
 
@@ -55,20 +57,34 @@ const GAME_EVENTS: &[(&str, GameEvent)] = &[
     ("teams-shifted", GameEvent::TeamsShifted),
 ];
 
-/// The plan of the base for the media of the running round.
+/// The decision of the base after the shell reports a playback outcome.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum PhomuMediaOutcomeDecision {
+    /// The candidate played successfully.
+    Played,
+    /// Try the next candidate of the same kind.
+    TryNext {
+        /// The index of the next candidate in the media plan.
+        next_index: u32,
+        /// The next candidate to try.
+        candidate: PhomuMediaCandidate,
+        /// The i18n message key describing the failure of the previous candidate.
+        failure_message_key: String,
+    },
+    /// All candidates of this kind are exhausted.
+    Exhausted {
+        /// The i18n message key for the exhausted state.
+        message_key: String,
+        /// The auto-skip countdown in seconds, if applicable.
+        auto_skip_seconds: Option<u32>,
+    },
+}
+
+/// Build the core media plan for the currently drawn song of a session.
 ///
 /// # Errors
-/// Returns a failure when no song is drawn.
-#[uniffi::export]
-pub fn phomu_media_plan(handle: PhomuSessionHandle) -> Result<PhomuMediaPlan, PhomuError> {
-    let mut registry = session_of(handle.id)?;
-    let Some(entry) = registry.sessions.get_mut(&handle.id) else {
-        return Err(failure(
-            ErrorCode::InvalidConfiguration,
-            &[("session", &handle.id.to_string())],
-        ));
-    };
-    let state = entry.session.state();
+/// Returns `NoSongDrawn` when no song is drawn in the current round.
+fn build_core_media_plan(state: &SessionState) -> Result<MediaPlan, PhomuError> {
     let song = state
         .round
         .song
@@ -91,21 +107,99 @@ pub fn phomu_media_plan(handle: PhomuSessionHandle) -> Result<PhomuMediaPlan, Ph
             end_seconds: Some(preview.end),
         },
     };
-    let plan = MediaPlan::build(state.config.preferred_music_provider, &sources, window);
+    Ok(MediaPlan::build(
+        state.config.preferred_music_provider,
+        &sources,
+        window,
+    ))
+}
+
+/// Convert a core [`ProviderCandidate`] into the bridge DTO [`PhomuMediaCandidate`].
+fn to_bridge_candidate(candidate: &ProviderCandidate) -> PhomuMediaCandidate {
+    PhomuMediaCandidate {
+        source: source_name(candidate.source.clone()).to_string(),
+        kind: kind_name(candidate.kind).to_string(),
+        location: candidate.location.clone(),
+    }
+}
+
+/// The plan of the base for the media of the running round.
+///
+/// # Errors
+/// Returns a failure when no song is drawn.
+#[uniffi::export]
+pub fn phomu_media_plan(handle: PhomuSessionHandle) -> Result<PhomuMediaPlan, PhomuError> {
+    let mut registry = session_of(handle.id)?;
+    let Some(entry) = registry.sessions.get_mut(&handle.id) else {
+        return Err(failure(
+            ErrorCode::InvalidConfiguration,
+            &[("session", &handle.id.to_string())],
+        ));
+    };
+    let plan = build_core_media_plan(entry.session.state())?;
 
     Ok(PhomuMediaPlan {
-        candidates: plan
-            .candidates()
-            .iter()
-            .map(|candidate| PhomuMediaCandidate {
-                source: source_name(candidate.source.clone()).to_string(),
-                kind: kind_name(candidate.kind).to_string(),
-                location: candidate.location.clone(),
-            })
-            .collect(),
+        candidates: plan.candidates().iter().map(to_bridge_candidate).collect(),
         start_seconds: plan.window().start_seconds,
         end_seconds: plan.window().end_seconds,
     })
+}
+
+/// Report the playback outcome of a candidate in the running round's media plan.
+///
+/// # Errors
+/// Returns `NoSongDrawn` when no song is drawn, or `InvalidConfiguration` when
+/// `candidate_index` is out of bounds or `outcome` is unknown.
+#[uniffi::export]
+pub fn phomu_media_report_outcome(
+    handle: PhomuSessionHandle,
+    candidate_index: u32,
+    outcome: String,
+) -> Result<PhomuMediaOutcomeDecision, PhomuError> {
+    let registry = session_of(handle.id)?;
+    let Some(entry) = registry.sessions.get(&handle.id) else {
+        return Err(failure(
+            ErrorCode::InvalidConfiguration,
+            &[("session", &handle.id.to_string())],
+        ));
+    };
+    let plan = build_core_media_plan(entry.session.state())?;
+    let index = candidate_index as usize;
+    let Some(current) = plan.candidates().get(index) else {
+        return Err(failure(
+            ErrorCode::InvalidConfiguration,
+            &[("candidateIndex", &candidate_index.to_string())],
+        ));
+    };
+
+    let failure_event = match outcome.as_str() {
+        "played" => return Ok(PhomuMediaOutcomeDecision::Played),
+        "unavailable" => GameEvent::MediaUnavailable,
+        "blocked" => GameEvent::MediaBlocked,
+        "failed" => GameEvent::MediaFailed,
+        "timedOut" => GameEvent::MediaTimedOut,
+        _ => {
+            return Err(failure(
+                ErrorCode::InvalidConfiguration,
+                &[("outcome", &outcome)],
+            ));
+        }
+    };
+
+    match plan.next_candidate_with_index(index, current.kind) {
+        Some((next_index, next_candidate)) => Ok(PhomuMediaOutcomeDecision::TryNext {
+            next_index: next_index as u32,
+            candidate: to_bridge_candidate(next_candidate),
+            failure_message_key: phomu_core::facade::message_key(failure_event)
+                .as_str()
+                .to_string(),
+        }),
+        None => Ok(PhomuMediaOutcomeDecision::Exhausted {
+            message_key: ErrorCode::MediaProvidersExhausted.message_key().to_string(),
+            auto_skip_seconds: AutoSkipDecision::for_countdown(MEDIA_AUTO_SKIP_COUNTDOWN_SECONDS)
+                .seconds(),
+        }),
+    }
 }
 
 /// The i18n key of a game event.

@@ -172,10 +172,24 @@ impl MediaPlan {
     /// EXAMPLE: with a plan of a YouTube source and two alternatives, the
     /// first alternative follows the primary source.
     pub fn next_candidate(&self, index: usize, kind: ProviderKind) -> Option<&ProviderCandidate> {
+        self.next_candidate_with_index(index, kind)
+            .map(|(_, candidate)| candidate)
+    }
+
+    /// The index and the source that follow a failed one.
+    ///
+    /// Returns `None` when the chain of that kind is exhausted or `index` is
+    /// out of bounds.
+    pub fn next_candidate_with_index(
+        &self,
+        index: usize,
+        kind: ProviderKind,
+    ) -> Option<(usize, &ProviderCandidate)> {
         self.candidates
             .iter()
+            .enumerate()
             .skip(index.saturating_add(1))
-            .find(|candidate| candidate.kind == kind)
+            .find(|(_, candidate)| candidate.kind == kind)
     }
 
     /// The index of the first candidate of a kind.
@@ -353,5 +367,33 @@ mod tests {
             .filter(|candidate| candidate.location == "youtube")
             .count();
         assert_eq!(youtube, 1);
+    }
+
+    #[test]
+    fn next_candidate_with_index_positive_and_negative() {
+        let plan = MediaPlan::build(
+            MusicProvider::SpotifyFree,
+            &sources(),
+            PlaybackWindow::default(),
+        );
+        let first = plan.index_of_kind(ProviderKind::PreviewAudio).unwrap();
+        let (second, next) = plan
+            .next_candidate_with_index(first, ProviderKind::PreviewAudio)
+            .unwrap();
+        assert!(second > first);
+        assert_eq!(next.kind, ProviderKind::PreviewAudio);
+        assert_eq!(next.location, "amazon-preview");
+        assert!(
+            plan.next_candidate_with_index(second, ProviderKind::PreviewAudio)
+                .is_none()
+        );
+        assert!(
+            plan.next_candidate_with_index(plan.candidates().len(), ProviderKind::PreviewAudio)
+                .is_none()
+        );
+        assert!(
+            plan.next_candidate_with_index(usize::MAX, ProviderKind::PreviewAudio)
+                .is_none()
+        );
     }
 }

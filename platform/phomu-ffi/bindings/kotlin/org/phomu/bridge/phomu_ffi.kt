@@ -791,6 +791,10 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -814,6 +818,8 @@ fun uniffi_phomu_ffi_checksum_func_phomu_abi_versions(
 ): Short
 fun uniffi_phomu_ffi_checksum_func_phomu_capabilities(
 ): Short
+fun uniffi_phomu_ffi_checksum_func_phomu_catalog_browse(
+): Short
 fun uniffi_phomu_ffi_checksum_func_phomu_catalog_open(
 ): Short
 fun uniffi_phomu_ffi_checksum_func_phomu_catalog_packs(
@@ -821,6 +827,8 @@ fun uniffi_phomu_ffi_checksum_func_phomu_catalog_packs(
 fun uniffi_phomu_ffi_checksum_func_phomu_catalog_songs(
 ): Short
 fun uniffi_phomu_ffi_checksum_func_phomu_media_plan(
+): Short
+fun uniffi_phomu_ffi_checksum_func_phomu_media_report_outcome(
 ): Short
 fun uniffi_phomu_ffi_checksum_func_phomu_message_key(
 ): Short
@@ -939,6 +947,8 @@ fun uniffi_phomu_ffi_fn_func_phomu_abi_versions(uniffi_out_err: UniffiRustCallSt
 ): RustBuffer.ByValue
 fun uniffi_phomu_ffi_fn_func_phomu_capabilities(`shell`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_phomu_ffi_fn_func_phomu_catalog_browse(`handle`: RustBuffer.ByValue,`packs`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_phomu_ffi_fn_func_phomu_catalog_open(`source`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_phomu_ffi_fn_func_phomu_catalog_packs(`handle`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -946,6 +956,8 @@ fun uniffi_phomu_ffi_fn_func_phomu_catalog_packs(`handle`: RustBuffer.ByValue,un
 fun uniffi_phomu_ffi_fn_func_phomu_catalog_songs(`handle`: RustBuffer.ByValue,`packs`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_phomu_ffi_fn_func_phomu_media_plan(`handle`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_phomu_ffi_fn_func_phomu_media_report_outcome(`handle`: RustBuffer.ByValue,`candidateIndex`: Int,`outcome`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_phomu_ffi_fn_func_phomu_message_key(`event`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1149,6 +1161,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_phomu_ffi_checksum_func_phomu_capabilities() != 45928.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_phomu_ffi_checksum_func_phomu_catalog_browse() != 32567.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_phomu_ffi_checksum_func_phomu_catalog_open() != 4682.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1159,6 +1174,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_phomu_ffi_checksum_func_phomu_media_plan() != 26191.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_phomu_ffi_checksum_func_phomu_media_report_outcome() != 50194.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_phomu_ffi_checksum_func_phomu_message_key() != 12864.toShort()) {
@@ -1727,6 +1745,107 @@ public object FfiConverterTypePhomuCapabilities: FfiConverterRustBuffer<PhomuCap
             FfiConverterBoolean.write(value.`canEmbedAmazon`, buf)
             FfiConverterBoolean.write(value.`canOpenDeepLinks`, buf)
             FfiConverterBoolean.write(value.`canPlayInBackground`, buf)
+    }
+}
+
+
+
+/**
+ * Browse-safe metadata of one song of the catalogue.
+ *
+ * WHY no hints, lyrics, hint evidence, or reveal prompt: those carry
+ * round spoilers. This view is only available outside active `Question`
+ * and `LockedIn` phases.
+ */
+data class PhomuCatalogEntry (
+    /**
+     * The unique identifier of the song.
+     */
+    var `id`: kotlin.String, 
+    /**
+     * The title of the song.
+     */
+    var `title`: kotlin.String, 
+    /**
+     * The artist of the song.
+     */
+    var `artist`: kotlin.String, 
+    /**
+     * The release year of the song.
+     */
+    var `year`: kotlin.Int, 
+    /**
+     * The genre of the song.
+     */
+    var `genre`: kotlin.String, 
+    /**
+     * The difficulty of the song.
+     */
+    var `difficulty`: kotlin.String, 
+    /**
+     * The identifiers of the packs the song belongs to.
+     */
+    var `packs`: List<kotlin.String>, 
+    /**
+     * The identifiers of the modes the song supports.
+     */
+    var `supportedModes`: List<kotlin.String>, 
+    /**
+     * Whether the song is on the physical card deck.
+     */
+    var `isQrCompatible`: kotlin.Boolean, 
+    /**
+     * Whether the song carries lyric data.
+     */
+    var `hasLyrics`: kotlin.Boolean
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePhomuCatalogEntry: FfiConverterRustBuffer<PhomuCatalogEntry> {
+    override fun read(buf: ByteBuffer): PhomuCatalogEntry {
+        return PhomuCatalogEntry(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: PhomuCatalogEntry) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterString.allocationSize(value.`artist`) +
+            FfiConverterInt.allocationSize(value.`year`) +
+            FfiConverterString.allocationSize(value.`genre`) +
+            FfiConverterString.allocationSize(value.`difficulty`) +
+            FfiConverterSequenceString.allocationSize(value.`packs`) +
+            FfiConverterSequenceString.allocationSize(value.`supportedModes`) +
+            FfiConverterBoolean.allocationSize(value.`isQrCompatible`) +
+            FfiConverterBoolean.allocationSize(value.`hasLyrics`)
+    )
+
+    override fun write(value: PhomuCatalogEntry, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterString.write(value.`artist`, buf)
+            FfiConverterInt.write(value.`year`, buf)
+            FfiConverterString.write(value.`genre`, buf)
+            FfiConverterString.write(value.`difficulty`, buf)
+            FfiConverterSequenceString.write(value.`packs`, buf)
+            FfiConverterSequenceString.write(value.`supportedModes`, buf)
+            FfiConverterBoolean.write(value.`isQrCompatible`, buf)
+            FfiConverterBoolean.write(value.`hasLyrics`, buf)
     }
 }
 
@@ -4172,6 +4291,129 @@ public object FfiConverterTypePhomuError : FfiConverterRustBuffer<PhomuException
 
 
 /**
+ * The decision of the base after the shell reports a playback outcome.
+ */
+sealed class PhomuMediaOutcomeDecision {
+    
+    /**
+     * The candidate played successfully.
+     */
+    object Played : PhomuMediaOutcomeDecision()
+    
+    
+    /**
+     * Try the next candidate of the same kind.
+     */
+    data class TryNext(
+        /**
+         * The index of the next candidate in the media plan.
+         */
+        val `nextIndex`: kotlin.UInt, 
+        /**
+         * The next candidate to try.
+         */
+        val `candidate`: PhomuMediaCandidate, 
+        /**
+         * The i18n message key describing the failure of the previous candidate.
+         */
+        val `failureMessageKey`: kotlin.String) : PhomuMediaOutcomeDecision() {
+        companion object
+    }
+    
+    /**
+     * All candidates of this kind are exhausted.
+     */
+    data class Exhausted(
+        /**
+         * The i18n message key for the exhausted state.
+         */
+        val `messageKey`: kotlin.String, 
+        /**
+         * The auto-skip countdown in seconds, if applicable.
+         */
+        val `autoSkipSeconds`: kotlin.UInt?) : PhomuMediaOutcomeDecision() {
+        companion object
+    }
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePhomuMediaOutcomeDecision : FfiConverterRustBuffer<PhomuMediaOutcomeDecision>{
+    override fun read(buf: ByteBuffer): PhomuMediaOutcomeDecision {
+        return when(buf.getInt()) {
+            1 -> PhomuMediaOutcomeDecision.Played
+            2 -> PhomuMediaOutcomeDecision.TryNext(
+                FfiConverterUInt.read(buf),
+                FfiConverterTypePhomuMediaCandidate.read(buf),
+                FfiConverterString.read(buf),
+                )
+            3 -> PhomuMediaOutcomeDecision.Exhausted(
+                FfiConverterString.read(buf),
+                FfiConverterOptionalUInt.read(buf),
+                )
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: PhomuMediaOutcomeDecision) = when(value) {
+        is PhomuMediaOutcomeDecision.Played -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is PhomuMediaOutcomeDecision.TryNext -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterUInt.allocationSize(value.`nextIndex`)
+                + FfiConverterTypePhomuMediaCandidate.allocationSize(value.`candidate`)
+                + FfiConverterString.allocationSize(value.`failureMessageKey`)
+            )
+        }
+        is PhomuMediaOutcomeDecision.Exhausted -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`messageKey`)
+                + FfiConverterOptionalUInt.allocationSize(value.`autoSkipSeconds`)
+            )
+        }
+    }
+
+    override fun write(value: PhomuMediaOutcomeDecision, buf: ByteBuffer) {
+        when(value) {
+            is PhomuMediaOutcomeDecision.Played -> {
+                buf.putInt(1)
+                Unit
+            }
+            is PhomuMediaOutcomeDecision.TryNext -> {
+                buf.putInt(2)
+                FfiConverterUInt.write(value.`nextIndex`, buf)
+                FfiConverterTypePhomuMediaCandidate.write(value.`candidate`, buf)
+                FfiConverterString.write(value.`failureMessageKey`, buf)
+                Unit
+            }
+            is PhomuMediaOutcomeDecision.Exhausted -> {
+                buf.putInt(3)
+                FfiConverterString.write(value.`messageKey`, buf)
+                FfiConverterOptionalUInt.write(value.`autoSkipSeconds`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+/**
  * The classified intent of a scanned QR payload.
  */
 sealed class PhomuQrIntent {
@@ -4739,6 +4981,34 @@ public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.Str
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypePhomuCatalogEntry: FfiConverterRustBuffer<List<PhomuCatalogEntry>> {
+    override fun read(buf: ByteBuffer): List<PhomuCatalogEntry> {
+        val len = buf.getInt()
+        return List<PhomuCatalogEntry>(len) {
+            FfiConverterTypePhomuCatalogEntry.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<PhomuCatalogEntry>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypePhomuCatalogEntry.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<PhomuCatalogEntry>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypePhomuCatalogEntry.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypePhomuMediaCandidate: FfiConverterRustBuffer<List<PhomuMediaCandidate>> {
     override fun read(buf: ByteBuffer): List<PhomuMediaCandidate> {
         val len = buf.getInt()
@@ -5055,6 +5325,28 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     
 
         /**
+         * Browse-safe metadata of an open catalogue, optionally filtered by packs.
+         *
+         * WHY the active-round anti-spoiler guard: returning titles, artists, and
+         * years while any session using this catalogue is in `Question` or
+         * `LockedIn` would leak the answer of the running round.
+         *
+         * # Errors
+         * Returns `InvalidConfiguration` when the handle is unknown, or
+         * `NotAvailableInPhase` when any active session using this catalogue is in
+         * `Question` or `LockedIn`.
+         */
+    @Throws(PhomuException::class) fun `phomuCatalogBrowse`(`handle`: PhomuCatalogHandle, `packs`: List<kotlin.String>): List<PhomuCatalogEntry> {
+            return FfiConverterSequenceTypePhomuCatalogEntry.lift(
+    uniffiRustCallWithError(PhomuException) { _status ->
+    UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_catalog_browse(
+        FfiConverterTypePhomuCatalogHandle.lower(`handle`),FfiConverterSequenceString.lower(`packs`),_status)
+}
+    )
+    }
+    
+
+        /**
          * Open a catalogue.
          *
          * # Errors
@@ -5113,6 +5405,23 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCallWithError(PhomuException) { _status ->
     UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_media_plan(
         FfiConverterTypePhomuSessionHandle.lower(`handle`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Report the playback outcome of a candidate in the running round's media plan.
+         *
+         * # Errors
+         * Returns `NoSongDrawn` when no song is drawn, or `InvalidConfiguration` when
+         * `candidate_index` is out of bounds or `outcome` is unknown.
+         */
+    @Throws(PhomuException::class) fun `phomuMediaReportOutcome`(`handle`: PhomuSessionHandle, `candidateIndex`: kotlin.UInt, `outcome`: kotlin.String): PhomuMediaOutcomeDecision {
+            return FfiConverterTypePhomuMediaOutcomeDecision.lift(
+    uniffiRustCallWithError(PhomuException) { _status ->
+    UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_media_report_outcome(
+        FfiConverterTypePhomuSessionHandle.lower(`handle`),FfiConverterUInt.lower(`candidateIndex`),FfiConverterString.lower(`outcome`),_status)
 }
     )
     }

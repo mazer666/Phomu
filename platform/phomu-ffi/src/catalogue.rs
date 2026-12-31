@@ -19,7 +19,7 @@
 use phomu_catalog::{
     Confidence, CoverMode, Difficulty, Links, Lyrics, Pack, PreviewTimestamp, RelationType, Song,
 };
-use phomu_core::facade::ErrorCode;
+use phomu_core::facade::{ErrorCode, RoundPhase};
 
 use crate::error::{PhomuError, failure};
 
@@ -294,6 +294,93 @@ pub fn summary_of(song: &Song) -> PhomuSongSummary {
         is_qr_compatible: song.is_qr_compatible,
         has_lyrics: song.has_lyrics(),
     }
+}
+
+/// Browse-safe metadata of one song of the catalogue.
+///
+/// WHY no hints, lyrics, hint evidence, or reveal prompt: those carry
+/// round spoilers. This view is only available outside active `Question`
+/// and `LockedIn` phases.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PhomuCatalogEntry {
+    /// The unique identifier of the song.
+    pub id: String,
+    /// The title of the song.
+    pub title: String,
+    /// The artist of the song.
+    pub artist: String,
+    /// The release year of the song.
+    pub year: i32,
+    /// The genre of the song.
+    pub genre: String,
+    /// The difficulty of the song.
+    pub difficulty: String,
+    /// The identifiers of the packs the song belongs to.
+    pub packs: Vec<String>,
+    /// The identifiers of the modes the song supports.
+    pub supported_modes: Vec<String>,
+    /// Whether the song is on the physical card deck.
+    pub is_qr_compatible: bool,
+    /// Whether the song carries lyric data.
+    pub has_lyrics: bool,
+}
+
+/// The browse-safe metadata of one song, as the shell sees it.
+pub fn browse_entry_of(song: &Song) -> PhomuCatalogEntry {
+    PhomuCatalogEntry {
+        id: song.id.clone(),
+        title: song.title.clone(),
+        artist: song.artist.clone(),
+        year: song.year,
+        genre: song.genre.clone(),
+        difficulty: song.difficulty.as_str().to_string(),
+        packs: song.packs.clone(),
+        supported_modes: song.supported_modes.clone(),
+        is_qr_compatible: song.is_qr_compatible,
+        has_lyrics: song.has_lyrics(),
+    }
+}
+
+/// Browse-safe metadata of an open catalogue, optionally filtered by packs.
+///
+/// WHY the active-round anti-spoiler guard: returning titles, artists, and
+/// years while any session using this catalogue is in `Question` or
+/// `LockedIn` would leak the answer of the running round.
+///
+/// # Errors
+/// Returns `InvalidConfiguration` when the handle is unknown, or
+/// `NotAvailableInPhase` when any active session using this catalogue is in
+/// `Question` or `LockedIn`.
+#[uniffi::export]
+pub fn phomu_catalog_browse(
+    handle: PhomuCatalogHandle,
+    packs: Vec<String>,
+) -> Result<Vec<PhomuCatalogEntry>, PhomuError> {
+    let registry = crate::registry::catalogue_of(handle.id)?;
+    if registry.sessions.values().any(|entry| {
+        let s = entry.session.state();
+        entry.catalogue_id == Some(handle.id)
+            && !s.is_game_over
+            && matches!(s.round.phase, RoundPhase::Question | RoundPhase::LockedIn)
+    }) {
+        return Err(failure(
+            ErrorCode::NotAvailableInPhase,
+            &[("phase", "activeRound")],
+        ));
+    }
+    let Some(catalogue) = registry.catalogues.get(&handle.id) else {
+        return Err(failure(
+            ErrorCode::InvalidConfiguration,
+            &[("catalogue", &handle.id.to_string())],
+        ));
+    };
+    Ok(catalogue
+        .songs
+        .iter()
+        .filter(|song| packs.is_empty() || song.packs.iter().any(|pack| packs.contains(pack)))
+        .map(browse_entry_of)
+        .collect())
 }
 
 /// The information of one pack, as the shell sees it.

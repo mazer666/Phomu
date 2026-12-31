@@ -178,3 +178,29 @@ fn the_bindings_carry_abi_1_3_0_persistence_and_qr_symbols() {
     assert!(kotlin.contains("PhomuQrIntent"));
     assert!(swift.contains("PhomuQrIntent"));
 }
+
+#[test]
+fn the_bindings_carry_abi_1_4_0_browse_and_media_outcome_symbols() {
+    let kotlin = kotlin_source();
+    let swift = swift_source();
+    for fn_name in ["phomuCatalogBrowse", "phomuMediaReportOutcome"] {
+        assert!(
+            kotlin.contains(&format!("fun `{fn_name}`(")),
+            "Kotlin bindings missing {fn_name}"
+        );
+        assert!(
+            swift.contains(&format!("func {fn_name}(")),
+            "Swift bindings missing {fn_name}"
+        );
+    }
+    for type_name in ["PhomuCatalogEntry", "PhomuMediaOutcomeDecision"] {
+        assert!(
+            kotlin.contains(type_name),
+            "Kotlin bindings missing {type_name}"
+        );
+        assert!(
+            swift.contains(type_name),
+            "Swift bindings missing {type_name}"
+        );
+    }
+}

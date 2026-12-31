@@ -273,6 +273,11 @@ RustBuffer uniffi_phomu_ffi_fn_func_phomu_abi_versions(RustCallStatus *_Nonnull 
 RustBuffer uniffi_phomu_ffi_fn_func_phomu_capabilities(RustBuffer shell, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_CATALOG_BROWSE
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_CATALOG_BROWSE
+RustBuffer uniffi_phomu_ffi_fn_func_phomu_catalog_browse(RustBuffer handle, RustBuffer packs, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_CATALOG_OPEN
 #define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_CATALOG_OPEN
 RustBuffer uniffi_phomu_ffi_fn_func_phomu_catalog_open(RustBuffer source, RustCallStatus *_Nonnull out_status
@@ -291,6 +296,11 @@ RustBuffer uniffi_phomu_ffi_fn_func_phomu_catalog_songs(RustBuffer handle, RustB
 #ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_MEDIA_PLAN
 #define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_MEDIA_PLAN
 RustBuffer uniffi_phomu_ffi_fn_func_phomu_media_plan(RustBuffer handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_MEDIA_REPORT_OUTCOME
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_MEDIA_REPORT_OUTCOME
+RustBuffer uniffi_phomu_ffi_fn_func_phomu_media_report_outcome(RustBuffer handle, uint32_t candidate_index, RustBuffer outcome, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_MESSAGE_KEY
@@ -757,6 +767,12 @@ uint16_t uniffi_phomu_ffi_checksum_func_phomu_capabilities(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_CATALOG_BROWSE
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_CATALOG_BROWSE
+uint16_t uniffi_phomu_ffi_checksum_func_phomu_catalog_browse(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_CATALOG_OPEN
 #define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_CATALOG_OPEN
 uint16_t uniffi_phomu_ffi_checksum_func_phomu_catalog_open(void
@@ -778,6 +794,12 @@ uint16_t uniffi_phomu_ffi_checksum_func_phomu_catalog_songs(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_MEDIA_PLAN
 #define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_MEDIA_PLAN
 uint16_t uniffi_phomu_ffi_checksum_func_phomu_media_plan(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_MEDIA_REPORT_OUTCOME
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_MEDIA_REPORT_OUTCOME
+uint16_t uniffi_phomu_ffi_checksum_func_phomu_media_report_outcome(void
     
 );
 #endif
