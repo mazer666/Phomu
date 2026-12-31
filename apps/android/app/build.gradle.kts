@@ -513,7 +513,11 @@ dependencies {
 
     // The Java Native Access library: the AAR carries the native dispatcher
     // for the Android ABIs, the plain JAR carries it for the JVM tests.
-    implementation(libs.jna.android)
+    implementation(libs.jna.android) {
+        artifact {
+            type = "aar"
+        }
+    }
     testImplementation(libs.jna.desktop)
 
     testImplementation(libs.junit)

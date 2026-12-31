@@ -481,11 +481,13 @@ jobs:
         working-directory: apps/android
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.3.13750724
-        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:jacocoTestReport :app:assembleDebug
-      - name: Verify 16 KB ELF alignment of debug APK
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:jacocoTestReport :app:assembleDebug :app:bundleRelease
+      - name: Verify 16 KB ELF alignment of debug APK and release AAB
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.3.13750724
-        run: ./apps/android/scripts/check-16kb-alignment.sh apps/android/app/build/outputs/apk/debug/app-debug.apk
+        run: |
+          ./apps/android/scripts/check-16kb-alignment.sh apps/android/app/build/outputs/apk/debug/app-debug.apk
+          ./apps/android/scripts/check-16kb-alignment.sh apps/android/app/build/outputs/bundle/release/app-release.aab
       - name: Upload Android coverage report
         if: always()
         uses: actions/upload-artifact@v4
