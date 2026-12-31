@@ -80,7 +80,13 @@ export default function GamePage() {
   // The core owns the round: it draws the songs, evaluates the answers and
   // releases the solution. The shell never holds the catalogue
   // (docs/qa/QA-02-SPOILER-FREENESS.md, QA-SPO-001).
-  const { drawCard, releaseSolution, endRoundWithoutAnswer, closeRound } = useCoreRound();
+  const {
+    drawCard,
+    releaseSolution,
+    endRoundWithoutAnswer,
+    closeRound,
+    skipBrokenSong: skipBrokenSongInCore,
+  } = useCoreRound();
 
   // ── Time updater for the progress bar ─────────────────────────────
   useEffect(() => {
@@ -129,11 +135,7 @@ export default function GamePage() {
 
   // ── Handler: player has answered ──────────────────────────
   const handleAnswered = useCallback(
-    (
-      isCorrect: boolean,
-      pointsAwarded: number,
-      answeredInSeconds?: number
-    ) => {
+    (isCorrect: boolean, pointsAwarded: number, answeredInSeconds?: number) => {
       if (!pilotId) return;
 
       const answer: PlayerAnswer = {
@@ -203,7 +205,13 @@ export default function GamePage() {
       pointsAwarded: points,
     });
     awardPoints(pilotId, points);
-  }, [pilotId, currentAnswers, config.minPointsPerCorrect, submitAnswer, awardPoints]);
+  }, [
+    pilotId,
+    currentAnswers,
+    config.minPointsPerCorrect,
+    submitAnswer,
+    awardPoints,
+  ]);
 
   // ── Power user: discard the round / draw again ───────────────────
   const handleOverrideRedraw = useCallback(() => {
@@ -241,10 +249,10 @@ export default function GamePage() {
     setIsRerolling(true);
     // Wait for the animation, then skip the song
     setTimeout(() => {
-      skipBrokenSong();
+      void skipBrokenSongInCore();
       setIsRerolling(false);
     }, 2000);
-  }, [skipBrokenSong]);
+  }, [skipBrokenSongInCore]);
 
   const lastAnswer = currentAnswers[currentAnswers.length - 1];
 
@@ -278,108 +286,111 @@ export default function GamePage() {
 
   return (
     <GameActionsProvider phase={roundPhase}>
-    <div
-      // WHY the height: the phase of the round fills the space below the
-      // header and scrolls on its own — the page itself never scrolls, so
-      // the mode of the round is always completely on the screen.
-      className="phomu-game flex-1 min-h-0 overflow-hidden flex flex-col"
-      data-layout={layout.variant}
-      data-columns={layout.columns}
-      style={{ backgroundColor: 'var(--color-bg)', color: 'var(--color-text)' }}
-    >
-      {/* Juicy overlays */}
-      <FeedbackOverlay
-        isCorrect={lastAnswer?.isCorrect ?? null}
-        triggerKey={`${currentRound}:${currentAnswers.length}`}
-      />
-      <DiceAnimation isVisible={isRerolling} />
-      <LastRoundBanner
-        message={lastRoundBannerMsg}
-        onDismiss={() => {
-          setLastRoundBannerMsg(null);
-          nextRound();
+      <div
+        // WHY the height: the phase of the round fills the space below the
+        // header and scrolls on its own — the page itself never scrolls, so
+        // the mode of the round is always completely on the screen.
+        className="phomu-game flex-1 min-h-0 overflow-hidden flex flex-col"
+        data-layout={layout.variant}
+        data-columns={layout.columns}
+        style={{
+          backgroundColor: 'var(--color-bg)',
+          color: 'var(--color-text)',
         }}
-      />
-
-      {/* Header — over the full width in both orientations */}
-      <GameHeader
-        roundNumber={progressData.currentVal}
-        currentMode={currentMode}
-        pilotName={pilot?.name}
-        pilotAvatar={pilotAvatar}
-        pilotColor={pilot?.color}
-        timeLimitSeconds={
-          roundPhase === 'question' ? config.timeLimitSeconds : null
-        }
-        progressPercentage={progressData.percentage}
-        targetLabel={progressData.targetLabel}
-        onTimeUp={handleTimeUp}
-        onExit={handleExit}
-      />
-
-      {/* The failure of the game — the player sees it instead of a dead button */}
-      <GameErrorBanner />
-
-      {/* Body: the phase of the round, in the landscape next to the scoreboard */}
-      <GameBody
-        layout={layout}
-        players={players}
-        teams={teams}
-        teamMode={config.teamMode}
-        winCondition={config.winCondition}
-        onLeaveParty={handleExit}
-        onOpenFullSettings={() => router.push('/settings')}
       >
-        {/* Phase content with transition animation */}
-        <GamePhaseArea
-          roundPhase={roundPhase}
+        {/* Juicy overlays */}
+        <FeedbackOverlay
+          isCorrect={lastAnswer?.isCorrect ?? null}
+          triggerKey={`${currentRound}:${currentAnswers.length}`}
+        />
+        <DiceAnimation isVisible={isRerolling} />
+        <LastRoundBanner
+          message={lastRoundBannerMsg}
+          onDismiss={() => {
+            setLastRoundBannerMsg(null);
+            nextRound();
+          }}
+        />
+
+        {/* Header — over the full width in both orientations */}
+        <GameHeader
+          roundNumber={progressData.currentVal}
           currentMode={currentMode}
-          currentQuestion={currentQuestion}
-          currentReveal={currentReveal}
-          currentAnswers={currentAnswers}
+          pilotName={pilot?.name}
+          pilotAvatar={pilotAvatar}
+          pilotColor={pilot?.color}
+          timeLimitSeconds={
+            roundPhase === 'question' ? config.timeLimitSeconds : null
+          }
+          progressPercentage={progressData.percentage}
+          targetLabel={progressData.targetLabel}
+          onTimeUp={handleTimeUp}
+          onExit={handleExit}
+        />
+
+        {/* The failure of the game — the player sees it instead of a dead button */}
+        <GameErrorBanner />
+
+        {/* Body: the phase of the round, in the landscape next to the scoreboard */}
+        <GameBody
+          layout={layout}
           players={players}
           teams={teams}
-          config={config}
-          isGameOver={isGameOver}
-          playedSongIds={playedSongIds}
-          pilotName={pilot?.name}
-          pilotColor={pilot?.color}
-          nextPilotName={turnOrder.length > 1 ? nextPilot?.name : undefined}
-          nextPilotColor={nextPilot?.color}
-          onDraw={handleCardDrawn}
-          onAnswered={handleAnswered}
-          onReveal={handleReveal}
-          onReroll={handleReroll}
-          onNextRound={handleNextRound}
-          onEndGame={handleEndGame}
-          onOverrideCorrect={handleOverrideCorrect}
-          onOverrideRedraw={handleOverrideRedraw}
+          teamMode={config.teamMode}
+          winCondition={config.winCondition}
+          onLeaveParty={handleExit}
+          onOpenFullSettings={() => router.push('/settings')}
+        >
+          {/* Phase content with transition animation */}
+          <GamePhaseArea
+            roundPhase={roundPhase}
+            currentMode={currentMode}
+            currentQuestion={currentQuestion}
+            currentReveal={currentReveal}
+            currentAnswers={currentAnswers}
+            players={players}
+            teams={teams}
+            config={config}
+            isGameOver={isGameOver}
+            playedSongIds={playedSongIds}
+            pilotName={pilot?.name}
+            pilotColor={pilot?.color}
+            nextPilotName={turnOrder.length > 1 ? nextPilot?.name : undefined}
+            nextPilotColor={nextPilot?.color}
+            onDraw={handleCardDrawn}
+            onAnswered={handleAnswered}
+            onReveal={handleReveal}
+            onReroll={handleReroll}
+            onNextRound={handleNextRound}
+            onEndGame={handleEndGame}
+            onOverrideCorrect={handleOverrideCorrect}
+            onOverrideRedraw={handleOverrideRedraw}
+          />
+        </GameBody>
+
+        {/* Compact bottom bar; wider landscape screens use the side column. */}
+        <GameFloatingActions
+          onShowScoreboard={() => setShowScoreboard(true)}
+          onShowSettings={() => setShowInGameSettings(true)}
         />
-      </GameBody>
 
-      {/* Compact bottom bar; wider landscape screens use the side column. */}
-      <GameFloatingActions
-        onShowScoreboard={() => setShowScoreboard(true)}
-        onShowSettings={() => setShowInGameSettings(true)}
-      />
+        {/* Scoreboard overlay — the portrait only, the landscape has the column */}
+        <Scoreboard
+          players={players}
+          teams={teams}
+          teamMode={config.teamMode}
+          winCondition={config.winCondition}
+          isOpen={showScoreboard}
+          onClose={() => setShowScoreboard(false)}
+        />
 
-      {/* Scoreboard overlay — the portrait only, the landscape has the column */}
-      <Scoreboard
-        players={players}
-        teams={teams}
-        teamMode={config.teamMode}
-        winCondition={config.winCondition}
-        isOpen={showScoreboard}
-        onClose={() => setShowScoreboard(false)}
-      />
-
-      <InGameSettingsPanel
-        isOpen={showInGameSettings}
-        onClose={() => setShowInGameSettings(false)}
-        onLeaveParty={handleExit}
-        onOpenFullSettings={() => router.push('/settings')}
-      />
-    </div>
+        <InGameSettingsPanel
+          isOpen={showInGameSettings}
+          onClose={() => setShowInGameSettings(false)}
+          onLeaveParty={handleExit}
+          onOpenFullSettings={() => router.push('/settings')}
+        />
+      </div>
     </GameActionsProvider>
   );
 }

@@ -31,6 +31,7 @@ import {
   drawRandom,
   openSession,
   reveal,
+  skipBrokenSong as skipBrokenSongInBase,
   timeout,
 } from '@/core/session-service';
 import { isAnswersNotLocked } from '@/core/errors';
@@ -46,6 +47,8 @@ export interface CoreRound {
   endRoundWithoutAnswer: () => Promise<void>;
   /** Closes the round and prepares the next one. */
   closeRound: () => Promise<void>;
+  /** Skips a broken song — the base returns the round to the drawing phase. */
+  skipBrokenSong: () => Promise<void>;
 }
 
 /**
@@ -69,6 +72,7 @@ export function useCoreRound(): CoreRound {
   const nextRound = useGameStore((state) => state.nextRound);
   const setError = useGameStore((state) => state.setError);
   const clearError = useGameStore((state) => state.clearError);
+  const skipBrokenSongInShell = useGameStore((state) => state.skipBrokenSong);
   const started = useRef(false);
 
   // The core prepares a pack-aware timeline before drawing. The shell reads
@@ -202,5 +206,29 @@ export function useCoreRound(): CoreRound {
     nextRound();
   }, [nextRound, setCurrentMode, setError, clearError]);
 
-  return { drawCard, releaseSolution, endRoundWithoutAnswer, closeRound };
+  // WHY the base is asked first: the base holds the phase of the round. The
+  // shell may not move the round on its own — otherwise the base stays in
+  // the question phase and refuses the next song, and the round is stuck
+  // with an error on the screen (GAME-013).
+  const skipBrokenSong = useCallback(async () => {
+    try {
+      const view = await skipBrokenSongInBase();
+      if (view.mode) {
+        setCurrentMode(view.mode);
+      }
+      skipBrokenSongInShell();
+      clearError();
+    } catch (failure) {
+      console.error('the broken song could not be skipped', failure);
+      setError(GAME_ERROR_KEYS.drawFailed);
+    }
+  }, [setCurrentMode, setError, clearError, skipBrokenSongInShell]);
+
+  return {
+    drawCard,
+    releaseSolution,
+    endRoundWithoutAnswer,
+    closeRound,
+    skipBrokenSong,
+  };
 }

@@ -119,10 +119,28 @@ describe('Security headers (next.config.ts)', () => {
   });
 
   it('uses the origins documented in the code - the test fails if the code removes them', async () => {
-    const playerSource = await readFile(
-      new URL('../components/game/MusicPlayer.tsx', import.meta.url),
-      'utf-8'
-    );
+    // WHY the player is read from three files: the bootstrap of the player
+    // of YouTube lives in its own module, the players of the other
+    // providers in another one, and the shell of the player in the third.
+    // The test reads all of them — a gate that reads only one would miss
+    // an origin that moved.
+    const playerSource = [
+      await readFile(
+        new URL('../components/game/MusicPlayer.tsx', import.meta.url),
+        'utf-8'
+      ),
+      await readFile(
+        new URL('../components/game/music/youtube-player.ts', import.meta.url),
+        'utf-8'
+      ),
+      await readFile(
+        new URL(
+          '../components/game/music/ProviderPlayers.tsx',
+          import.meta.url
+        ),
+        'utf-8'
+      ),
+    ].join('\n');
     const cardSource = await readFile(
       new URL('../components/browse/SongCard.tsx', import.meta.url),
       'utf-8'

@@ -5,6 +5,10 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useGameStore } from '@/stores/game-store';
+import { skipBrokenSong as skipBrokenSongInCore } from './music/skip-song';
+import { usePlayerSettings } from './music/player-settings';
+import { useAutoSkip } from './music/auto-skip';
+import { ProviderPlayers } from './music/ProviderPlayers';
 import {
   extractAmazonTrackId,
   extractSpotifyTrackId,
@@ -52,41 +56,10 @@ interface MusicPlayerProps {
   className?: string;
 }
 
-interface YTPlayerInstance {
-  playVideo: () => void;
-  pauseVideo: () => void;
-  setVolume: (volume: number) => void;
-  mute: () => void;
-  unMute: () => void;
-  getCurrentTime: () => number;
-  getPlayerState: () => number;
-  destroy: () => void;
-}
-
-interface YTPlayerEvent {
-  target: YTPlayerInstance;
-  data: number;
-}
-
-declare global {
-  interface Window {
-    onYouTubeIframeAPIReady: () => void;
-    YT: {
-      Player: new (
-        element: HTMLElement | string,
-        options: Record<string, unknown>
-      ) => YTPlayerInstance;
-      PlayerState: {
-        UNSTARTED: number;
-        PLAYING: number;
-        PAUSED: number;
-        BUFFERING: number;
-        CUED: number;
-        ENDED: number;
-      };
-    };
-  }
-}
+// The types of the player live with the bootstrap of the player, so that
+// the API of YouTube is described in exactly one place.
+import type { YTPlayerEvent, YTPlayerInstance } from './music/youtube-player';
+import { createPlayerTarget, loadYouTubeApi } from './music/youtube-player';
 
 export function MusicPlayer({
   songId,
@@ -105,13 +78,8 @@ export function MusicPlayer({
   className = '',
 }: MusicPlayerProps) {
   const { t } = useTranslation();
-  const {
-    preferredPlayer,
-    preferredMusicProvider,
-    skipBrokenSong,
-    musicEnabled,
-    musicVolume,
-  } = useGameStore();
+  const { preferredPlayer, preferredMusicProvider, musicEnabled, musicVolume } =
+    useGameStore();
 
   const [playerState, setPlayerState] = useState<
     'loading' | 'playing' | 'error' | 'paused'
@@ -124,6 +92,15 @@ export function MusicPlayer({
   const playerRef = useRef<YTPlayerInstance | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const endCheckRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // WHY the settings live in refs: the callbacks of the API belong to the
+  // player that exists. A state value would freeze them, and the player
+  // would have to be built again for every change — which restarts the
+  // song in the middle of the round.
+  const settings = usePlayerSettings({
+    musicEnabled,
+    musicVolume,
+    playerState,
+  });
   const fallbackQueue = useMemo(
     () =>
       [youtubeLink, ...(youtubeAlternatives ?? [])]
@@ -133,13 +110,8 @@ export function MusicPlayer({
   );
   const [videoIndex, setVideoIndex] = useState(0);
   const videoId = fallbackQueue[videoIndex] ?? null;
-  const [key, setKey] = useState(0);
 
-  const [autoSkipCountdown, setAutoSkipCountdown] = useState<number | null>(
-    null
-  );
   const [reportStatus, setReportStatus] = useState<ReportStatus>('idle');
-  const skipTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const spotifyFreeAudioRef = useRef<HTMLAudioElement | null>(null);
   const amazonPrimeAudioRef = useRef<HTMLAudioElement | null>(null);
   const spotifyTrackId = useMemo(
@@ -155,9 +127,13 @@ export function MusicPlayer({
   const useSpotifyFree =
     preferredMusicProvider === 'spotify-free' && !!spotifyFreePreview;
   const useAmazonPreview =
-    preferredMusicProvider === 'amazon-music' && !amazonTrackId && !!amazonPrimePreview;
+    preferredMusicProvider === 'amazon-music' &&
+    !amazonTrackId &&
+    !!amazonPrimePreview;
   const useAmazonEmbed =
-    (preferredMusicProvider === 'amazon-music' || preferredMusicProvider === 'amazon-music-premium') && !!amazonTrackId;
+    (preferredMusicProvider === 'amazon-music' ||
+      preferredMusicProvider === 'amazon-music-premium') &&
+    !!amazonTrackId;
 
   const handleReportMissing = useCallback(() => {
     if (typeof window === 'undefined' || !songId) return;
@@ -241,20 +217,21 @@ export function MusicPlayer({
     youtubeLink,
   ]);
 
-  const startAutoSkipCountdown = useCallback(() => {
-    setAutoSkipCountdown(10);
-    if (skipTimerRef.current) clearInterval(skipTimerRef.current);
-    skipTimerRef.current = setInterval(() => {
-      setAutoSkipCountdown((prev) => {
-        if (prev === null || prev <= 1) {
-          if (skipTimerRef.current) clearInterval(skipTimerRef.current);
-          skipBrokenSong();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-  }, [skipBrokenSong]);
+  // WHY the core is asked first: the core holds the phase of the round. The
+  // helper does both — the core moves the round, the shell follows.
+  const skipTheSong = useCallback(async () => {
+    try {
+      await skipBrokenSongInCore();
+    } catch (failure) {
+      console.error('the broken song could not be skipped', failure);
+    }
+  }, []);
+
+  const {
+    secondsLeft: autoSkipCountdown,
+    startCountdown: startAutoSkipCountdown,
+    stopCountdown: stopAutoSkipCountdown,
+  } = useAutoSkip(() => void skipTheSong());
 
   const handleError = useCallback(() => {
     if (endCheckRef.current) clearInterval(endCheckRef.current);
@@ -266,8 +243,7 @@ export function MusicPlayer({
           `⚠️ MusicPlayer fallback ${next + 1}/${fallbackQueue.length}`
         );
         setPlayerState('loading');
-        setAutoSkipCountdown(null);
-        setKey((k) => k + 1);
+        stopAutoSkipCountdown();
         return next;
       }
 
@@ -276,19 +252,17 @@ export function MusicPlayer({
       startAutoSkipCountdown();
       return prev;
     });
-  }, [fallbackQueue.length, startAutoSkipCountdown]);
+  }, [fallbackQueue.length, startAutoSkipCountdown, stopAutoSkipCountdown]);
 
   const toggleDomain = useCallback(() => {
     // Clear skip timer if toggling
-    if (skipTimerRef.current) clearInterval(skipTimerRef.current);
-    setAutoSkipCountdown(null);
+    stopAutoSkipCountdown();
 
     setActiveDomain((prev) =>
       prev === 'www.youtube.com' ? 'music.youtube.com' : 'www.youtube.com'
     );
     setPlayerState('loading');
-    setKey((prev) => prev + 1);
-  }, []);
+  }, [stopAutoSkipCountdown]);
 
   useEffect(() => {
     if (
@@ -301,10 +275,20 @@ export function MusicPlayer({
     )
       return;
 
-    const initPlayer = () => {
-      if (!containerRef.current) return;
+    // WHY the host is captured here: the cleanup function runs later, and
+    // the ref may point to another node by then.
+    const host = containerRef.current;
 
-      playerRef.current = new window.YT.Player(containerRef.current, {
+    const initPlayer = () => {
+      if (!host) return;
+
+      // WHY the target is created here and not in the markup: the API of
+      // YouTube replaces the element it is given with an iframe. React
+      // must not own that element — the next removal would throw
+      // "removeChild" and tear down the page of the game.
+      const target = createPlayerTarget(host);
+
+      playerRef.current = new window.YT.Player(target, {
         height: '100%',
         width: '100%',
         videoId: videoId,
@@ -322,9 +306,11 @@ export function MusicPlayer({
           onReady: (event: YTPlayerEvent) => {
             setPlayerState('playing');
             event.target.setVolume(
-              Math.round(Math.max(0, Math.min(1, musicVolume)) * 100)
+              Math.round(
+                Math.max(0, Math.min(1, settings.current.musicVolume)) * 100
+              )
             );
-            if (!musicEnabled) {
+            if (!settings.current.musicEnabled) {
               event.target.mute();
               event.target.pauseVideo();
               setPlayerState('paused');
@@ -357,7 +343,7 @@ export function MusicPlayer({
               // Timeout to check if it ever starts
               setTimeout(() => {
                 if (
-                  playerState === 'loading' &&
+                  settings.current.playerState === 'loading' &&
                   playerRef.current?.getPlayerState() ===
                     (window.YT?.PlayerState?.UNSTARTED ?? -1)
                 ) {
@@ -370,38 +356,26 @@ export function MusicPlayer({
       });
     };
 
-    const loadApi = () => {
-      if (!window.YT) {
-        const tag = document.createElement('script');
-        tag.src = 'https://www.youtube.com/iframe_api';
-        const firstScriptTag = document.getElementsByTagName('script')[0];
-        firstScriptTag.parentNode?.insertBefore(tag, firstScriptTag);
-      }
-    };
-
-    loadApi();
-    if (window.YT && window.YT.Player) {
-      initPlayer();
-    } else {
-      window.onYouTubeIframeAPIReady = initPlayer;
-    }
+    loadYouTubeApi(initPlayer);
 
     return () => {
       if (endCheckRef.current) {
         clearInterval(endCheckRef.current);
         endCheckRef.current = null;
       }
-      if (skipTimerRef.current) {
-        clearInterval(skipTimerRef.current);
-        skipTimerRef.current = null;
-      }
+
       if (playerRef.current) {
         try {
           playerRef.current.destroy();
         } catch {
           /* noop */
         }
+        playerRef.current = null;
       }
+      // WHY the host is emptied here: the iframe belongs to the player
+      // that is destroyed. A host that keeps it would show two players
+      // after a fallback.
+      host?.replaceChildren();
     };
   }, [
     videoId,
@@ -409,9 +383,7 @@ export function MusicPlayer({
     startSeconds,
     endSeconds,
     handleError,
-    playerState,
-    musicEnabled,
-    musicVolume,
+    settings,
     useSpotifyPremium,
     useSpotifyFree,
     useAmazonPreview,
@@ -419,7 +391,13 @@ export function MusicPlayer({
   ]);
 
   useEffect(() => {
-    if (useSpotifyPremium || useSpotifyFree || useAmazonPreview || useAmazonEmbed) return;
+    if (
+      useSpotifyPremium ||
+      useSpotifyFree ||
+      useAmazonPreview ||
+      useAmazonEmbed
+    )
+      return;
     if (!playerRef.current) return;
     try {
       playerRef.current.setVolume(
@@ -474,12 +452,21 @@ export function MusicPlayer({
   }, [useAmazonPreview, musicEnabled, musicVolume, amazonPrimePreview]);
 
   const concealed = blurred && !videoRevealed;
-  const provider = useSpotifyPremium || useSpotifyFree ? 'Spotify'
-    : useAmazonEmbed || useAmazonPreview
-      ? (preferredMusicProvider === 'amazon-music-premium' ? 'Amazon Music Unlimited' : 'Amazon Music Prime')
-      : 'YouTube';
+  const provider =
+    useSpotifyPremium || useSpotifyFree
+      ? 'Spotify'
+      : useAmazonEmbed || useAmazonPreview
+        ? preferredMusicProvider === 'amazon-music-premium'
+          ? 'Amazon Music Unlimited'
+          : 'Amazon Music Prime'
+        : 'YouTube';
 
-  const providerUrl = providerTrackUrl(provider, spotifyTrackId, amazonTrackId, videoId);
+  const providerUrl = providerTrackUrl(
+    provider,
+    spotifyTrackId,
+    amazonTrackId,
+    videoId
+  );
 
   if (
     !videoId &&
@@ -499,185 +486,135 @@ export function MusicPlayer({
     <div
       className={`music-player-shell relative w-full aspect-video rounded-[2rem] overflow-hidden bg-black shadow-2xl ${className}`}
     >
-      <MusicPlayerDialog revealed={videoRevealed} onShow={() => setVideoRevealed(true)}
-        onHide={() => setVideoRevealed(false)} provider={provider} providerUrl={providerUrl} concealed={concealed}>
-      {/* Target Player Wrapper */}
-      <div inert={concealed} aria-hidden={concealed}
-        className={`w-full h-full transition-all duration-1000 origin-center ${!videoRevealed && blurred ? 'opacity-50 blur-[60px] scale-125 pointer-events-none' : 'opacity-100 blur-none scale-100'}`}
+      <MusicPlayerDialog
+        revealed={videoRevealed}
+        onShow={() => setVideoRevealed(true)}
+        onHide={() => setVideoRevealed(false)}
+        provider={provider}
+        providerUrl={providerUrl}
+        concealed={concealed}
       >
-        <div ref={containerRef} key={key} className="w-full h-full" />
-      </div>
+        {/* Target Player Wrapper */}
+        <div
+          inert={concealed}
+          aria-hidden={concealed}
+          className={`w-full h-full transition-all duration-1000 origin-center ${!videoRevealed && blurred ? 'opacity-50 blur-[60px] scale-125 pointer-events-none' : 'opacity-100 blur-none scale-100'}`}
+        >
+          <div ref={containerRef} className="w-full h-full" />
+        </div>
 
-      {/* Error / Region Lock Overlay */}
-      <AnimatePresence>
-        {playerState === 'error' && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#121215] p-6 text-center"
-          >
-            <div className="w-16 h-16 bg-red-500/20 rounded-3xl flex items-center justify-center mb-4 border border-red-500/30">
-              <span className="text-3xl text-red-500"><Icon name="warning" size={20} /></span>
-            </div>
-
-            <h2 className="text-xl font-black uppercase tracking-tight mb-1 text-red-500">
-              {t('game.music.lockedOrError')}
-            </h2>
-            <p className="text-xs text-white/40 max-w-sm mb-6 leading-relaxed">
-              {t('game.music.videoUnavailable')}
-            </p>
-
-            {fallbackQueue.length > 1 && (
-              <p className="text-[10px] text-white/30 mb-3 uppercase tracking-widest">
-                {t('game.music.fallbacksTested', {
-                  current: Math.min(videoIndex + 1, fallbackQueue.length),
-                  total: fallbackQueue.length,
-                })}
-              </p>
-            )}
-
-            {autoSkipCountdown !== null && (
-              <div className="mb-6 px-4 py-1.5 bg-red-500/20 text-red-400 text-[10px] font-black uppercase tracking-[0.2em] rounded-full animate-pulse border border-red-400/20">
-                {t('game.music.skipIn', { seconds: autoSkipCountdown })}
+        {/* Error / Region Lock Overlay */}
+        <AnimatePresence>
+          {playerState === 'error' && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#121215] p-6 text-center"
+            >
+              <div className="w-16 h-16 bg-red-500/20 rounded-3xl flex items-center justify-center mb-4 border border-red-500/30">
+                <span className="text-3xl text-red-500">
+                  <Icon name="warning" size={20} />
+                </span>
               </div>
-            )}
 
-            <div className="flex flex-col gap-3 w-full max-w-xs">
-              <button
-                onClick={() => skipBrokenSong()}
-                className="w-full bg-[var(--color-accent)] text-white h-14 rounded-2xl font-black text-xs uppercase tracking-widest hover:scale-105 active:scale-95 transition-all shadow-xl shadow-[var(--color-accent)]/20"
-              >
-                {t('game.music.skipNow')}
-              </button>
+              <h2 className="text-xl font-black uppercase tracking-tight mb-1 text-red-500">
+                {t('game.music.lockedOrError')}
+              </h2>
+              <p className="text-xs text-white/40 max-w-sm mb-6 leading-relaxed">
+                {t('game.music.videoUnavailable')}
+              </p>
 
-              <button
-                onClick={toggleDomain}
-                className="w-full py-3 text-[10px] font-black uppercase tracking-widest text-white/30 hover:text-white transition-colors"
-              >
-                {t('game.music.alternativePlayer', {
-                  variant: t(
-                    activeDomain === 'www.youtube.com'
-                      ? 'game.music.playerVariantMusic'
-                      : 'game.music.playerVariantStandard'
-                  ),
-                })}
-              </button>
+              {fallbackQueue.length > 1 && (
+                <p className="text-[10px] text-white/30 mb-3 uppercase tracking-widest">
+                  {t('game.music.fallbacksTested', {
+                    current: Math.min(videoIndex + 1, fallbackQueue.length),
+                    total: fallbackQueue.length,
+                  })}
+                </p>
+              )}
 
-              <button
-                onClick={handleReportMissing}
-                disabled={!songId}
-                className="w-full py-2.5 rounded-xl border border-white/20 text-[10px] font-black uppercase tracking-widest text-white/70 disabled:opacity-30 hover:bg-white/10 transition-colors min-h-[44px]"
-              >
-                {t('game.music.reportMissing')}
-              </button>
-            </div>
-          </motion.div>
+              {autoSkipCountdown !== null && (
+                <div className="mb-6 px-4 py-1.5 bg-red-500/20 text-red-400 text-[10px] font-black uppercase tracking-[0.2em] rounded-full animate-pulse border border-red-400/20">
+                  {t('game.music.skipIn', { seconds: autoSkipCountdown })}
+                </div>
+              )}
+
+              <div className="flex flex-col gap-3 w-full max-w-xs">
+                <button
+                  onClick={() => void skipTheSong()}
+                  className="w-full bg-[var(--color-accent)] text-white h-14 rounded-2xl font-black text-xs uppercase tracking-widest hover:scale-105 active:scale-95 transition-all shadow-xl shadow-[var(--color-accent)]/20"
+                >
+                  {t('game.music.skipNow')}
+                </button>
+
+                <button
+                  onClick={toggleDomain}
+                  className="w-full py-3 text-[10px] font-black uppercase tracking-widest text-white/30 hover:text-white transition-colors"
+                >
+                  {t('game.music.alternativePlayer', {
+                    variant: t(
+                      activeDomain === 'www.youtube.com'
+                        ? 'game.music.playerVariantMusic'
+                        : 'game.music.playerVariantStandard'
+                    ),
+                  })}
+                </button>
+
+                <button
+                  onClick={handleReportMissing}
+                  disabled={!songId}
+                  className="w-full py-2.5 rounded-xl border border-white/20 text-[10px] font-black uppercase tracking-widest text-white/70 disabled:opacity-30 hover:bg-white/10 transition-colors min-h-[44px]"
+                >
+                  {t('game.music.reportMissing')}
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {(preferredMusicProvider === 'spotify-free' ||
+          preferredMusicProvider === 'spotify-premium' ||
+          preferredMusicProvider === 'amazon-music' ||
+          preferredMusicProvider === 'amazon-music-premium') && (
+          <div className="music-provider-badge absolute left-4 top-3 z-30 rounded-lg border border-white/10 bg-black/60 px-2 py-1 text-[9px] font-bold text-white/80">
+            {preferredMusicProvider === 'spotify-free'
+              ? t('game.music.providerSpotifyFree')
+              : preferredMusicProvider === 'spotify-premium'
+                ? t('game.music.providerSpotifyPremium')
+                : preferredMusicProvider === 'amazon-music'
+                  ? t('game.music.providerAmazonPrime')
+                  : t('game.music.providerAmazonPremium')}
+          </div>
         )}
-      </AnimatePresence>
 
-      {(preferredMusicProvider === 'spotify-free' ||
-        preferredMusicProvider === 'spotify-premium' ||
-        preferredMusicProvider === 'amazon-music' ||
-        preferredMusicProvider === 'amazon-music-premium') && (
-        <div className="music-provider-badge absolute left-4 top-3 z-30 rounded-lg border border-white/10 bg-black/60 px-2 py-1 text-[9px] font-bold text-white/80">
-          {preferredMusicProvider === 'spotify-free'
-            ? t('game.music.providerSpotifyFree')
-            : preferredMusicProvider === 'spotify-premium'
-              ? t('game.music.providerSpotifyPremium')
-              : preferredMusicProvider === 'amazon-music'
-                ? t('game.music.providerAmazonPrime')
-                : t('game.music.providerAmazonPremium')}
-        </div>
-      )}
+        <ProviderPlayers
+          concealed={concealed}
+          spotifyTrackId={spotifyTrackId}
+          spotifyFreePreview={spotifyFreePreview}
+          amazonPrimePreview={amazonPrimePreview}
+          amazonTrackId={amazonTrackId}
+          amazonMusicLink={amazonMusicLink}
+          spotifyAudioRef={spotifyFreeAudioRef}
+          amazonAudioRef={amazonPrimeAudioRef}
+          useSpotifyFree={useSpotifyFree}
+          useAmazonPreview={useAmazonPreview}
+          useSpotifyPremium={useSpotifyPremium}
+          useAmazonEmbed={useAmazonEmbed}
+        />
 
-      {useSpotifyPremium && spotifyTrackId && (
-        <div data-provider-player aria-hidden={concealed} inert={concealed}
-          className={`music-provider-layer ${concealed ? 'is-concealed' : ''}`}>
-          <iframe
-            title={t('game.music.spotifyPremiumPlayerTitle')}
-            src={`https://open.spotify.com/embed/track/${spotifyTrackId}?utm_source=generator`}
-            width="100%"
-            height="100%"
-            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-            loading="lazy"
-            className="music-provider-iframe"
-          />
-        </div>
-      )}
-
-      {useSpotifyFree && spotifyFreePreview && (
-        <div data-provider-player aria-hidden={concealed} inert={concealed}
-          className={`music-provider-layer music-preview-layer ${concealed ? 'is-concealed' : ''}`}>
-          <audio
-            ref={spotifyFreeAudioRef}
-            src={spotifyFreePreview}
-            preload="auto"
-          />
-          <div className="text-center space-y-3">
-            <p className="text-lg font-black uppercase tracking-widest text-white">
-              {t('game.music.spotifyFreePreviewTitle')}
-            </p>
-            <p className="text-xs text-white/60 max-w-md">
-              {t('game.music.spotifyFreePreviewHint')}
-            </p>
+        {reportStatus !== 'idle' && (
+          <div className="absolute right-4 bottom-4 z-50 rounded-lg bg-black/70 px-2 py-1 text-[9px] font-bold text-white/80">
+            {reportStatus === 'sent' && t('game.music.reportSent')}
+            {reportStatus === 'rate-limited' &&
+              t('game.music.reportRateLimited')}
+            {reportStatus === 'duplicate' && t('game.music.reportDuplicate')}
           </div>
-        </div>
-      )}
-
-      {useAmazonPreview && amazonPrimePreview && (
-        <div data-provider-player aria-hidden={concealed} inert={concealed}
-          className={`music-provider-layer music-preview-layer ${concealed ? 'is-concealed' : ''}`}>
-          <audio
-            ref={amazonPrimeAudioRef}
-            src={amazonPrimePreview}
-            preload="auto"
-          />
-          <div className="text-center space-y-3">
-            <p className="text-lg font-black uppercase tracking-widest text-white">
-              {t('game.music.amazonPrimePreviewTitle')}
-            </p>
-            <p className="text-xs text-white/60 max-w-md">
-              {t('game.music.amazonPrimePreviewHint')}
-            </p>
-            {amazonMusicLink && (
-              <a
-                href={amazonMusicLink}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-block mt-1 rounded-xl border border-white/20 px-3 py-2 text-[10px] font-black uppercase tracking-widest text-white/80 hover:bg-white/10"
-              >
-                {t('game.music.openAtAmazon')}
-              </a>
-            )}
-          </div>
-        </div>
-      )}
-
-      {useAmazonEmbed && amazonTrackId && (
-        <div data-provider-player aria-hidden={concealed} inert={concealed}
-          className={`music-provider-layer ${concealed ? 'is-concealed' : ''}`}>
-          <iframe
-            title={t('game.music.amazonPremiumPlayerTitle')}
-            src={`https://music.amazon.com/embed/track/${amazonTrackId}?marketplaceId=A1PA6795UKMFR9&musicTerritory=DE`}
-            width="100%"
-            height="100%"
-            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-            loading="lazy"
-            className="music-provider-iframe"
-          />
-        </div>
-      )}
-
-      {reportStatus !== 'idle' && (
-        <div className="absolute right-4 bottom-4 z-50 rounded-lg bg-black/70 px-2 py-1 text-[9px] font-bold text-white/80">
-          {reportStatus === 'sent' && t('game.music.reportSent')}
-          {reportStatus === 'rate-limited' && t('game.music.reportRateLimited')}
-          {reportStatus === 'duplicate' && t('game.music.reportDuplicate')}
-        </div>
-      )}
+        )}
       </MusicPlayerDialog>
       {/* The fresh handle always starts at the left after hiding the player. */}
-      {blurred && !videoRevealed && <SwipeToShow onReveal={() => setVideoRevealed(true)} />}
+      {blurred && !videoRevealed && (
+        <SwipeToShow onReveal={() => setVideoRevealed(true)} />
+      )}
     </div>
   );
 }

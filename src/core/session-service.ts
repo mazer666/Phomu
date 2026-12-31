@@ -30,6 +30,7 @@ import {
   removeTimelineYear,
   revealRound,
   startGame,
+  skipBrokenSong as skipBrokenSongInBase,
   submitChoice,
   timeoutRound,
 } from './phomu-core';
@@ -252,6 +253,24 @@ export async function timeout(): Promise<RoundReveal> {
     throw new Error('no game is running');
   }
   return timeoutRound(session);
+}
+
+/**
+ * Skips a broken song and returns the round to the drawing phase.
+ *
+ * WHY the base owns the skip: the base holds the phase of the round. A
+ * shell that moves the round on its own leaves the base in the question
+ * phase, and the base refuses the next song — the round is stuck with an
+ * error on the screen (GAME-013).
+ *
+ * @returns The drawing view of the base — with the intent to draw, if
+ * the song was drawn and not scanned.
+ */
+export async function skipBrokenSong(): Promise<RoundDrawing> {
+  if (session === null) {
+    throw new Error('no game is running');
+  }
+  return skipBrokenSongInBase(session);
 }
 
 /**

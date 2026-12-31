@@ -29,6 +29,7 @@ import init, {
   phomu_session_new,
   phomu_session_next_round,
   phomu_session_reveal,
+  phomu_session_skip_broken_song,
   phomu_session_start,
   phomu_session_submit,
 } from './generated/phomu_wasm.js';
@@ -198,7 +199,9 @@ export function addTimelineYear(handle: bigint, year: number): number[] {
  * @returns The reveal of the round.
  */
 export function timeoutRound(handle: bigint): RoundReveal {
-  return callBridge(() => parseBridge<RoundReveal>(phomu_session_timeout(handle)));
+  return callBridge(() =>
+    parseBridge<RoundReveal>(phomu_session_timeout(handle))
+  );
 }
 
 /**
@@ -236,7 +239,23 @@ export function createSession(
  * Starts the game in the base.
  */
 export function startGame(handle: bigint, nowMs: number): RoundDrawing {
-  return callBridge(() => parseBridge<RoundDrawing>(phomu_session_start(handle, nowMs)));
+  return callBridge(() =>
+    parseBridge<RoundDrawing>(phomu_session_start(handle, nowMs))
+  );
+}
+
+/**
+ * Skips a broken song and returns the round to the drawing phase.
+ *
+ * WHY the core owns the skip: the core holds the phase of the round. A
+ * shell that skips a song on its own leaves the core in the question
+ * phase, and the core refuses the next song — the round would be stuck
+ * with an error on the screen.
+ */
+export function skipBrokenSong(handle: bigint): RoundDrawing {
+  return callBridge(() =>
+    parseBridge<RoundDrawing>(phomu_session_skip_broken_song(handle))
+  );
 }
 
 /**
@@ -245,15 +264,22 @@ export function startGame(handle: bigint, nowMs: number): RoundDrawing {
  * WHY the result has no field for the solution: the base builds the question
  * view model and the bridge hands it over unchanged.
  */
-export function drawRound(handle: bigint, source: 'random' | 'qr'): RoundQuestion {
-  return callBridge(() => parseBridge<RoundQuestion>(phomu_session_draw(handle, source)));
+export function drawRound(
+  handle: bigint,
+  source: 'random' | 'qr'
+): RoundQuestion {
+  return callBridge(() =>
+    parseBridge<RoundQuestion>(phomu_session_draw(handle, source))
+  );
 }
 
 /**
  * Draws a song by its identifier — the flow of a scanned card.
  */
 export function drawRoundById(handle: bigint, songId: string): RoundQuestion {
-  return callBridge(() => parseBridge<RoundQuestion>(phomu_session_draw_by_id(handle, songId)));
+  return callBridge(() =>
+    parseBridge<RoundQuestion>(phomu_session_draw_by_id(handle, songId))
+  );
 }
 
 /**
@@ -270,7 +296,11 @@ export function submitChoice(
 ): AnswerResult {
   return callBridge(() =>
     parseBridge<AnswerResult>(
-      phomu_session_submit(handle, JSON.stringify(choice), answeredInSeconds ?? null)
+      phomu_session_submit(
+        handle,
+        JSON.stringify(choice),
+        answeredInSeconds ?? null
+      )
     )
   );
 }
@@ -287,7 +317,9 @@ export function submitChoice(
  * @returns What the shell has to draw.
  */
 export function applyCheat(handle: bigint, cheat: CheatKind): CheatOutcome {
-  return callBridge(() => parseBridge<CheatOutcome>(phomu_session_cheat(handle, cheat)));
+  return callBridge(() =>
+    parseBridge<CheatOutcome>(phomu_session_cheat(handle, cheat))
+  );
 }
 
 /**
@@ -314,14 +346,18 @@ export function discloseIdentity(handle: bigint): SongIdentity | null {
  * Releases the solution of the round.
  */
 export function revealRound(handle: bigint): RoundReveal {
-  return callBridge(() => parseBridge<RoundReveal>(phomu_session_reveal(handle)));
+  return callBridge(() =>
+    parseBridge<RoundReveal>(phomu_session_reveal(handle))
+  );
 }
 
 /**
  * Closes the round and prepares the next one.
  */
 export function nextRound(handle: bigint, nowMs: number): RoundView {
-  return callBridge(() => parseBridge<RoundView>(phomu_session_next_round(handle, nowMs)));
+  return callBridge(() =>
+    parseBridge<RoundView>(phomu_session_next_round(handle, nowMs))
+  );
 }
 
 /**
