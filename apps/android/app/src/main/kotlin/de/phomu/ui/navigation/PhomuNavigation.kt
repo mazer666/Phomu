@@ -114,6 +114,14 @@ fun PhomuNavigation(
         }
 
         composable(Routes.GAME) {
+            LaunchedEffect(gameState.phase, gameState.isGameOver) {
+                if (gameState.phase == GamePhase.Scoring || gameState.isGameOver) {
+                    navController.navigate(Routes.GAME_OVER) {
+                        popUpTo(Routes.GAME) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+            }
             GameScreen(
                 state = gameState,
                 strings = strings,
@@ -202,7 +210,7 @@ fun GameMediaEffect(
     phase: GamePhase,
 ) {
     LaunchedEffect(phase) {
-        if (phase != GamePhase.Drawing && phase != GamePhase.Question) {
+        if (!shouldFetchMediaPlan(phase)) {
             player.stop()
             return@LaunchedEffect
         }
@@ -213,3 +221,11 @@ fun GameMediaEffect(
         player.play(candidate.location, plan.startSeconds)
     }
 }
+
+/**
+ * Whether the shell should query the media plan for the given [phase].
+ *
+ * WHY only [GamePhase.Question]: before a song is drawn ([GamePhase.Drawing])
+ * the base has no active song and throws `NoSongDrawn`.
+ */
+internal fun shouldFetchMediaPlan(phase: GamePhase): Boolean = phase == GamePhase.Question

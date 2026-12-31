@@ -191,6 +191,12 @@ class GameController(
         val session = bridge.newSession(config, players, teams, catalogue, seed(), now())
         handle = session
         val view = bridge.start(session, now())
+        mutableState.update {
+            it.copy(
+                isGameOver = false,
+                winnerId = null,
+            )
+        }
         publish(view)
     }
 
@@ -216,7 +222,7 @@ class GameController(
         answeredInSeconds: Int?,
     ): BridgeFailure? = runCommand {
         val session = requireHandle()
-        val scores = bridge.answer(session, answer, answeredInSeconds)
+        bridge.answer(session, answer, answeredInSeconds)
         // WHY the lock is asked for: the core refuses the reveal of a round
         // whose answers are not locked in. The shell therefore asks the core
         // to lock them in — and the core decides whether it may: a round with
@@ -226,10 +232,15 @@ class GameController(
         // an answer is missing, and that is not a failure of the round — it
         // is the state of the round.
         val locked = runCatching { bridge.lockAnswers(session) }.isSuccess
+        // WHY snapshot instead of ScoreSnapshot.players: ScoreSnapshot only
+        // contains the answering player and may omit names or other players.
+        val snapshot = runCatching { bridge.snapshot(session) }.getOrNull()
         mutableState.update {
             it.copy(
                 answersLocked = locked,
-                players = scores.players.toPlayerScores(),
+                players = snapshot?.players?.toPlayerScores() ?: it.players,
+                teams = snapshot?.teamScores?.toTeamScores() ?: it.teams,
+                roundCount = snapshot?.roundCount?.toInt() ?: it.roundCount,
             )
         }
     }
@@ -247,16 +258,11 @@ class GameController(
         // round could never be revealed.
         bridge.lockAnswers(session)
         val reveal = bridge.reveal(session)
-        // WHY the year joins the timeline: the base decides what happens with
-        // the timeline, and the shell carries the decision out. The year of a
-        // correct answer joins the timeline of the round — and it has to be
-        // the base that holds the timeline, or the two drift apart and the
-        // base refuses the next answer.
-        val years = if (reveal.isCorrect) {
-            bridge.addTimelineYear(session, reveal.year)
-        } else {
-            mutableState.value.timelineYears
-        }
+        // WHY context() instead of addTimelineYear(): Session::submit_answer
+        // in the core already applies the timeline year on a correct Timeline
+        // answer, so the shell only reads the updated timeline from the core.
+        val years = runCatching { bridge.context(session).timelineYears }
+            .getOrDefault(mutableState.value.timelineYears)
         mutableState.update {
             it.copy(
                 phase = GamePhase.Reveal,
@@ -392,7 +398,7 @@ class GameController(
      */
     fun mediaPlan(): MediaPlan? {
         val session = handle ?: return null
-        val plan = bridge.mediaPlan(session)
+        val plan = runCatching { bridge.mediaPlan(session) }.getOrNull() ?: return null
         return MediaPlan(
             candidates = plan.candidates.map {
                 MediaCandidate(source = it.source, kind = it.kind, location = it.location)
@@ -405,11 +411,26 @@ class GameController(
     /**
      * The scores of the session, read from the base.
      *
-     * @return the scores, or `null` when there is no session
+     * @return the failure of the base, if there was one
      */
-    fun refreshScores() {
-        val session = handle ?: return
+    fun refreshScores(): BridgeFailure? = runCommand {
+        val session = handle ?: return@runCommand
         val snapshot = bridge.snapshot(session)
+        mutableState.update {
+            it.copy(
+                players = snapshot.players.toPlayerScores(),
+                teams = snapshot.teamScores.toTeamScores(),
+                roundCount = snapshot.roundCount.toInt(),
+            )
+        }
+    }
+
+    /**
+     * Refreshes scores from the session snapshot without clearing or throwing
+     * on transient bridge errors.
+     */
+    private fun refreshScoresSafely(session: PhomuSessionHandle) {
+        val snapshot = runCatching { bridge.snapshot(session) }.getOrNull() ?: return
         mutableState.update {
             it.copy(
                 players = snapshot.players.toPlayerScores(),
@@ -465,9 +486,13 @@ class GameController(
                     phase = phase,
                     roundNumber = view.roundNumber.toInt(),
                     mode = view.mode,
+                    isGameOver = true,
                     winnerId = view.winnerId ?: current.winnerId,
                 )
             }
+        }
+        if (view is PhomuRoundView.Scoring) {
+            handle?.let { refreshScoresSafely(it) }
         }
     }
 

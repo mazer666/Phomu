@@ -6,6 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.phomu.bridge.PhomuAnswer
 import org.phomu.bridge.PhomuPlayer
 import org.phomu.bridge.PhomuRoundView
 
@@ -57,7 +58,7 @@ class BridgeInstrumentedTest {
     fun plays_a_round_on_the_device() {
         val bridge = UniFfiGameBridge()
 
-        assertEquals("the version of the base", "1.0.0", bridge.abiVersion())
+        assertEquals("the version of the base", "1.2.0", bridge.abiVersion())
         assertTrue(
             "the shell accepts the version of the base",
             AbiBracket.accepts(bridge),
@@ -91,6 +92,27 @@ class BridgeInstrumentedTest {
 
         val question = bridge.draw(session, "random", null)
         assertTrue(question is PhomuRoundView.Question)
+
+        bridge.answer(
+            session,
+            PhomuAnswer(
+                mode = "timeline",
+                timelineSlot = 0u,
+                hintLevel = null,
+                knewWhat = null,
+                pickedLine = null,
+                claimed = null,
+                mood = null,
+                cheatUsed = null,
+                guessedOneHit = null,
+                hintsUsed = null,
+                pickedArtist = null,
+                selfAssess = null,
+                guessCover = null,
+            ),
+            3,
+        )
+        bridge.lockAnswers(session)
 
         val reveal = bridge.reveal(session)
         assertEquals("the solution of the round", "Test Song", reveal.title)

@@ -6,12 +6,17 @@ import de.phomu.game.GamePhase
 import de.phomu.game.ModeAnswerInput
 import de.phomu.game.modeId
 import de.phomu.game.toWire
+import de.phomu.ui.navigation.shouldFetchMediaPlan
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.phomu.bridge.PhomuException
+import org.phomu.bridge.PhomuPlayerScore
+import org.phomu.bridge.PhomuRoundView
+import org.phomu.bridge.PhomuSessionSnapshot
 
 /**
  * The journey of a round, as the shell plays it.
@@ -131,8 +136,8 @@ class RoundJourneyTest {
         controller.answer(input.toWire(input.modeId), null)
         controller.reveal()
 
-        assertTrue(
-            "the shell asked the base to add the year",
+        assertFalse(
+            "the shell does not redundantly add the timeline year",
             bridge.commands.any { it.startsWith("addTimelineYear:") },
         )
         assertTrue(
@@ -209,5 +214,160 @@ class RoundJourneyTest {
 
         assertTrue(bridge.commands.contains("draw:random"))
         assertFalse(bridge.commands.any { command -> command.startsWith("draw:qr") })
+    }
+
+    /**
+     * Media plans are only fetched in [GamePhase.Question] — never in
+     * [GamePhase.Drawing] before a song has been drawn.
+     */
+    @Test
+    fun media_plan_is_only_fetched_in_question_phase() {
+        assertFalse(shouldFetchMediaPlan(GamePhase.Idle))
+        assertFalse(shouldFetchMediaPlan(GamePhase.Drawing))
+        assertTrue(shouldFetchMediaPlan(GamePhase.Question))
+        assertFalse(shouldFetchMediaPlan(GamePhase.Reveal))
+        assertFalse(shouldFetchMediaPlan(GamePhase.Scoring))
+        assertFalse(shouldFetchMediaPlan(GamePhase.Finished))
+    }
+
+    /**
+     * Calling [GameController.mediaPlan] when the base throws `NoSongDrawn`
+     * returns `null` cleanly instead of crashing.
+     */
+    @Test
+    fun media_plan_returns_null_when_no_song_drawn() {
+        controller.start(
+            config = GameConfigFactory.create(listOf("timeline"), listOf("pack-one")),
+            players = emptyList(),
+            teams = emptyList(),
+            catalogue = null,
+        )
+        bridge.mediaPlanFailure = PhomuException.NoSongDrawn(
+            code = 1103.toUShort(),
+            messageKey = "errors.noSongDrawn",
+            context = emptyMap(),
+        )
+
+        assertNull(controller.mediaPlan())
+    }
+
+    /**
+     * Submitting an answer preserves the full player list from the session
+     * snapshot instead of overwriting it with the 1-element score snapshot.
+     */
+    @Test
+    fun answer_preserves_full_player_list_from_snapshot() {
+        bridge.snapshot = PhomuSessionSnapshot(
+            phase = "question",
+            roundNumber = 1u,
+            currentMode = "timeline",
+            pointsPossible = 5u,
+            roundCount = 1u,
+            players = listOf(
+                PhomuPlayerScore(
+                    id = "player-1",
+                    name = "Alex",
+                    score = 5L,
+                    teamId = null,
+                    isEliminated = false,
+                    isSpectator = false,
+                ),
+                PhomuPlayerScore(
+                    id = "player-2",
+                    name = "Sam",
+                    score = 2L,
+                    teamId = null,
+                    isEliminated = false,
+                    isSpectator = false,
+                ),
+            ),
+            teamScores = emptyList(),
+            isGameOver = false,
+            winnerId = null,
+        )
+
+        controller.start(
+            config = GameConfigFactory.create(listOf("timeline"), listOf("pack-one")),
+            players = emptyList(),
+            teams = emptyList(),
+            catalogue = null,
+        )
+        controller.draw()
+        val input = ModeAnswerInput.Timeline(slot = 0)
+        assertNull(controller.answer(input.toWire(input.modeId), null))
+
+        val players = controller.state.value.players
+        assertEquals(2, players.size)
+        assertEquals(listOf("Alex", "Sam"), players.map { it.name })
+    }
+
+    /**
+     * Receiving [PhomuRoundView.Scoring] marks the game as over and refreshes
+     * the final scores from the session snapshot.
+     */
+    @Test
+    fun scoring_phase_marks_game_over_and_refreshes_scores() {
+        bridge.snapshot = PhomuSessionSnapshot(
+            phase = "scoring",
+            roundNumber = 2u,
+            currentMode = "timeline",
+            pointsPossible = 0u,
+            roundCount = 2u,
+            players = listOf(
+                PhomuPlayerScore(
+                    id = "player-1",
+                    name = "Alex",
+                    score = 10L,
+                    teamId = null,
+                    isEliminated = false,
+                    isSpectator = false,
+                ),
+            ),
+            teamScores = emptyList(),
+            isGameOver = true,
+            winnerId = "player-1",
+        )
+        bridge.nextRoundView = PhomuRoundView.Scoring(
+            roundNumber = 2u,
+            mode = "timeline",
+            winnerId = "player-1",
+        )
+
+        controller.start(
+            config = GameConfigFactory.create(listOf("timeline"), listOf("pack-one")),
+            players = emptyList(),
+            teams = emptyList(),
+            catalogue = null,
+        )
+        assertNull(controller.nextRound())
+
+        val state = controller.state.value
+        assertEquals(GamePhase.Scoring, state.phase)
+        assertTrue(state.isGameOver)
+        assertEquals("player-1", state.winnerId)
+        assertEquals(10L, state.players.first().score)
+    }
+
+    /**
+     * Calling [GameController.refreshScores] surfaces bridge exceptions as a
+     * [de.phomu.bridge.BridgeFailure] instead of crashing.
+     */
+    @Test
+    fun refresh_scores_surfaces_bridge_failure_cleanly() {
+        controller.start(
+            config = GameConfigFactory.create(listOf("timeline"), listOf("pack-one")),
+            players = emptyList(),
+            teams = emptyList(),
+            catalogue = null,
+        )
+        bridge.snapshotFailure = PhomuException.Internal(
+            code = 1500.toUShort(),
+            messageKey = "errors.internal",
+            context = emptyMap(),
+        )
+
+        val failure = controller.refreshScores()
+        assertNotNull(failure)
+        assertEquals("errors.internal", controller.state.value.failure?.messageKey)
     }
 }

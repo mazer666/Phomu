@@ -39,7 +39,7 @@ class FakeGameBridge : GameBridge {
     val commands: MutableList<String> = mutableListOf()
 
     /** The version the fake bridge reports. */
-    var version: String = "1.0.0"
+    var version: String = "1.2.0"
 
     /** Whether the fake bridge accepts the bracket of the shell. */
     var accepts: Boolean = true
@@ -47,11 +47,17 @@ class FakeGameBridge : GameBridge {
     /** The failure the fake bridge raises, if there is one. */
     var failure: PhomuException? = null
 
+    /** The failure the fake bridge raises from [mediaPlan], if there is one. */
+    var mediaPlanFailure: PhomuException? = null
+
+    /** The failure the fake bridge raises from [snapshot], if there is one. */
+    var snapshotFailure: PhomuException? = null
+
     /** The years of the timeline of the round. */
     var timelineYears: List<Int> = listOf(1970, 1980)
 
     /** The snapshot the fake bridge returns. */
-    val snapshot: PhomuSessionSnapshot = PhomuSessionSnapshot(
+    var snapshot: PhomuSessionSnapshot = PhomuSessionSnapshot(
         phase = "question",
         roundNumber = 1u,
         currentMode = "timeline",
@@ -85,6 +91,13 @@ class FakeGameBridge : GameBridge {
         ),
         pointsPossible = 5u,
         answersLocked = false,
+    )
+
+    /** The view the fake bridge returns for [nextRound]. */
+    var nextRoundView: PhomuRoundView = PhomuRoundView.Drawing(
+        roundNumber = 2u,
+        mode = "lyrics",
+        autoDraw = false,
     )
 
     override fun abiVersion(): String {
@@ -149,6 +162,7 @@ class FakeGameBridge : GameBridge {
 
     override fun snapshot(handle: PhomuSessionHandle): PhomuSessionSnapshot {
         commands.add("snapshot")
+        snapshotFailure?.let { throw it }
         return snapshot
     }
 
@@ -176,6 +190,9 @@ class FakeGameBridge : GameBridge {
         answeredInSeconds: Int?,
     ): PhomuScoreSnapshot {
         commands.add("answer:${answer.mode}")
+        if (answer.mode == "timeline") {
+            timelineYears = (timelineYears + 1985).distinct().sorted()
+        }
         return PhomuScoreSnapshot(
             roundNumber = 1u,
             mode = answer.mode,
@@ -208,11 +225,7 @@ class FakeGameBridge : GameBridge {
 
     override fun nextRound(handle: PhomuSessionHandle, nowMs: Long): PhomuRoundView {
         commands.add("nextRound")
-        return PhomuRoundView.Drawing(
-            roundNumber = 2u,
-            mode = "lyrics",
-            autoDraw = false,
-        )
+        return nextRoundView
     }
 
     override fun end(handle: PhomuSessionHandle, winnerId: String?): PhomuGameOverSnapshot {
@@ -227,10 +240,11 @@ class FakeGameBridge : GameBridge {
 
     override fun mediaPlan(handle: PhomuSessionHandle): PhomuMediaPlan {
         commands.add("mediaPlan")
+        mediaPlanFailure?.let { throw it }
         return PhomuMediaPlan(
             candidates = listOf(
                 PhomuMediaCandidate(
-                    source = "spotify-free",
+                    source = "spotify-preview",
                     kind = "preview-audio",
                     location = "https://example.invalid/preview.mp3",
                 ),
