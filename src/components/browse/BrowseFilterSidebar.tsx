@@ -55,9 +55,9 @@ export function BrowseFilterSidebar({
       {isVisible && (
         <motion.aside
           id="browse-filters"
-          initial={{ height: 0, opacity: 0 }}
-          animate={{ height: 'auto', opacity: 1 }}
-          exit={{ height: 0, opacity: 0 }}
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
           className="browse-sidebar w-full md:w-72 shrink-0 min-h-0 space-y-10 overflow-y-auto"
         >
           <div>

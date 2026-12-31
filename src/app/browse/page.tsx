@@ -141,7 +141,9 @@ export default function BrowsePage() {
                 type="search"
                 placeholder={t('browse.searchPlaceholder')}
                 value={filters.search}
-                onChange={(e) => setFilters((p) => ({ ...p, search: e.target.value }))}
+                onChange={(e) =>
+                  setFilters((p) => ({ ...p, search: e.target.value }))
+                }
                 className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:bg-white/10 transition-all placeholder:text-white/20"
               />
               <span className="absolute right-5 top-1/2 -translate-y-1/2 opacity-20 group-focus-within:opacity-50 transition-opacity">
@@ -160,7 +162,9 @@ export default function BrowsePage() {
                 title={t('browse.adminModeTitle')}
               >
                 <Icon name={adminMode ? 'unlock' : 'lock'} size={16} />
-                <span>{adminMode ? t('browse.adminOn') : t('browse.adminOff')}</span>
+                <span>
+                  {adminMode ? t('browse.adminOn') : t('browse.adminOff')}
+                </span>
               </button>
               <button
                 onClick={() => router.push('/lobby')}
@@ -193,7 +197,9 @@ export default function BrowsePage() {
           moods={moods}
           genres={genres}
           onSortByChange={setSortBy}
-          onToggleSortOrder={() => setSortOrder((o) => (o === 'asc' ? 'desc' : 'asc'))}
+          onToggleSortOrder={() =>
+            setSortOrder((o) => (o === 'asc' ? 'desc' : 'asc'))
+          }
           onFiltersChange={setFilters}
           onToggleShowHints={() => setShowHints((s) => !s)}
           onResetFilters={handleResetFilters}
@@ -234,7 +240,12 @@ export default function BrowsePage() {
           </div>
 
           {pageSize !== 'all' && (
-            <BrowsePagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} className="mb-8" />
+            <BrowsePagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
+              className="mb-8"
+            />
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-8 pb-32">
@@ -248,25 +259,41 @@ export default function BrowsePage() {
                 <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-blue-400/20 group-hover:scale-110 transition-all">
                   <span className="text-3xl">+</span>
                 </div>
-                <p className="text-[10px] font-black uppercase tracking-[0.3em]">{t('browse.addNew')}</p>
+                <p className="text-[10px] font-black uppercase tracking-[0.3em]">
+                  {t('browse.addNew')}
+                </p>
               </motion.button>
             )}
 
             {paginatedSongs.length === 0 ? (
               <div className="col-span-full py-32 flex flex-col items-center justify-center text-center opacity-20">
                 <Icon name="note" size={64} className="opacity-20 mb-6" />
-                <p className="text-xl font-black uppercase tracking-widest">{t('browse.noSongsFound')}</p>
+                <p className="text-xl font-black uppercase tracking-widest">
+                  {t('browse.noSongsFound')}
+                </p>
                 <p className="text-sm mt-2">{t('browse.noSongsHint')}</p>
               </div>
             ) : (
               paginatedSongs.map((song) => (
-                <SongCard key={song.id} song={song} showHints={showHints} isAdmin={adminMode} onEdit={setEditingSong} onPlay={handlePlaySong} />
+                <SongCard
+                  key={song.id}
+                  song={song}
+                  showHints={showHints}
+                  isAdmin={adminMode}
+                  onEdit={setEditingSong}
+                  onPlay={handlePlaySong}
+                />
               ))
             )}
           </div>
 
           {pageSize !== 'all' && (
-            <BrowsePagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} className="mt-8" />
+            <BrowsePagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
+              className="mt-8"
+            />
           )}
         </main>
       </div>
@@ -285,7 +312,13 @@ export default function BrowsePage() {
               exit={{ scale: 0.9, y: 20 }}
               className="w-full max-w-2xl bg-[#121215] rounded-[3rem] border border-white/10 shadow-2xl p-8 max-h-[90vh] overflow-y-auto"
             >
-              <SongEditor key={editingSong.id} song={editingSong} onSave={handleSaveSong} onCancel={() => setEditingSong(null)} variant="inline" />
+              <SongEditor
+                key={editingSong.id}
+                song={editingSong}
+                onSave={handleSaveSong}
+                onCancel={() => setEditingSong(null)}
+                variant="inline"
+              />
             </motion.div>
           </motion.div>
         )}

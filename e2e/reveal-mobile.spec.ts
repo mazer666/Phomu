@@ -40,8 +40,16 @@ for (const mode of [
       await page.locator('.phomu-primary-action').tap();
       await page.locator('.phomu-primary-action').tap();
     } else if (mode === 'lyrics') {
-      await question.locator('button.font-mono').first().tap();
-      await page.getByRole('button', { name: /bestätigen|Auflösen/i }).tap();
+      const lyricOption = question.locator('button.font-mono').first();
+      if (await lyricOption.count()) {
+        await lyricOption.tap();
+        await page.getByRole('button', { name: /bestätigen|Auflösen/i }).tap();
+      } else {
+        await question
+          .getByRole('button', { name: /Ich kenn's!|Kein Schimmer/i })
+          .first()
+          .tap();
+      }
     } else if (mode === 'cover-confusion') {
       const original = question.getByRole('button', {
         name: 'ORIGINAL',
