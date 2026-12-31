@@ -25,7 +25,7 @@
  * it does not know the rules of a song.
  */
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCatalogueRecords } from '@/hooks/useCatalogueRecords';
 import { SongList } from '@/app/admin/songs/_components/song-list';
@@ -52,18 +52,18 @@ export default function AdminSongsPage() {
   // it must not be part of the bundle (docs/qa/QA-02-SPOILER-FREENESS.md,
   // QA-SPO-001).
   const { records } = useCatalogueRecords();
-  const [songs, setSongs] = useState<AdminSong[]>([]);
+  const [editedSongs, setEditedSongs] = useState<AdminSong[] | null>(null);
+  // The list is filled when the records of the base arrive. The edits of the
+  // browser win over the catalogue — they are the newer state.
+  const songs = useMemo(
+    () =>
+      editedSongs ?? (records.length > 0 ? loadSongsFromStorage(records) : []),
+    [editedSongs, records]
+  );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
-
-  // The list is filled when the records of the base arrive. The edits of the
-  // browser win over the catalogue — they are the newer state.
-  useEffect(() => {
-    if (records.length === 0) return;
-    setSongs(loadSongsFromStorage(records));
-  }, [records]);
 
   // Save song (update in the list)
   const handleSave = useCallback(
@@ -104,7 +104,7 @@ export default function AdminSongsPage() {
 
       const next = [...baseline, updated];
       saveSongsToStorage(next);
-      setSongs(next);
+      setEditedSongs(next);
       setErrorMessage('');
       setSavedMessage(t('admin.songs.savedMessage', { title: updated.title }));
       setTimeout(() => setSavedMessage(''), 3000);
@@ -136,17 +136,20 @@ export default function AdminSongsPage() {
   // Reset localStorage (to the JSON source data)
   function handleResetConfirm() {
     clearAdminSongs();
-    setSongs(records);
+    setEditedSongs(records);
     setSelectedId(null);
     setConfirmReset(false);
     setErrorMessage('');
   }
 
   // A new song enters the list as a draft; it is stored when it is saved.
-  const handleCreate = useCallback((draft: AdminSong) => {
-    setSongs((prev) => [draft, ...prev]);
-    setSelectedId(draft.id);
-  }, []);
+  const handleCreate = useCallback(
+    (draft: AdminSong) => {
+      setEditedSongs((prev) => [draft, ...(prev ?? songs)]);
+      setSelectedId(draft.id);
+    },
+    [songs]
+  );
 
   // The selection is a toggle: a second click on the song closes the editor.
   const handleSelect = useCallback((songId: string) => {

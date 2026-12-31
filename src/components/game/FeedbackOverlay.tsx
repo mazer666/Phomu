@@ -59,11 +59,22 @@ export function FeedbackOverlay({
     isCorrect !== null ? { triggerKey, isCorrect, pointsAwarded } : null
   );
 
-  useEffect(() => {
+  const [prevTrigger, setPrevTrigger] = useState<{
+    isCorrect: boolean | null;
+    triggerKey: string;
+    pointsAwarded?: number;
+  }>({ isCorrect, triggerKey, pointsAwarded });
+
+  if (
+    prevTrigger.isCorrect !== isCorrect ||
+    prevTrigger.triggerKey !== triggerKey ||
+    prevTrigger.pointsAwarded !== pointsAwarded
+  ) {
+    setPrevTrigger({ isCorrect, triggerKey, pointsAwarded });
     if (isCorrect !== null) {
       setAnswerEvent({ triggerKey, isCorrect, pointsAwarded });
     }
-  }, [isCorrect, triggerKey, pointsAwarded]);
+  }
 
   const eventKey = answerEvent?.triggerKey ?? triggerKey;
   const eventCorrect = answerEvent?.isCorrect ?? null;

@@ -12,7 +12,7 @@
  *  - Full export: download the complete pack as JSON
  */
 
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PhomuSong } from '@/types/song';
 import { useCatalogueRecords } from '@/hooks/useCatalogueRecords';
@@ -52,7 +52,9 @@ function SortIcon({
 export default function AdminReviewPage() {
   const { t, i18n } = useTranslation();
   const { records, isLoading, failure } = useCatalogueRecords();
-  const [edits, setEdits] = useState<Edits>({});
+  const [edits, setEdits] = useState<Edits>(() =>
+    typeof window === 'undefined' ? {} : loadEdits()
+  );
   const [editingId, setEditingId] = useState<string | null>(null);
   const [sortField, setSortField] = useState<SortField>('year');
   const [sortDir, setSortDir] = useState<SortDir>('asc');
@@ -62,10 +64,6 @@ export default function AdminReviewPage() {
   const [savedMsg, setSavedMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
-
-  useEffect(() => {
-    setEdits(loadEdits());
-  }, []);
 
   const availablePacks = useMemo(() => {
     const packs = new Set<string>();

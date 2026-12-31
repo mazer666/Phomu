@@ -38,7 +38,14 @@ export default function BrowsePage() {
   // it must not be part of the bundle (docs/qa/QA-02-SPOILER-FREENESS.md,
   // QA-SPO-001).
   const { records } = useCatalogueRecords();
-  const [allSongs, setAllSongs] = useState<PhomuSong[]>([]);
+  const [editedSongs, setEditedSongs] = useState<PhomuSong[] | null>(null);
+  // The list is filled when the records of the base arrive. The edits of the
+  // browser win over the catalogue — they are the newer state.
+  const allSongs = useMemo(
+    () =>
+      editedSongs ?? (records.length > 0 ? (readStoredSongs() ?? records) : []),
+    [editedSongs, records]
+  );
   const [adminMode, setAdminMode] = useState(false);
   const [editingSong, setEditingSong] = useState<PhomuSong | null>(null);
   const [showHints, setShowHints] = useState(false);
@@ -48,13 +55,6 @@ export default function BrowsePage() {
   const [showFilters, setShowFilters] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState<PageSizeOption>(24);
-
-  // The list is filled when the records of the base arrive. The edits of the
-  // browser win over the catalogue — they are the newer state.
-  useEffect(() => {
-    if (records.length === 0) return;
-    setAllSongs(readStoredSongs() ?? records);
-  }, [records]);
 
   useEffect(() => {
     let cancelled = false;
@@ -80,17 +80,21 @@ export default function BrowsePage() {
     [filteredSongs, pageSize, currentPage, adminMode]
   );
 
-  const handleSaveSong = useCallback((updated: PhomuSong) => {
-    setAllSongs((prev) => {
-      const isExisting = prev.some((s) => s.id === updated.id);
-      const next = isExisting
-        ? prev.map((s) => (s.id === updated.id ? updated : s))
-        : [...prev, updated];
-      writeStoredSongs(next);
-      return next;
-    });
-    setEditingSong(null);
-  }, []);
+  const handleSaveSong = useCallback(
+    (updated: PhomuSong) => {
+      setEditedSongs((prev) => {
+        const base = prev ?? allSongs;
+        const isExisting = base.some((s) => s.id === updated.id);
+        const next = isExisting
+          ? base.map((s) => (s.id === updated.id ? updated : s))
+          : [...base, updated];
+        writeStoredSongs(next);
+        return next;
+      });
+      setEditingSong(null);
+    },
+    [allSongs]
+  );
 
   const handlePlaySong = useCallback(
     (song: PhomuSong) => {
