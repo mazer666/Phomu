@@ -5,12 +5,18 @@
  * Runs the gates of CONTRACT §6 one after another:
  *   1. i18n completeness      -> scripts/check-i18n-completeness.mjs
  *   2. Doc link check         -> scripts/check-doc-links.mjs
- *   3. File size              -> scripts/check-file-size.mjs
- *   4. Documentation language -> scripts/check-doc-language.mjs
- *   5. Crate boundaries       -> scripts/check-crate-boundaries.mjs
- *   6. Bridge surface         -> scripts/check-bridge-surface.mjs
- *   7. Module boundaries      -> scripts/check-module-boundaries.mjs
- *   8. Licence consistency    -> scripts/check-license.mjs
+ *   3. Doc reference check    -> scripts/check-doc-refs.mjs
+ *   4. File size              -> scripts/check-file-size.mjs
+ *   5. Documentation language -> scripts/check-doc-language.mjs
+ *   6. Crate boundaries       -> scripts/check-crate-boundaries.mjs
+ *   7. Bridge surface         -> scripts/check-bridge-surface.mjs
+ *   8. Module boundaries      -> scripts/check-module-boundaries.mjs
+ *   9. Licence consistency    -> scripts/check-license.mjs
+ *
+ * The negative self-test of a gate runs directly after the gate itself:
+ * a gate that has never been seen red is not a gate (BUILD-CONTRACT §7.1).
+ * Every self-test of the repository is part of this run — a self-test that
+ * only runs in one place is a self-test that can be forgotten.
  *
  * Unlike an `&&` chain, **all** gates run through: the report shows the
  * state of every single gate, even if one of them fails. The exit code is 1
@@ -29,20 +35,54 @@ const GATES = [
   { name: 'i18n completeness', script: 'check-i18n-completeness.mjs' },
   { name: 'Doc link check', script: 'check-doc-links.mjs' },
   { name: 'Doc reference check', script: 'check-doc-refs.mjs' },
-  { name: 'Doc reference check (self-test)', script: 'check-doc-refs.mjs', args: ['--self-test'] },
+  {
+    name: 'Doc reference check (self-test)',
+    script: 'check-doc-refs.mjs',
+    args: ['--self-test'],
+  },
   { name: 'File size', script: 'check-file-size.mjs' },
+  { name: 'File size (self-test)', script: 'check-file-size.test.mjs' },
   { name: 'Documentation language', script: 'check-doc-language.mjs' },
   { name: 'Crate boundaries', script: 'check-crate-boundaries.mjs' },
-  { name: 'Crate boundaries (self-test)', script: 'check-crate-boundaries.test.mjs' },
+  {
+    name: 'Crate boundaries (self-test)',
+    script: 'check-crate-boundaries.test.mjs',
+  },
   { name: 'Bridge surface', script: 'check-bridge-surface.mjs' },
+  {
+    name: 'Bridge surface (self-test)',
+    script: 'check-bridge-surface.mjs',
+    args: ['--self-test'],
+  },
   { name: 'Module boundaries', script: 'check-module-boundaries.mjs' },
+  {
+    name: 'Module boundaries (self-test)',
+    script: 'check-module-boundaries.test.mjs',
+  },
   { name: 'Licence consistency', script: 'check-license.mjs' },
-  { name: 'Cloudflare headers', script: 'generate-cloudflare-headers.mjs', args: ['--check'] },
+  {
+    name: 'Cloudflare headers',
+    script: 'generate-cloudflare-headers.mjs',
+    args: ['--check'],
+  },
   { name: 'GitHub workflows', script: 'check-workflows.mjs' },
-  { name: 'Catalogue artefact', script: 'build-catalogue.mjs', args: ['--check'] },
+  {
+    name: 'Catalogue artefact',
+    script: 'build-catalogue.mjs',
+    args: ['--check'],
+  },
+  { name: 'Link matcher (self-test)', script: 'lib/link-match.test.mjs' },
   { name: 'Configuration names', script: 'check-config-vocabulary.mjs' },
-  { name: 'Gate evidence', script: 'generate-gate-evidence.mjs', args: ['--check'] },
-  { name: 'Gate evidence (self-test)', script: 'generate-gate-evidence.mjs', args: ['--self-test'] },
+  {
+    name: 'Gate evidence',
+    script: 'generate-gate-evidence.mjs',
+    args: ['--check'],
+  },
+  {
+    name: 'Gate evidence (self-test)',
+    script: 'generate-gate-evidence.mjs',
+    args: ['--self-test'],
+  },
 ];
 
 const results = [];

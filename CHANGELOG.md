@@ -50,6 +50,19 @@ document state, not as a version history.
   working unchanged.
 - Raise the ABI version to 1.5.0: the exported surface of the bridges grew
   (`docs/adr/ADR-0008-abi-version-and-the-exported-surface.md`).
+### Changed — The pipeline and the local run run the same gates
+
+- The pipeline calls `npm run check:all` in the job `quality-gates` instead
+  of the single gate steps, and every job runs on the self-hosted runners of
+  the project (`runs-on: self-hosted`).
+- The combined run contains the self-tests of the file size gate, of the
+  bridge surface gate, of the module boundary gate and of the catalogue link
+  matcher — 21 gates in total.
+- The format check blocks the local run, exactly as the format job blocks the
+  pipeline (`CR-0004`).
+- The local run adds the tests of the Rust base (`cargo test --workspace
+--quiet`) and the conformance comparison (`npm run check:conformance`); both
+  need the Rust toolchain and are skipped with a message without `cargo`.
 
 ### Changed — Contextual game actions
 
@@ -121,7 +134,7 @@ previous one has a green release candidate.
 
 The **Apple licensing question** is answered rather than dodged: the whole
 codebase stays under AGPL-3.0-or-later, and exactly one narrowly scoped
-AGPL-3.0 §7 additional permission — the *Phomu App Store Exception* — removes
+AGPL-3.0 §7 additional permission — the _Phomu App Store Exception_ — removes
 the conflict with app-store distribution channels while leaving every copyleft
 obligation intact. The iOS/iPadOS track is **blocked** until the owner has an
 Apple Developer Program account; the web application keeps working without one.
@@ -151,8 +164,8 @@ core, the bridges and the proof that both play the same game.
 - **`docs/acceptance/P0-ACCEPTANCE.md`** — the honest record, including the
   divergences that are deliberate (the core is stricter than the reference) and
   the ones that are not comparable yet.
-- **The CI** now has three Rust jobs: *Rust Core* (build, test, clippy, fmt,
-  doc), *Rust Boundaries* (the dependency rule) and *Conformance* (the shared
+- **The CI** now has three Rust jobs: _Rust Core_ (build, test, clippy, fmt,
+  doc), _Rust Boundaries_ (the dependency rule) and _Conformance_ (the shared
   core against the web shell).
 
 ### Added — the game has pictures of its own
@@ -218,8 +231,8 @@ the width there, and the timeline would be pushed out of the screen.
   core, so the core evaluated the answer against an empty timeline: every
   placement but the first was refused (`errors.invalidAnswer`), the answer
   never reached the core, and the solution of the round could not be
-  released afterwards — the player saw the message *"The solution could not
-  be shown."* The shell now hands the three starting years to the core
+  released afterwards — the player saw the message _"The solution could not
+  be shown."_ The shell now hands the three starting years to the core
   **before** the card is drawn (the core builds the slots and the possible
   points of the round from the timeline it knows — the round promised one
   point instead of four), and tells the core about a year the player
@@ -321,7 +334,7 @@ the runbook is in
   the first version of the deployment workflow an invalid workflow file.
 
 **Still open:** the three steps with the account (the Pages project, an API
-token with the permission *Cloudflare Pages: Edit*, the two repository
+token with the permission _Cloudflare Pages: Edit_, the two repository
 secrets), the R2 bucket for the cover files, and the round API.
 
 ### Added — Documentation language gate
@@ -336,7 +349,6 @@ interface stays German-first with a complete English translation.
 - `specifications/archive/` is deliberately **not** covered: those files are
   verbatim snapshots of the German-language era, and translating them would
   falsify the record.
-
 
 ### Added — Documentation and specification
 

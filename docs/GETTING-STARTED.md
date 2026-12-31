@@ -192,9 +192,11 @@ npm run local-ci
 ```
 
 `scripts/local-ci.sh` runs in this order: typecheck → lint → unit tests → format
-check (non-blocking) → `validate-songs` → `validate-catalog` → build →
-`npm audit --omit=dev --audit-level=moderate`. The YouTube link audit only runs
-if `YOUTUBE_API_KEY` is set.
+check (blocking) → `validate-songs` → `validate-catalog` → build →
+`npm audit --omit=dev --audit-level=moderate` → `npm run check:all` → the tests
+of the Rust base and `npm run check:conformance` (both need the Rust toolchain
+and are skipped with a message without `cargo`). The YouTube link audit only
+runs if `YOUTUBE_API_KEY` is set.
 
 ---
 

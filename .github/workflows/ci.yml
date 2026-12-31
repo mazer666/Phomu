@@ -3,9 +3,8 @@
 # This workflow is the binding technical acceptance. Every job checks
 # exactly one property and fails on a real violation.
 # There is deliberately no `|| true` in a step: a violation has to turn the
-# job red. The single exception is the `format` job, which is marked
-# `continue-on-error: true` and therefore does not block the pipeline yet —
-# the comment on that job states when the exception ends.
+# job red. The format job blocks the pipeline as well — the comment on that
+# job states the reason.
 #
 # Gates (CONTRACT.md §6, QUALITY.md §2):
 #   - Typecheck          -> scripts: typecheck
@@ -13,18 +12,23 @@
 #   - Unit Tests         -> scripts: test (Vitest + Coverage)
 #   - End-to-End Smoke   -> scripts: test:e2e:smoke (Playwright)
 #   - Catalog Validation -> scripts: validate-songs, validate-catalog
-#   - Quality Gates      -> scripts: check:i18n, check:doc-links, check:file-size,
-#                         check:doc-language, check:license, check:link-match:test
+#   - Quality Gates      -> scripts: check:all (every gate with its self-test)
 #   - Rust Core           -> cargo build, test, clippy, fmt, doc (the shared base)
 #   - Rust Boundaries     -> scripts/check-crate-boundaries.mjs (the dependency rule)
 #   - Conformance         -> npm run check:conformance (shared core against the web shell)
 #   - Build              -> scripts: build (next build, output: 'export')
-#   - Format             -> scripts: format:check (not switched on yet, see the job)
+#   - Format             -> scripts: format:check (see the job)
 #   - Dependency Audit   -> npm audit --omit=dev --audit-level=moderate
 #
 # Node version: 22 — the version with which the reference measurement of
 # this round was made (node v22.19.0). Next.js 16 requires >= 20.9.0,
 # Vitest 4 supports 20/22/24.
+#
+# WHY the self-hosted runner: the pipeline runs on the runners of the
+# project, not on the hosted images of GitHub. The label `self-hosted` is
+# the only one the jobs use — the pipeline must not depend on an image
+# that changes under it (`ubuntu-latest` moved to Ubuntu 26 and broke the
+# Playwright installation once).
 
 name: CI
 
@@ -51,7 +55,7 @@ concurrency:
 jobs:
   typecheck:
     name: Typecheck
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     timeout-minutes: 15
     steps:
       - name: Checkout
@@ -68,7 +72,7 @@ jobs:
 
   lint:
     name: Lint
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     timeout-minutes: 15
     steps:
       - name: Checkout
@@ -85,7 +89,7 @@ jobs:
 
   unit-tests:
     name: Unit Tests
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     timeout-minutes: 20
     steps:
       - name: Checkout
@@ -110,11 +114,12 @@ jobs:
 
   e2e:
     name: End-to-end smoke (Playwright)
-    # WHY the pinned image: `ubuntu-latest` migrated to Ubuntu 26, and the
-    # Playwright version of the repository does not know that distribution
-    # yet — the installation of the browser and its system packages fails
-    # there. The job runs on the last image that Playwright supports.
-    runs-on: ubuntu-24.04
+    # WHY the self-hosted runner: the pipeline does not depend on a hosted
+    # image that changes under it. `ubuntu-latest` migrated to Ubuntu 26 and
+    # the Playwright version of the repository did not know that distribution
+    # — the installation of the browser and its system packages failed there.
+    # The runner of the project keeps the environment stable.
+    runs-on: self-hosted
     # WHY the forty-five minutes: the suite of the repository has seventy-two
     # tests and needs about twenty-two minutes with one worker. A limit of
     # twenty minutes would fail the job on the clock instead of on the
@@ -169,7 +174,7 @@ jobs:
 
   catalog-validation:
     name: Catalog Validation
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     timeout-minutes: 15
     steps:
       - name: Checkout
@@ -188,8 +193,13 @@ jobs:
 
   quality-gates:
     name: Quality Gates
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: self-hosted
+    # WHY the forty-five minutes: the combined run measures the gates and
+    # the gate evidence in addition — the evidence gate re-runs the
+    # typecheck, the lint, the unit tests and the catalogue gate against
+    # the committed table. A limit of fifteen minutes would fail the job on
+    # the clock instead of on the content.
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -200,62 +210,17 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
-      # `if: always()` makes sure that all four gates are reported —
-      # a failed gate still turns the job red.
-      - name: Gate — i18n completeness
-        if: always()
-        run: npm run check:i18n
-      - name: Gate — documentation link check
-        if: always()
-        run: npm run check:doc-links
-      - name: Gate — source file size
-        if: always()
-        run: npm run check:file-size
-      - name: Gate — documentation language
-        if: always()
-        run: npm run check:doc-language
-      - name: Gate — licence consistency
-        if: always()
-        run: npm run check:license
-      - name: Gate — Cloudflare headers
-        if: always()
-        run: npm run check:cloudflare-headers
-      - name: Gate — GitHub workflows
-        if: always()
-        run: npm run check:workflows
-      - name: Gate — catalogue artefact
-        if: always()
-        # The artefact is the answer key of the game. When the song data
-        # changes and the artefact is not rebuilt, the shell refuses to open
-        # the catalogue and the round does nothing.
-        run: npm run check:catalogue
-      - name: Gate — configuration names
-        if: always()
-        # The configuration crosses the bridge as strings. When the shell and
-        # the base name a value differently, the game refuses to start.
-        run: npm run check:config-vocabulary
-      # The link matcher decides whether a catalogue link points at the right
-      # song. Its self-test asserts every tolerance against a real catalogue
-      # entry: a relaxed rule without an example fails the job.
-      - name: Gate — catalogue link matcher (self-test)
-        if: always()
-        run: npm run check:link-match:test
-      - name: Gate — bridge surface
-        if: always()
-        run: npm run check:bridge-surface
-      - name: Gate — bridge surface (self-test)
-        if: always()
-        run: npm run check:bridge-surface:test
-      - name: Gate — module boundaries
-        if: always()
-        run: npm run check:module-boundaries
-      - name: Gate — module boundaries (self-test)
-        if: always()
-        run: npm run check:module-boundaries:test
+      # The combined run is the same call that `npm run local-ci` makes:
+      # every gate of the repository with its negative self-test, one after
+      # another, and a summary that names the state of each single gate. A
+      # gate that only runs in the pipeline and not locally is a gate whose
+      # failure is only seen by the CI.
+      - name: Gate — combined quality gates
+        run: npm run check:all
 
   rust-core:
     name: Rust Core
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -302,7 +267,7 @@ jobs:
 
   rust-boundaries:
     name: Rust Boundaries
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     timeout-minutes: 15
     steps:
       - name: Checkout
@@ -321,7 +286,7 @@ jobs:
 
   conformance:
     name: Conformance
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -353,7 +318,7 @@ jobs:
 
   build:
     name: Build
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     timeout-minutes: 25
     steps:
       - name: Checkout
@@ -386,7 +351,7 @@ jobs:
 
   format:
     name: Format check (the files of the commit)
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     timeout-minutes: 10
     # WHY the files of the commit and not the whole repository: the
     # repository was never formatted with Prettier, and a blanket
@@ -423,7 +388,7 @@ jobs:
 
   dependency-audit:
     name: Dependency audit
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     timeout-minutes: 10
     steps:
       - name: Checkout
@@ -442,7 +407,7 @@ jobs:
 
   android:
     name: Android shell (build and unit tests)
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     timeout-minutes: 45
     steps:
       - name: Checkout

@@ -377,6 +377,11 @@ builds the site and publishes it to GitHub Pages. It only runs on pushes to
 
 **Add a new job** (file `.github/workflows/quality.yml`):
 
+The pipeline `.github/workflows/ci.yml` is the binding technical acceptance
+and runs on the self-hosted runners of the project — a new job uses the
+label `self-hosted` as well, so that the pipeline does not depend on a
+hosted image that changes under it.
+
 ```yaml
 name: Quality
 
@@ -388,7 +393,7 @@ on:
 
 jobs:
   quality:
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -414,9 +419,10 @@ a different version, change both places at the same time — or add `engines` to
 npm run local-ci
 ```
 
-`scripts/local-ci.sh` runs typecheck, lint, unit tests, format check (not
-blocking), `validate-songs`, `validate-catalog`, build and `npm audit` in this
-order.
+`scripts/local-ci.sh` runs typecheck, lint, unit tests, format check
+(blocking), `validate-songs`, `validate-catalog`, build, `npm audit`,
+`npm run check:all` and — with a Rust toolchain — the tests of the Rust
+base and `npm run check:conformance` in this order.
 
 ---
 

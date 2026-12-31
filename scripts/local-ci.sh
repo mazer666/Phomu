@@ -52,8 +52,11 @@ run_check "ESLint Linting" "npm run lint" "false" || exit 1
 # 3. Unit Tests
 run_check "Unit Tests (Vitest)" "npm run test" "false" || exit 1
 
-# 4. Format Check (Non-blocking)
-run_check "Prettier Code Formatting Check" "node scripts/check-format.mjs" "true"
+# 4. Format Check
+# The format check blocks the local run, exactly as the format job of the
+# pipeline blocks the pipeline. A check that only warns in the local run
+# teaches the opposite of what the pipeline teaches.
+run_check "Prettier Code Formatting Check" "node scripts/check-format.mjs" "false" || exit 1
 
 # 5. Song Validation
 run_check "Song Schema & Integrity Validation" "npm run validate-songs" "false" || exit 1
@@ -80,14 +83,30 @@ else
     echo -e "\n${YELLOW}${BOLD}[SKIPPED]${NC} YouTube Official Link Audit skipped (YOUTUBE_API_KEY environment variable is not defined)."
 fi
 
-# 10. Quality Gates (i18n completeness, doc link check, file size)
-run_check "Quality Gates (i18n / Doc-Links / File Size)" "npm run check:all" "false" || exit 1
+# 10. Quality Gates (every gate of the repository, each one with its
+# negative self-test — the same call that the pipeline makes)
+run_check "Quality Gates (combined run of every gate with its self-test)" "npm run check:all" "false" || exit 1
 
 # 11. Link Match Gate (self-test of the catalogue link matcher)
 # The matcher decides whether a catalogue link points at the right song. Its
 # self-test asserts every tolerance against a real catalogue entry, so a
 # relaxation of the gate cannot happen without a red test.
 run_check "Link Match Gate (self-test)" "npm run check:link-match:test" "false" || exit 1
+
+# 12. Rust Core Tests and 13. Conformance
+# Both steps need the Rust toolchain. On a machine without cargo the steps
+# are skipped with a message — a check that cannot run is "NOT RUN", not a
+# green run.
+if command -v cargo >/dev/null 2>&1; then
+    run_check "Rust Core Tests" "cargo test --workspace --quiet" "false" || exit 1
+
+    # 13. Conformance (the shared Rust core against the web shell)
+    # The comparison replays the same vectors on both sides. A difference
+    # has to be a deliberate one, listed in docs/acceptance/P0-ACCEPTANCE.md.
+    run_check "Conformance (shared core against the web shell)" "npm run check:conformance" "false" || exit 1
+else
+    echo -e "\n${YELLOW}${BOLD}[SKIPPED]${NC} Rust Core Tests and Conformance skipped (cargo is not installed)."
+fi
 
 echo -e "\n${BLUE}${BOLD}======================================================================${NC}"
 if [ $FAILED -eq 0 ]; then
