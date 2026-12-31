@@ -8,13 +8,15 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 
+import { PHOMU_CONFIG } from '@/config/game-config';
+
 import de from './locales/de.json';
 import en from './locales/en.json';
 
 import './types';
 
-export const SUPPORTED_LANGUAGES = ['de', 'en'] as const;
-export const DEFAULT_LANGUAGE = 'de';
+export const SUPPORTED_LANGUAGES = PHOMU_CONFIG.SUPPORTED_LANGUAGES;
+export const DEFAULT_LANGUAGE = PHOMU_CONFIG.DEFAULT_LANGUAGE;
 
 i18n
   .use(LanguageDetector)
