@@ -33,11 +33,11 @@ section 3.
 
 ## 2. Round transition latency
 
-|                        |                                                                                                                                                                                                                           |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Target value**       | The switch from "draw card" to "question visible" ≤ 500 ms; the switch from "reveal" to the next round ≤ 300 ms                                                                                                           |
-| **Measurement method** | Timestamps in `performance.now()` around `advancePhase()`, median over 50 rounds of a test game with 6 players                                                                                                            |
-| **Current state**      | **not measured** — the code contains no time measurement, and the phase is animated in `src/app/game/page.tsx` via `AnimatePresence` with a 0.3 s transition (constant `PHASE_VARIANTS`, `transition: { duration: 0.3 }`) |
+|                        |                                                                                                                                                                                                                                                                                                                                                          |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Target value**       | The switch from "draw card" to "question visible" ≤ 500 ms; the switch from "reveal" to the next round ≤ 300 ms                                                                                                                                                                                                                                          |
+| **Measurement method** | Timestamps in `performance.now()` around `advancePhase()`, median over 50 rounds of a test game with 6 players (`e2e/round-latency.spec.ts`)                                                                                                                                                                                                             |
+| **Current state**      | **Measured over 50 rounds (`e2e/round-latency.spec.ts`):** `drawToQuestionMs` p50 **1,239.57 ms** (includes the 600 ms synthetic draw delay and 300 ms `AnimatePresence` transition); `revealToNextMs` p50 **403.24 ms** (includes the 300 ms `AnimatePresence` transition `PHASE_VARIANTS`, `transition: { duration: 0.3 }` in `src/app/game/page.tsx`) |
 
 **Expected bottleneck:** The music player stays mounted across the reveal transition
 (`src/app/game/page.tsx`, `display: none` instead of unmount) so that the YouTube
@@ -48,11 +48,11 @@ the iframe in every round.
 
 ## 3. Bundle size
 
-|                        |                                                                                                                                                                                                                                                                                         |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Target value**       | JavaScript total ≤ 1.5 MB unpacked **and** ≤ 600 KB gzipped; largest single chunk ≤ 800 KB unpacked; static export total ≤ 20 MB                                                                                                                                                        |
-| **Measurement method** | `npm run build`, then `find .next/static/chunks -name "*.js" -printf "%s\n"` (sum) and `cat .next/static/chunks/*.js \| gzip -c \| wc -c`; export size via `du -sh out`                                                                                                                 |
-| **Current state**      | **4,425,934 bytes (4.22 MiB) unpacked / 1,304,143 bytes (1.24 MiB) gzipped** in 32 chunks; **largest single chunk 2,845,675 bytes (2.71 MiB) / 840,841 bytes gzipped**; **static export 147 MB**, of which 142 MB are cover images (1,649 files in `out/covers`) and 4.5 MB `out/_next` |
+|                        |                                                                                                                                                                                                                                                                   |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Target value**       | JavaScript total ≤ 1.5 MB unpacked **and** ≤ 600 KB gzipped; largest single chunk ≤ 800 KB unpacked; static export total ≤ 20 MB                                                                                                                                  |
+| **Measurement method** | `npm run build`, then `node scripts/measure-bundle.mjs` (JS chunks in `.next/static/chunks`, plus `out/data/`, `out/wasm/`, and total `out/`)                                                                                                                     |
+| **Current state**      | **4,776,507 B unpacked / 1,427,173 B gzipped** across **40 JS chunks** (`scripts/measure-bundle.mjs`); **largest single chunk 454,078 B** (≤ 800 KB **PASS**); `out/data/` **862,519 B**, `out/wasm/` **583,328 B**, **static export `out/` total 152,633,189 B** |
 
 **Fulfilled:** no. Neither the 1.5 MB unpacked nor the 600 KB gzipped nor the 20 MB
 total export is reached.
@@ -150,11 +150,11 @@ report (`npm run validate-catalog:report` →
 
 ## 9. Test coverage
 
-|                        |                                                                                                                                                                                                                                                           |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Target value**       | ≥ 80 % line coverage across `src/`, **every** core logic (`song-picker`, `qr-intent`, `game-store`, `censor-utils`, `ai-task-queue`) with a unit test, an E2E test that checks the core journey **by content** (not only the URL)                         |
-| **Measurement method** | `npm run test` (Vitest with v8 coverage); coverage threshold in `vitest.config.ts`                                                                                                                                                                        |
-| **Current state**      | **59.92 % statements, 54.9 % branches, 53.24 % functions, 60.6 % lines** across all measured files (`npx vitest run --coverage`). **78 test files, 537 tests**, all green, with coverage thresholds ratcheted in `vitest.config.ts` (`55 / 50 / 49 / 55`) |
+|                        |                                                                                                                                                                                                                                                                                                       |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Target value**       | ≥ 80 % line coverage across `src/`, **every** core logic (`song-picker`, `qr-intent`, `game-store`, `censor-utils`, `ai-task-queue`) with a unit test, an E2E test that checks the core journey **by content** (not only the URL)                                                                     |
+| **Measurement method** | `npm run test` (Vitest with v8 coverage); coverage threshold in `vitest.config.ts`                                                                                                                                                                                                                    |
+| **Current state**      | **79.76 % statements, 74.02 % branches, 76.10 % functions, 80.72 % lines** across all measured files (`npx vitest run --coverage`), clearing the ≥ 80 % lines `B-01` target. **110 test files, 710 tests**, all green, with coverage thresholds ratcheted in `vitest.config.ts` (`75 / 70 / 72 / 77`) |
 
 **Fulfilled:** no, clearly not. Two concrete gaps:
 
