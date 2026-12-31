@@ -12,384 +12,42 @@
  *  - Full export: download the complete pack as JSON
  */
 
-import {
-  useState,
-  useMemo,
-  useCallback,
-  useEffect,
-  type ReactNode,
-} from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PhomuSong } from '@/types/song';
 import { ALL_SONGS, AVAILABLE_PACKS } from '@/data/songs';
+import {
+  type Edits,
+  type FilterStatus,
+  LEGEND_ITEMS,
+  SORT_COLUMNS,
+  STATUS_FILTER_OPTIONS,
+  type SortDir,
+  type SortField,
+  buildStatCards,
+  computeReviewStats,
+  exportAllJson,
+  exportDeltaJson,
+  exportPackJson,
+  filterAndSortSongs,
+  loadEdits,
+  mergeSong,
+  saveEdits,
+} from './_lib/review-model';
+import { Badge, SongRow } from './_components/ReviewSongRow';
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-type Edits = Record<string, Partial<PhomuSong>>;
-type SortField = 'year' | 'artist' | 'title' | 'pack';
-type SortDir = 'asc' | 'desc';
-type FilterStatus = 'all' | 'complete' | 'incomplete' | 'stub' | 'modified';
-
-// ─── Constants ───────────────────────────────────────────────────────────────
-
-const STORAGE_KEY = 'phomu-review-edits';
-
-// Songs added as stubs (empty hints, no YouTube) — these are the newly imported ones
-function isStub(song: PhomuSong): boolean {
-  return (
-    (!song.links.youtube || song.links.youtube === '') &&
-    song.hints.every((h) => h.trim() === '')
-  );
-}
-
-function isComplete(song: PhomuSong): boolean {
-  return !!(
-    song.links.youtube &&
-    !song.links.youtube.startsWith('TODO') &&
-    song.hints.every((h) => h.trim() !== '') &&
-    song.lyrics
-  );
-}
-
-function hasYoutube(song: PhomuSong): boolean {
-  return !!(
-    song.links.youtube &&
-    !song.links.youtube.startsWith('TODO') &&
-    song.links.youtube !== ''
-  );
-}
-
-function hasHints(song: PhomuSong): boolean {
-  return song.hints.every((h) => h.trim() !== '');
-}
-
-// ─── localStorage helpers ─────────────────────────────────────────────────────
-
-function loadEdits(): Edits {
-  if (typeof window === 'undefined') return {};
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as Edits) : {};
-  } catch {
-    return {};
-  }
-}
-
-function saveEdits(edits: Edits): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(edits));
-  } catch {
-    /* ignore */
-  }
-}
-
-// ─── Merge baseline + edits ───────────────────────────────────────────────────
-
-function mergeSong(baseline: PhomuSong, edits: Edits): PhomuSong {
-  const delta = edits[baseline.id];
-  if (!delta) return baseline;
-  return {
-    ...baseline,
-    ...delta,
-    links: { ...baseline.links, ...(delta.links ?? {}) },
-    hints: (delta.hints as PhomuSong['hints']) ?? baseline.hints,
-  };
-}
-
-// ─── Sub-components ─────────────────────────────────────────────────────────
-
-function StatusDot({ ok }: { ok: boolean }) {
-  const { t } = useTranslation();
-
-  return (
-    <span
-      className={`inline-block w-2 h-2 rounded-full ${ok ? 'bg-green-500' : 'bg-gray-300'}`}
-      title={ok ? t('admin.review.present') : t('admin.review.missing')}
-    />
-  );
-}
-
-function Badge({
-  children,
-  color,
+function SortIcon({
+  field,
+  sortField,
+  sortDir,
 }: {
-  children: ReactNode;
-  color: 'green' | 'yellow' | 'blue' | 'gray' | 'orange';
+  field: SortField;
+  sortField: SortField;
+  sortDir: SortDir;
 }) {
-  const cls = {
-    green: 'bg-green-100 text-green-800',
-    yellow: 'bg-yellow-100 text-yellow-800',
-    blue: 'bg-blue-100 text-blue-800',
-    gray: 'bg-gray-100 text-gray-500',
-    orange: 'bg-orange-100 text-orange-700',
-  }[color];
-  return (
-    <span
-      className={`inline-block px-2 py-0.5 rounded text-xs font-medium ${cls}`}
-    >
-      {children}
-    </span>
-  );
+  if (sortField !== field) return <span className="opacity-30">↕</span>;
+  return <span>{sortDir === 'asc' ? '↑' : '↓'}</span>;
 }
-
-// ─── Inline editor for a single row ─────────────────────────────────────────────
-
-function InlineEditor({
-  song,
-  onSave,
-  onClose,
-}: {
-  song: PhomuSong;
-  onSave: (id: string, delta: Partial<PhomuSong>) => void;
-  onClose: () => void;
-}) {
-  const { t } = useTranslation();
-  const [youtube, setYoutube] = useState(song.links.youtube ?? '');
-  const [difficulty, setDifficulty] = useState<PhomuSong['difficulty']>(
-    song.difficulty
-  );
-  const [isOneHitWonder, setIsOneHitWonder] = useState(song.isOneHitWonder);
-  const [country, setCountry] = useState(song.country);
-  const [genre, setGenre] = useState(song.genre);
-  const [hints, setHints] = useState<string[]>([...song.hints]);
-
-  function handleSave() {
-    const delta: Partial<PhomuSong> = {
-      difficulty,
-      isOneHitWonder,
-      country,
-      genre,
-      links: { ...song.links, youtube },
-      hints: hints as PhomuSong['hints'],
-    };
-    onSave(song.id, delta);
-    onClose();
-  }
-
-  return (
-    <tr className="bg-blue-50 border-b-2 border-blue-200">
-      <td colSpan={8} className="px-4 py-4">
-        <div className="grid grid-cols-2 gap-4 max-w-3xl">
-          {/* YouTube */}
-          <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1">
-              {t('admin.review.fieldYoutube')}
-            </label>
-            <input
-              value={youtube}
-              onChange={(e) => setYoutube(e.target.value)}
-              placeholder={t('admin.review.youtubePlaceholder')}
-              className="w-full border border-gray-300 rounded px-2 py-1 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-400"
-            />
-          </div>
-          {/* Country */}
-          <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1">
-              {t('admin.review.fieldCountry')}
-            </label>
-            <input
-              value={country}
-              onChange={(e) => setCountry(e.target.value.toUpperCase())}
-              maxLength={3}
-              placeholder="US"
-              className="w-full border border-gray-300 rounded px-2 py-1 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-blue-400"
-            />
-          </div>
-          {/* Genre */}
-          <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1">
-              {t('admin.review.fieldGenre')}
-            </label>
-            <input
-              value={genre}
-              onChange={(e) => setGenre(e.target.value)}
-              className="w-full border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
-            />
-          </div>
-          {/* Difficulty */}
-          <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1">
-              {t('admin.review.fieldDifficulty')}
-            </label>
-            <select
-              value={difficulty}
-              onChange={(e) =>
-                setDifficulty(e.target.value as PhomuSong['difficulty'])
-              }
-              className="w-full border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
-            >
-              <option value="easy">{t('admin.review.difficultyEasy')}</option>
-              <option value="medium">
-                {t('admin.review.difficultyMedium')}
-              </option>
-              <option value="hard">{t('admin.review.difficultyHard')}</option>
-            </select>
-          </div>
-          {/* OneHitWonder */}
-          <div className="flex items-center gap-2 col-span-2">
-            <input
-              type="checkbox"
-              id={`ohw-${song.id}`}
-              checked={isOneHitWonder}
-              onChange={(e) => setIsOneHitWonder(e.target.checked)}
-              className="w-4 h-4 accent-blue-600"
-            />
-            <label htmlFor={`ohw-${song.id}`} className="text-sm text-gray-700">
-              {t('admin.review.fieldOneHitWonder')}
-            </label>
-          </div>
-          {/* Hints */}
-          <div className="col-span-2">
-            <label className="block text-xs font-semibold text-gray-600 mb-1">
-              {t('admin.review.fieldHints')}
-            </label>
-            <div className="space-y-1">
-              {hints.map((h, i) => (
-                <div key={i} className="flex items-center gap-2">
-                  <span className="text-xs text-gray-400 w-6 shrink-0">
-                    {t('admin.review.hintPlaceholder', { level: i + 1 })}
-                  </span>
-                  <input
-                    value={h}
-                    onChange={(e) => {
-                      const next = [...hints];
-                      next[i] = e.target.value;
-                      setHints(next);
-                    }}
-                    placeholder={t('admin.review.hintPlaceholder', {
-                      level: i + 1,
-                    })}
-                    className="flex-1 border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-        <div className="flex gap-2 mt-4">
-          <button
-            onClick={handleSave}
-            className="px-4 py-1.5 bg-blue-600 text-white text-sm rounded font-semibold hover:bg-blue-700"
-          >
-            {t('common.save')}
-          </button>
-          <button
-            onClick={onClose}
-            className="px-4 py-1.5 border border-gray-300 text-gray-600 text-sm rounded hover:bg-gray-50"
-          >
-            {t('common.cancel')}
-          </button>
-        </div>
-      </td>
-    </tr>
-  );
-}
-
-// ─── Table row ────────────────────────────────────────────────────────────
-
-function SongRow({
-  song,
-  isModified,
-  isEditing,
-  onEdit,
-  onSave,
-  onClose,
-  onClearEdit,
-}: {
-  song: PhomuSong;
-  isModified: boolean;
-  isEditing: boolean;
-  onEdit: () => void;
-  onSave: (id: string, delta: Partial<PhomuSong>) => void;
-  onClose: () => void;
-  onClearEdit: () => void;
-}) {
-  const { t } = useTranslation();
-  const complete = isComplete(song);
-  const yt = hasYoutube(song);
-  const hints = hasHints(song);
-  const stub = isStub(song);
-
-  return (
-    <>
-      <tr
-        className={`border-b border-gray-100 hover:bg-gray-50 transition-colors text-sm ${
-          isEditing ? 'bg-blue-50' : isModified ? 'bg-amber-50' : ''
-        }`}
-      >
-        <td className="px-3 py-2 text-gray-500 tabular-nums">{song.year}</td>
-        <td className="px-3 py-2 font-medium text-gray-900 max-w-[160px] truncate">
-          {song.artist}
-        </td>
-        <td
-          className="px-3 py-2 text-gray-700 max-w-[220px] truncate"
-          title={song.title}
-        >
-          {song.title}
-        </td>
-        <td
-          className="px-3 py-2 text-gray-500 text-xs max-w-[120px] truncate"
-          title={song.packs.join(', ')}
-        >
-          {song.packs[0]}
-          {song.packs.length > 1 &&
-            ` ${t('admin.review.additionalPacks', { count: song.packs.length - 1 })}`}
-        </td>
-        <td className="px-3 py-2">
-          <div className="flex gap-2 items-center">
-            <span title={t('admin.review.columnYoutube')}>
-              <StatusDot ok={yt} />
-            </span>
-            <span title={t('admin.review.columnHints')}>
-              <StatusDot ok={hints} />
-            </span>
-            <span title={t('admin.review.columnLyrics')}>
-              <StatusDot ok={song.lyrics !== null} />
-            </span>
-          </div>
-        </td>
-        <td className="px-3 py-2">
-          {complete ? (
-            <Badge color="green">{t('admin.review.statusComplete')}</Badge>
-          ) : stub ? (
-            <Badge color="orange">{t('admin.review.statusStub')}</Badge>
-          ) : (
-            <Badge color="yellow">{t('admin.review.statusIncomplete')}</Badge>
-          )}
-          {isModified && (
-            <span className="ml-1">
-              <Badge color="blue">{t('admin.review.statusModified')}</Badge>
-            </span>
-          )}
-        </td>
-        <td className="px-3 py-2">
-          <div className="flex gap-1">
-            <button
-              onClick={onEdit}
-              className="px-2 py-0.5 text-xs border border-blue-300 text-blue-700 rounded hover:bg-blue-50"
-            >
-              {isEditing ? t('common.close') : t('admin.review.edit')}
-            </button>
-            {isModified && (
-              <button
-                onClick={onClearEdit}
-                className="px-2 py-0.5 text-xs border border-gray-300 text-gray-500 rounded hover:bg-gray-50"
-                title={t('admin.review.resetEditTitle')}
-              >
-                ×
-              </button>
-            )}
-          </div>
-        </td>
-      </tr>
-      {isEditing && (
-        <InlineEditor song={song} onSave={onSave} onClose={onClose} />
-      )}
-    </>
-  );
-}
-
-// ─── Main page ───────────────────────────────────────────────────────────────
 
 export default function AdminReviewPage() {
   const { t, i18n } = useTranslation();
@@ -402,76 +60,35 @@ export default function AdminReviewPage() {
   const [search, setSearch] = useState('');
   const [savedMsg, setSavedMsg] = useState('');
 
-  // Load edits from localStorage on mount
   useEffect(() => {
     setEdits(loadEdits());
   }, []);
 
-  // All available packs
-  const availablePacks = useMemo(() => AVAILABLE_PACKS.sort(), []);
+  const availablePacks = useMemo(() => [...AVAILABLE_PACKS].sort(), []);
 
-  // Merged songs (baseline + edits)
   const mergedSongs = useMemo(
     () => ALL_SONGS.map((s) => mergeSong(s, edits)),
     [edits]
   );
 
-  // Filter + sort
-  const displaySongs = useMemo(() => {
-    let list = mergedSongs;
+  const displaySongs = useMemo(
+    () =>
+      filterAndSortSongs(mergedSongs, {
+        edits,
+        filterPack,
+        filterStatus,
+        search,
+        sortField,
+        sortDir,
+      }),
+    [mergedSongs, edits, filterPack, filterStatus, search, sortField, sortDir]
+  );
 
-    if (filterPack !== 'all')
-      list = list.filter((s) => s.packs.includes(filterPack));
+  const stats = useMemo(
+    () => computeReviewStats(mergedSongs, edits),
+    [mergedSongs, edits]
+  );
 
-    if (filterStatus === 'complete') list = list.filter(isComplete);
-    else if (filterStatus === 'incomplete')
-      list = list.filter((s) => !isComplete(s));
-    else if (filterStatus === 'stub') list = list.filter(isStub);
-    else if (filterStatus === 'modified')
-      list = list.filter((s) => !!edits[s.id]);
-
-    if (search) {
-      const q = search.toLowerCase();
-      list = list.filter(
-        (s) =>
-          s.title.toLowerCase().includes(q) ||
-          s.artist.toLowerCase().includes(q) ||
-          s.id.includes(q)
-      );
-    }
-
-    return [...list].sort((a, b) => {
-      let cmp = 0;
-      if (sortField === 'year') cmp = a.year - b.year;
-      else if (sortField === 'artist') cmp = a.artist.localeCompare(b.artist);
-      else if (sortField === 'title') cmp = a.title.localeCompare(b.title);
-      else if (sortField === 'pack')
-        cmp = (a.packs[0] || '').localeCompare(b.packs[0] || '');
-      return sortDir === 'asc' ? cmp : -cmp;
-    });
-  }, [
-    mergedSongs,
-    edits,
-    filterPack,
-    filterStatus,
-    search,
-    sortField,
-    sortDir,
-  ]);
-
-  // Stats
-  const stats = useMemo(() => {
-    const all = mergedSongs;
-    return {
-      total: all.length,
-      complete: all.filter(isComplete).length,
-      withYT: all.filter(hasYoutube).length,
-      stubs: all.filter(isStub).length,
-      modified: Object.keys(edits).length,
-    };
-  }, [mergedSongs, edits]);
-
-  // Save edit
   const handleSave = useCallback(
     (id: string, delta: Partial<PhomuSong>) => {
       setEdits((prev) => {
@@ -485,7 +102,6 @@ export default function AdminReviewPage() {
     [t]
   );
 
-  // Clear single edit
   const handleClearEdit = useCallback((id: string) => {
     setEdits((prev) => {
       const next = { ...prev };
@@ -495,7 +111,6 @@ export default function AdminReviewPage() {
     });
   }, []);
 
-  // Toggle sort
   function handleSort(field: SortField) {
     if (sortField === field) {
       setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
@@ -505,97 +120,14 @@ export default function AdminReviewPage() {
     }
   }
 
-  function SortIcon({ field }: { field: SortField }) {
-    if (sortField !== field) return <span className="opacity-30">↕</span>;
-    return <span>{sortDir === 'asc' ? '↑' : '↓'}</span>;
-  }
-
-  // ─── Export: only changed songs ─────────────────────────────────────────────
-
   function handleExportDelta() {
-    const changedIds = Object.keys(edits);
-    if (changedIds.length === 0) {
+    if (Object.keys(edits).length === 0) {
       alert(t('admin.review.noChangesAlert'));
       return;
     }
-
-    // Group changed songs by pack
-    const byPack: Record<string, PhomuSong[]> = {};
-    mergedSongs.forEach((s) => {
-      if (edits[s.id]) {
-        // Delta export should probably go into all its packs or just a "review" pack.
-        // For simplicity, we'll keep the first pack as the target for the delta.
-        const targetPack = s.packs[0] || t('admin.review.unassigned');
-        if (!byPack[targetPack]) byPack[targetPack] = [];
-        byPack[targetPack].push(s);
-      }
-    });
-
-    const exportData = {
-      meta: {
-        exportType: 'delta',
-        exportedAt: new Date().toISOString(),
-        changedSongCount: changedIds.length,
-        packs: Object.keys(byPack),
-      },
-      changes: Object.entries(byPack).map(([pack, songs]) => ({
-        pack,
-        songs,
-      })),
-    };
-
-    // eslint-disable-next-line react-hooks/purity
-    downloadJson(exportData, `phomu-delta-${Date.now()}.json`);
+    exportDeltaJson(mergedSongs, edits, t('admin.review.unassigned'));
   }
 
-  // ─── Export: complete pack ───────────────────────────────────────────────
-
-  function handleExportPack(packName: string) {
-    const songs = mergedSongs.filter((s) => s.packs.includes(packName));
-    const exportData = {
-      meta: {
-        pack: packName,
-        version: '1.0.0',
-        exportedAt: new Date().toISOString(),
-        songCount: songs.length,
-      },
-      songs,
-    };
-    const filename =
-      packName
-        .toLowerCase()
-        .replace(/\s+/g, '-')
-        .replace(/[^a-z0-9-]/g, '') + '-export.json';
-    downloadJson(exportData, filename);
-  }
-
-  // ─── Export: all packs ────────────────────────────────────────────────────
-
-  function handleExportAll() {
-    const exportData = {
-      meta: {
-        exportType: 'full',
-        exportedAt: new Date().toISOString(),
-        songCount: mergedSongs.length,
-      },
-      songs: mergedSongs,
-    };
-    // eslint-disable-next-line react-hooks/purity
-    downloadJson(exportData, `phomu-all-songs-${Date.now()}.json`);
-  }
-
-  function downloadJson(data: unknown, filename: string) {
-    const json = JSON.stringify(data, null, 2);
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  // Reset all edits
   function handleResetAll() {
     if (!confirm(t('admin.review.resetConfirm'))) return;
     setEdits({});
@@ -604,9 +136,6 @@ export default function AdminReviewPage() {
     setTimeout(() => setSavedMsg(''), 2500);
   }
 
-  // ─── Render ───────────────────────────────────────────────────────────────────
-
-  // Numbers are formatted for the active locale (Intl, active language)
   const numberFormat = new Intl.NumberFormat(i18n.language);
 
   return (
@@ -648,7 +177,7 @@ export default function AdminReviewPage() {
               {t('admin.review.deltaButton', { count: stats.modified })}
             </button>
             <button
-              onClick={handleExportAll}
+              onClick={() => exportAllJson(mergedSongs)}
               className="px-3 py-1.5 text-sm bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition-colors"
               title={t('admin.review.exportAllTitle')}
             >
@@ -661,39 +190,13 @@ export default function AdminReviewPage() {
       <div className="max-w-screen-xl mx-auto px-4 py-6">
         {/* Stats */}
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
-          {[
-            {
-              label: t('admin.review.statTotal'),
-              value: numberFormat.format(stats.total),
-              color: 'text-gray-900',
-            },
-            {
-              label: t('admin.review.statComplete'),
-              value: `${numberFormat.format(stats.complete)} / ${numberFormat.format(stats.total)}`,
-              color: 'text-green-700',
-            },
-            {
-              label: t('admin.review.statYoutube'),
-              value: `${numberFormat.format(stats.withYT)} / ${numberFormat.format(stats.total)}`,
-              color: 'text-blue-700',
-            },
-            {
-              label: t('admin.review.statStubs'),
-              value: numberFormat.format(stats.stubs),
-              color: 'text-orange-600',
-            },
-            {
-              label: t('admin.review.statModified'),
-              value: numberFormat.format(stats.modified),
-              color: 'text-amber-700',
-            },
-          ].map((stat) => (
+          {buildStatCards(stats, numberFormat).map((stat) => (
             <div
-              key={stat.label}
+              key={stat.labelKey}
               className="bg-white rounded-xl border border-gray-200 p-4"
             >
               <p className="text-xs text-gray-500 uppercase font-semibold">
-                {stat.label}
+                {t(stat.labelKey)}
               </p>
               <p className={`text-2xl font-bold mt-1 ${stat.color}`}>
                 {stat.value}
@@ -716,13 +219,11 @@ export default function AdminReviewPage() {
             onChange={(e) => setFilterStatus(e.target.value as FilterStatus)}
             className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
           >
-            <option value="all">{t('admin.review.filterAllStatus')}</option>
-            <option value="stub">{t('admin.review.filterStub')}</option>
-            <option value="incomplete">
-              {t('admin.review.filterIncomplete')}
-            </option>
-            <option value="complete">{t('admin.review.filterComplete')}</option>
-            <option value="modified">{t('admin.review.filterModified')}</option>
+            {STATUS_FILTER_OPTIONS.map(([value, labelKey]) => (
+              <option key={value} value={value}>
+                {t(labelKey)}
+              </option>
+            ))}
           </select>
           <select
             value={filterPack}
@@ -738,7 +239,7 @@ export default function AdminReviewPage() {
           </select>
           {filterPack !== 'all' && (
             <button
-              onClick={() => handleExportPack(filterPack)}
+              onClick={() => exportPackJson(mergedSongs, filterPack)}
               className="px-3 py-2 text-sm bg-indigo-600 text-white rounded-lg font-semibold hover:bg-indigo-700 transition-colors"
               title={t('admin.review.exportPackTitle', { pack: filterPack })}
             >
@@ -747,35 +248,21 @@ export default function AdminReviewPage() {
           )}
         </div>
 
-        {/* Tabelle */}
+        {/* Table */}
         <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto">
           <table className="w-full text-left min-w-[800px]">
             <thead className="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase">
               <tr>
-                <th
-                  className="px-3 py-2 cursor-pointer hover:text-gray-800 select-none"
-                  onClick={() => handleSort('year')}
-                >
-                  {t('admin.review.columnYear')} <SortIcon field="year" />
-                </th>
-                <th
-                  className="px-3 py-2 cursor-pointer hover:text-gray-800 select-none"
-                  onClick={() => handleSort('artist')}
-                >
-                  {t('admin.review.columnArtist')} <SortIcon field="artist" />
-                </th>
-                <th
-                  className="px-3 py-2 cursor-pointer hover:text-gray-800 select-none"
-                  onClick={() => handleSort('title')}
-                >
-                  {t('admin.review.columnTitle')} <SortIcon field="title" />
-                </th>
-                <th
-                  className="px-3 py-2 cursor-pointer hover:text-gray-800 select-none"
-                  onClick={() => handleSort('pack')}
-                >
-                  {t('admin.review.columnPack')} <SortIcon field="pack" />
-                </th>
+                {SORT_COLUMNS.map(([field, labelKey]) => (
+                  <th
+                    key={field}
+                    className="px-3 py-2 cursor-pointer hover:text-gray-800 select-none"
+                    onClick={() => handleSort(field)}
+                  >
+                    {t(labelKey)}{' '}
+                    <SortIcon field={field} sortField={sortField} sortDir={sortDir} />
+                  </th>
+                ))}
                 <th className="px-3 py-2">
                   <span title={t('admin.review.columnYoutube')}>
                     {t('admin.review.columnMedia')}
@@ -836,22 +323,11 @@ export default function AdminReviewPage() {
 
         {/* Legend */}
         <div className="mt-4 flex flex-wrap gap-3 text-xs text-gray-500">
-          <span className="flex items-center gap-1">
-            <Badge color="orange">{t('admin.review.statusStub')}</Badge>{' '}
-            {t('admin.review.legendStub')}
-          </span>
-          <span className="flex items-center gap-1">
-            <Badge color="yellow">{t('admin.review.statusIncomplete')}</Badge>{' '}
-            {t('admin.review.legendIncomplete')}
-          </span>
-          <span className="flex items-center gap-1">
-            <Badge color="green">{t('admin.review.statusComplete')}</Badge>{' '}
-            {t('admin.review.legendComplete')}
-          </span>
-          <span className="flex items-center gap-1">
-            <Badge color="blue">{t('admin.review.statusModified')}</Badge>{' '}
-            {t('admin.review.legendModified')}
-          </span>
+          {LEGEND_ITEMS.map(([color, badgeKey, textKey]) => (
+            <span key={badgeKey} className="flex items-center gap-1">
+              <Badge color={color}>{t(badgeKey)}</Badge> {t(textKey)}
+            </span>
+          ))}
           <span className="ml-auto">
             <strong>{t('admin.review.legendExportLabel')}</strong>{' '}
             {t('admin.review.legendExport')}
