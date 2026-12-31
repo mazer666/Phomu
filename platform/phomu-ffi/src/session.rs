@@ -100,6 +100,17 @@ pub(crate) fn kind_of(provider: phomu_media::MusicProvider) -> &'static str {
     }
 }
 
+/// The artists of the catalogue, without duplicates.
+fn artist_pool_of(songs: &[phomu_catalog::Song]) -> Vec<String> {
+    let mut artists: Vec<String> = Vec::new();
+    for song in songs {
+        if !artists.iter().any(|artist| artist == &song.artist) {
+            artists.push(song.artist.clone());
+        }
+    }
+    artists
+}
+
 /// The failure of a catalogue the registry does not know.
 fn unknown_catalogue(id: u64) -> PhomuError {
     failure(
@@ -125,7 +136,16 @@ pub fn phomu_session_new(
     let core_players: Vec<phomu_core::facade::Player> =
         players.iter().map(to_core_player).collect();
     let core_teams: Vec<phomu_core::facade::Team> = teams.iter().map(to_core_team).collect();
-    let artist_pool = Vec::new();
+    let artist_pool = match catalogue {
+        Some(handle) => {
+            let registry = crate::registry::catalogue_of(handle.id)?;
+            let Some(catalogue) = registry.catalogues.get(&handle.id) else {
+                return Err(unknown_catalogue(handle.id));
+            };
+            artist_pool_of(&catalogue.songs)
+        }
+        None => Vec::new(),
+    };
     let session = Session::new(
         core_config,
         core_players,

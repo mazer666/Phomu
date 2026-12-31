@@ -292,3 +292,78 @@ fn the_game_can_be_ended() {
     assert_eq!(over.winner_id.as_deref(), Some("p1"));
     assert_eq!(over.players.len(), 2);
 }
+
+#[test]
+fn cover_confusion_returns_multiple_distinct_artist_options() {
+    let catalogue_json = r#"{
+      "songs": [
+        {
+          "id": "cc-1",
+          "title": "Song One",
+          "artist": "Artist Alpha",
+          "year": 1985,
+          "country": "DE",
+          "genre": "Pop",
+          "difficulty": "easy",
+          "mood": ["Epic"],
+          "packs": ["Rock Anthems"],
+          "hints": ["[XXX] sang in the eighties"],
+          "supportedModes": ["cover-confusion"],
+          "isQRCompatible": true,
+          "links": { "youtube": "https://www.youtube.com/watch?v=aaaaaaaaaaa" }
+        },
+        {
+          "id": "cc-2",
+          "title": "Song Two",
+          "artist": "Artist Beta",
+          "year": 1991,
+          "country": "DE",
+          "genre": "Pop",
+          "difficulty": "medium",
+          "mood": ["Epic"],
+          "packs": ["Rock Anthems"],
+          "hints": ["[XXX] sang in the nineties"],
+          "supportedModes": ["cover-confusion"],
+          "isQRCompatible": true,
+          "links": { "youtube": "https://www.youtube.com/watch?v=bbbbbbbbbbb" }
+        },
+        {
+          "id": "cc-3",
+          "title": "Song Three",
+          "artist": "Artist Gamma",
+          "year": 1999,
+          "country": "DE",
+          "genre": "Pop",
+          "difficulty": "hard",
+          "mood": ["Epic"],
+          "packs": ["Rock Anthems"],
+          "hints": ["[XXX] sang at the turn of the millennium"],
+          "supportedModes": ["cover-confusion"],
+          "isQRCompatible": true,
+          "links": { "youtube": "https://www.youtube.com/watch?v=ccccccccccc" }
+        }
+      ],
+      "packs": {
+        "Rock Anthems": { "pack": "Rock Anthems" }
+      }
+    }"#;
+    let catalogue = phomu_catalog_open(catalogue_json.to_string()).expect("the catalogue is read");
+    let config = PhomuGameConfig {
+        selected_modes: vec!["cover-confusion".to_string()],
+        ..PhomuGameConfig::default()
+    };
+    let handle = phomu_session_new(config, players(), teams(), Some(catalogue), 42, 0)
+        .expect("the session is created");
+    phomu_session_start(handle, 0).expect("the game starts");
+
+    let question = phomu_session_draw(handle, "random".to_string(), None).expect("a song is drawn");
+    let PhomuRoundView::Question { options, .. } = question else {
+        panic!("expected question view");
+    };
+    assert!(
+        options.len() > 1,
+        "expected multiple artist options, got {options:?}"
+    );
+    let distinct: std::collections::HashSet<&str> = options.iter().map(String::as_str).collect();
+    assert_eq!(distinct.len(), options.len());
+}

@@ -191,3 +191,27 @@ fn a_failure_crosses_the_bridge_with_its_code_and_its_key() {
     assert_eq!(error.code, 1001);
     assert_eq!(error.message_key, "errors.invalidConfiguration");
 }
+
+#[test]
+fn difficulty_filtering_is_respected_when_configured() {
+    let catalogue_json = r#"{"songs":[{"id":"song-easy","title":"Easy Song","artist":"Easy Artist","year":1985,"country":"DE","genre":"Pop","difficulty":"easy","mood":["Epic"],"packs":["Rock Anthems"],"hints":["[XXX] easy"],"supportedModes":["timeline"],"isQRCompatible":true,"links":{"youtube":"https://www.youtube.com/watch?v=aaaaaaaaaaa"}},{"id":"song-hard","title":"Hard Song","artist":"Hard Artist","year":1995,"country":"DE","genre":"Pop","difficulty":"hard","mood":["Epic"],"packs":["Rock Anthems"],"hints":["[XXX] hard"],"supportedModes":["timeline"],"isQRCompatible":true,"links":{"youtube":"https://www.youtube.com/watch?v=bbbbbbbbbbb"}}]}"#;
+    let catalogue = phomu_wasm::catalogue_exports::phomu_catalog_open_json(catalogue_json)
+        .expect("the catalogue is read");
+    let config = json!({ "difficulty": "hard" });
+    let handle = new_session(&config, &players(), &[], Some(catalogue), 42, 0)
+        .expect("the session is created");
+    start_game(handle, 0).expect("the game starts");
+
+    let first = draw_song(handle, "random").expect("the hard song is drawn");
+    assert_eq!(first["songId"], "song-hard");
+    let answer = phomu_core::facade::ModeAnswer::Timeline { slot: 0 };
+    submit_answer(handle, &answer, None).expect("the answer is scored");
+    let revealed = reveal(handle).expect("the solution is released");
+    assert_eq!(revealed["title"], "Hard Song");
+
+    // Round 2: if difficulty were ignored, the unplayed easy song would be
+    // drawn; with difficulty filtering, only the hard song remains eligible.
+    next_round(handle, 0).expect("the next round begins");
+    let second = draw_song(handle, "random").expect("the hard song is drawn again");
+    assert_eq!(second["songId"], "song-hard");
+}

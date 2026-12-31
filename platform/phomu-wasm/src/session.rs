@@ -142,7 +142,10 @@ pub fn draw_song(handle: u64, source: &str) -> Result<Value, BridgeError> {
             let criteria = phomu_core::facade::SelectionCriteria {
                 played_ids: state.played_song_ids.clone(),
                 selected_packs: state.config.selected_packs.clone(),
-                difficulty: None,
+                difficulty: match state.config.difficulty {
+                    phomu_core::facade::DifficultyFilter::All => None,
+                    phomu_core::facade::DifficultyFilter::Only(difficulty) => Some(difficulty),
+                },
                 only_qr_compatible: state.config.only_qr_compatible,
                 mode_id: Some(state.round.mode.as_str().to_string()),
             };
