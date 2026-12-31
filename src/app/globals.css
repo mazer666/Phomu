@@ -1,8 +1,8 @@
-@import "tailwindcss";
-@import "../styles/game-table.css";
-@import "../styles/game-layout.css";
-@import "../styles/interface.css";
-@import "../styles/music-player.css";
+@import 'tailwindcss';
+@import '../styles/game-table.css';
+@import '../styles/game-layout.css';
+@import '../styles/interface.css';
+@import '../styles/music-player.css';
 
 /* ─── Theme: Jackbox Party (Default) ─── */
 [data-theme='jackbox'] {
@@ -61,19 +61,23 @@
   --color-bg-secondary: #ffffff;
   --color-bg-card: #ffffff;
   --color-text: #1a1a1a;
-  --color-text-secondary: #666666;
+  --color-text-secondary: #595959;
   --color-primary: #fe2c55;
   --color-primary-hover: #e5284d;
-  --color-secondary: #25f4ee;
+  --color-secondary: #0e7490;
   --color-accent: #fe2c55;
-  --color-success: #4caf50;
-  --color-error: #ff5252;
+  --color-success: #15803d;
+  --color-error: #b91c1c;
+  --color-warning: #b45309;
   --color-border: #e0e0e0;
   --radius: 16px;
 }
 
 /* ─── Global Form Element Fixes ─── */
-select, option, input, textarea {
+select,
+option,
+input,
+textarea {
   background-color: var(--color-bg-card);
   color: var(--color-text);
   border-color: var(--color-border);
@@ -86,7 +90,7 @@ option {
 }
 
 /* Specific fix for Music Wall (Light Theme) */
-[data-theme='musicwall'] select, 
+[data-theme='musicwall'] select,
 [data-theme='musicwall'] option,
 [data-theme='musicwall'] input {
   background-color: #ffffff;
@@ -132,13 +136,23 @@ body {
 }
 
 /* ─── Safe-Area Utility Classes ─────────────────────────────────── */
-.pt-safe { padding-top: env(safe-area-inset-top, 0px); }
-.pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
-.pl-safe { padding-left: env(safe-area-inset-left, 0px); }
-.pr-safe { padding-right: env(safe-area-inset-right, 0px); }
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.pl-safe {
+  padding-left: env(safe-area-inset-left, 0px);
+}
+.pr-safe {
+  padding-right: env(safe-area-inset-right, 0px);
+}
 
 /* Sticky headers behind notch */
-.top-safe { top: env(safe-area-inset-top, 0px); }
+.top-safe {
+  top: env(safe-area-inset-top, 0px);
+}
 .sticky-safe {
   padding-top: calc(env(safe-area-inset-top, 0px) + 1rem);
 }
