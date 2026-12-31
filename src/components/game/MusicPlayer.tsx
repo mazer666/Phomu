@@ -28,6 +28,13 @@ import {
 import { Icon } from '@/components/art/Icon';
 import { SwipeToShow } from './music/SwipeToShow';
 import { MusicPlayerDialog } from './music/MusicPlayerDialog';
+import { TapToPlayOverlay } from './music/TapToPlayOverlay';
+import {
+  playAudioPreview,
+  useAudioPreviewAutoplay,
+  type PlayerPlaybackState,
+} from './music/autoplay';
+import { useYouTubePlayer } from './music/use-youtube-player';
 /**
  * The resolution of the Amazon Music links.
  *
@@ -58,8 +65,7 @@ interface MusicPlayerProps {
 
 // The types of the player live with the bootstrap of the player, so that
 // the API of YouTube is described in exactly one place.
-import type { YTPlayerEvent, YTPlayerInstance } from './music/youtube-player';
-import { createPlayerTarget, loadYouTubeApi } from './music/youtube-player';
+import type { YTPlayerInstance } from './music/youtube-player';
 
 export function MusicPlayer({
   songId,
@@ -81,9 +87,9 @@ export function MusicPlayer({
   const { preferredPlayer, preferredMusicProvider, musicEnabled, musicVolume } =
     useGameStore();
 
-  const [playerState, setPlayerState] = useState<
-    'loading' | 'playing' | 'error' | 'paused'
-  >('loading');
+  const [playerState, setPlayerState] =
+    useState<PlayerPlaybackState>('loading');
+  const [autoplayBlocked, setAutoplayBlocked] = useState(false);
   const [videoRevealed, setVideoRevealed] = useState(false);
   const [activeDomain, setActiveDomain] = useState<
     'music.youtube.com' | 'www.youtube.com'
@@ -91,7 +97,14 @@ export function MusicPlayer({
 
   const playerRef = useRef<YTPlayerInstance | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const endCheckRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const autoplayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearAutoplayTimer = useCallback(() => {
+    if (autoplayTimerRef.current) {
+      clearTimeout(autoplayTimerRef.current);
+      autoplayTimerRef.current = null;
+    }
+  }, []);
   // WHY the settings live in refs: the callbacks of the API belong to the
   // player that exists. A state value would freeze them, and the player
   // would have to be built again for every change — which restarts the
@@ -234,8 +247,6 @@ export function MusicPlayer({
   } = useAutoSkip(() => void skipTheSong());
 
   const handleError = useCallback(() => {
-    if (endCheckRef.current) clearInterval(endCheckRef.current);
-
     setVideoIndex((prev) => {
       const next = prev + 1;
       if (next < fallbackQueue.length) {
@@ -264,192 +275,73 @@ export function MusicPlayer({
     setPlayerState('loading');
   }, [stopAutoSkipCountdown]);
 
-  useEffect(() => {
-    if (
+  useYouTubePlayer({
+    disabled:
       useSpotifyPremium ||
       useSpotifyFree ||
       useAmazonPreview ||
-      useAmazonEmbed ||
-      !videoId ||
-      typeof window === 'undefined'
-    )
-      return;
-
-    // WHY the host is captured here: the cleanup function runs later, and
-    // the ref may point to another node by then.
-    const host = containerRef.current;
-
-    const initPlayer = () => {
-      if (!host) return;
-
-      // WHY the target is created here and not in the markup: the API of
-      // YouTube replaces the element it is given with an iframe. React
-      // must not own that element — the next removal would throw
-      // "removeChild" and tear down the page of the game.
-      const target = createPlayerTarget(host);
-
-      playerRef.current = new window.YT.Player(target, {
-        height: '100%',
-        width: '100%',
-        videoId: videoId,
-        playerVars: {
-          autoplay: 1,
-          controls: 0,
-          rel: 0,
-          modestbranding: 1,
-          start: startSeconds,
-          mute: 0,
-          origin: window.location.origin,
-          host: `https://${activeDomain}`,
-        },
-        events: {
-          onReady: (event: YTPlayerEvent) => {
-            setPlayerState('playing');
-            event.target.setVolume(
-              Math.round(
-                Math.max(0, Math.min(1, settings.current.musicVolume)) * 100
-              )
-            );
-            if (!settings.current.musicEnabled) {
-              event.target.mute();
-              event.target.pauseVideo();
-              setPlayerState('paused');
-              return;
-            }
-            event.target.unMute();
-            event.target.playVideo();
-
-            if (endSeconds) {
-              if (endCheckRef.current) clearInterval(endCheckRef.current);
-              endCheckRef.current = setInterval(() => {
-                const currentTime = event.target.getCurrentTime();
-                if (currentTime >= endSeconds) {
-                  event.target.pauseVideo();
-                  setPlayerState('paused');
-                  if (endCheckRef.current) {
-                    clearInterval(endCheckRef.current);
-                    endCheckRef.current = null;
-                  }
-                }
-              }, 500);
-            }
-          },
-          onError: (event: YTPlayerEvent) => {
-            console.warn('❌ YouTube IFrame Error:', event.data);
-            handleError();
-          },
-          onStateChange: (event: YTPlayerEvent) => {
-            if (event.data === (window.YT?.PlayerState?.UNSTARTED ?? -1)) {
-              // Timeout to check if it ever starts
-              setTimeout(() => {
-                if (
-                  settings.current.playerState === 'loading' &&
-                  playerRef.current?.getPlayerState() ===
-                    (window.YT?.PlayerState?.UNSTARTED ?? -1)
-                ) {
-                  handleError();
-                }
-              }, 6000); // 6s timeout on mobile
-            }
-          },
-        },
-      });
-    };
-
-    loadYouTubeApi(initPlayer);
-
-    return () => {
-      if (endCheckRef.current) {
-        clearInterval(endCheckRef.current);
-        endCheckRef.current = null;
-      }
-
-      if (playerRef.current) {
-        try {
-          playerRef.current.destroy();
-        } catch {
-          /* noop */
-        }
-        playerRef.current = null;
-      }
-      // WHY the host is emptied here: the iframe belongs to the player
-      // that is destroyed. A host that keeps it would show two players
-      // after a fallback.
-      host?.replaceChildren();
-    };
-  }, [
+      useAmazonEmbed,
     videoId,
     activeDomain,
     startSeconds,
     endSeconds,
-    handleError,
-    settings,
-    useSpotifyPremium,
-    useSpotifyFree,
-    useAmazonPreview,
-    useAmazonEmbed,
-  ]);
-
-  useEffect(() => {
-    if (
-      useSpotifyPremium ||
-      useSpotifyFree ||
-      useAmazonPreview ||
-      useAmazonEmbed
-    )
-      return;
-    if (!playerRef.current) return;
-    try {
-      playerRef.current.setVolume(
-        Math.round(Math.max(0, Math.min(1, musicVolume)) * 100)
-      );
-      if (musicEnabled) {
-        playerRef.current.unMute();
-        if (playerState !== 'playing') {
-          playerRef.current.playVideo();
-        }
-      } else {
-        playerRef.current.mute();
-        playerRef.current.pauseVideo();
-      }
-    } catch {
-      // noop (e.g. player not ready)
-    }
-  }, [
     musicEnabled,
     musicVolume,
     playerState,
-    useSpotifyPremium,
-    useSpotifyFree,
-    useAmazonPreview,
-    useAmazonEmbed,
-  ]);
+    autoplayBlocked,
+    settings,
+    containerRef,
+    playerRef,
+    clearAutoplayTimer,
+    autoplayTimerRef,
+    setPlayerState,
+    setAutoplayBlocked,
+    onError: handleError,
+  });
 
-  useEffect(() => {
-    if (!useSpotifyFree || !spotifyFreeAudioRef.current) return;
-    const audio = spotifyFreeAudioRef.current;
-    audio.volume = Math.max(0, Math.min(1, musicVolume));
-    if (!musicEnabled) {
-      audio.pause();
+  useAudioPreviewAutoplay({
+    enabled: useSpotifyFree,
+    audioRef: spotifyFreeAudioRef,
+    previewUrl: spotifyFreePreview,
+    musicEnabled,
+    musicVolume,
+    setAutoplayBlocked,
+    setPlayerState,
+  });
+
+  useAudioPreviewAutoplay({
+    enabled: useAmazonPreview,
+    audioRef: amazonPrimeAudioRef,
+    previewUrl: amazonPrimePreview,
+    musicEnabled,
+    musicVolume,
+    setAutoplayBlocked,
+    setPlayerState,
+  });
+
+  const handleTapToPlay = useCallback(() => {
+    clearAutoplayTimer();
+    setAutoplayBlocked(false);
+    const previewAudio = useSpotifyFree
+      ? spotifyFreeAudioRef.current
+      : useAmazonPreview
+        ? amazonPrimeAudioRef.current
+        : null;
+    if (previewAudio) {
+      playAudioPreview(
+        previewAudio,
+        musicVolume,
+        () => setPlayerState('playing'),
+        () => {
+          setAutoplayBlocked(true);
+          setPlayerState('paused');
+        }
+      );
       return;
     }
-    void audio.play().catch(() => {
-      // Autoplay can be blocked; user can still start via browser media controls.
-    });
-  }, [useSpotifyFree, musicEnabled, musicVolume, spotifyFreePreview]);
-
-  useEffect(() => {
-    if (!useAmazonPreview || !amazonPrimeAudioRef.current) return;
-    const audio = amazonPrimeAudioRef.current;
-    audio.volume = Math.max(0, Math.min(1, musicVolume));
-    if (!musicEnabled) {
-      audio.pause();
-      return;
-    }
-    void audio.play().catch(() => {
-      // Autoplay can be blocked; user can still start via browser media controls.
-    });
-  }, [useAmazonPreview, musicEnabled, musicVolume, amazonPrimePreview]);
+    playerRef.current?.unMute();
+    playerRef.current?.playVideo();
+  }, [clearAutoplayTimer, musicVolume, useAmazonPreview, useSpotifyFree]);
 
   const concealed = blurred && !videoRevealed;
   const provider =
@@ -614,6 +506,9 @@ export function MusicPlayer({
       {/* The fresh handle always starts at the left after hiding the player. */}
       {blurred && !videoRevealed && (
         <SwipeToShow onReveal={() => setVideoRevealed(true)} />
+      )}
+      {autoplayBlocked && !useSpotifyPremium && !useAmazonEmbed && (
+        <TapToPlayOverlay onTap={handleTapToPlay} />
       )}
     </div>
   );

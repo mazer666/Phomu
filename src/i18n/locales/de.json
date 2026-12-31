@@ -944,6 +944,8 @@
       "noVideo": "Kein Video verfügbar",
       "nowPlaying": "Musik läuft",
       "swipeToReveal": "Swipe zum Aufdecken",
+      "tapToPlay": "Tippen zum Abspielen",
+      "tapToPlayAria": "Musik abspielen",
       "lockedOrError": "Gesperrt oder Fehler",
       "videoUnavailable": "Video nicht verfügbar. Neuer Song wird automatisch gezogen …",
       "fallbacksTested": "Fallbacks getestet: {{current}} / {{total}}",

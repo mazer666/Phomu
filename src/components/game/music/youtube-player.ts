@@ -23,6 +23,7 @@ export interface YTPlayerInstance {
   unMute: () => void;
   getCurrentTime: () => number;
   getPlayerState: () => number;
+  getIframe?: () => HTMLIFrameElement | null;
   destroy: () => void;
 }
 
@@ -95,5 +96,54 @@ export function loadYouTubeApi(onReady: () => void): void {
     tag.src = 'https://www.youtube.com/iframe_api';
     const firstScriptTag = document.getElementsByTagName('script')[0];
     firstScriptTag.parentNode?.insertBefore(tag, firstScriptTag);
+  }
+}
+
+export interface YouTubePlayerVarsOptions {
+  startSeconds: number;
+  origin: string;
+  activeDomain: 'music.youtube.com' | 'www.youtube.com';
+}
+
+/**
+ * Builds the `playerVars` passed to `new YT.Player(...)`.
+ *
+ * Includes `playsinline: 1` so iOS/iPadOS Safari allows inline programmatic
+ * playback instead of forcing fullscreen or blocking start.
+ */
+export function buildYouTubePlayerVars({
+  startSeconds,
+  origin,
+  activeDomain,
+}: YouTubePlayerVarsOptions): Record<string, unknown> {
+  return {
+    autoplay: 1,
+    playsinline: 1,
+    controls: 0,
+    rel: 0,
+    modestbranding: 1,
+    start: startSeconds,
+    mute: 0,
+    origin,
+    host: `https://${activeDomain}`,
+  };
+}
+
+/**
+ * Ensures the underlying YouTube iframe advertises autoplay permission.
+ */
+export function ensureIframeAutoplayAllow(
+  player: YTPlayerInstance | null | undefined
+): void {
+  try {
+    const iframe = player?.getIframe?.();
+    if (iframe && typeof iframe.setAttribute === 'function') {
+      iframe.setAttribute(
+        'allow',
+        'autoplay; encrypted-media; picture-in-picture'
+      );
+    }
+  } catch {
+    // Ignore if the player instance or iframe is not accessible
   }
 }
