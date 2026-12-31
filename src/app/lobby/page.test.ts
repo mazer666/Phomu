@@ -351,4 +351,20 @@ describe('LobbyPage', () => {
       '/settings/audio?from=lobby'
     );
   });
+
+  it('lazy-renders QRScannerModal only when scanner is opened', async () => {
+    await act(async () => {
+      root.render(createElement(LobbyPage));
+    });
+
+    expect(container.querySelector('[data-testid="qr-scanner"]')).toBeNull();
+
+    await act(async () => {
+      mockState.playersStepProps?.onOpenScanner();
+    });
+
+    expect(
+      container.querySelector('[data-testid="qr-scanner"]')
+    ).not.toBeNull();
+  });
 });

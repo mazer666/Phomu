@@ -15,7 +15,7 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PhomuSong } from '@/types/song';
-import { ALL_SONGS, AVAILABLE_PACKS } from '@/data/songs';
+import { useCatalogueRecords } from '@/hooks/useCatalogueRecords';
 import {
   type Edits,
   type FilterStatus,
@@ -51,6 +51,7 @@ function SortIcon({
 
 export default function AdminReviewPage() {
   const { t, i18n } = useTranslation();
+  const { records, isLoading, failure } = useCatalogueRecords();
   const [edits, setEdits] = useState<Edits>({});
   const [editingId, setEditingId] = useState<string | null>(null);
   const [sortField, setSortField] = useState<SortField>('year');
@@ -66,11 +67,19 @@ export default function AdminReviewPage() {
     setEdits(loadEdits());
   }, []);
 
-  const availablePacks = useMemo(() => [...AVAILABLE_PACKS].sort(), []);
+  const availablePacks = useMemo(() => {
+    const packs = new Set<string>();
+    for (const song of records) {
+      for (const pack of song.packs) {
+        packs.add(pack);
+      }
+    }
+    return [...packs].sort();
+  }, [records]);
 
   const mergedSongs = useMemo(
-    () => ALL_SONGS.map((s) => mergeSong(s, edits)),
-    [edits]
+    () => records.map((s) => mergeSong(s, edits)),
+    [records, edits]
   );
 
   const displaySongs = useMemo(
@@ -211,6 +220,14 @@ export default function AdminReviewPage() {
       </header>
 
       <div className="max-w-screen-xl mx-auto px-4 py-6">
+        {failure && (
+          <div
+            role="alert"
+            className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-2.5 rounded-xl text-sm"
+          >
+            {failure}
+          </div>
+        )}
         {errorMsg && (
           <div
             role="alert"
@@ -321,7 +338,9 @@ export default function AdminReviewPage() {
                     colSpan={7}
                     className="px-4 py-10 text-center text-gray-600 text-sm"
                   >
-                    {t('admin.review.noSongs')}
+                    {isLoading
+                      ? t('common.loading')
+                      : t('admin.review.noSongs')}
                   </td>
                 </tr>
               ) : (

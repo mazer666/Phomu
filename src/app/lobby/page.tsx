@@ -7,6 +7,7 @@
 'use client';
 
 import { useState, useCallback, useMemo } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
@@ -23,7 +24,6 @@ import {
   PLAYER_STICKERS,
 } from '@/components/lobby/lobby-options';
 import { Icon } from '@/components/art';
-import { QRScannerModal } from '@/components/game/QRScannerModal';
 import { useOrientation } from '@/hooks/useOrientation';
 import { PHOMU_CONFIG } from '@/config/game-config';
 import type { Team, TeamMode } from '@/types/player';
@@ -31,6 +31,14 @@ import { parseQrIntent } from '@/utils/qr-intent';
 import { resolveLobbyLayout } from '@/utils/orientation-layout';
 
 const TOTAL_STEPS = 6;
+
+const QRScannerModal = dynamic(
+  () =>
+    import('@/components/game/QRScannerModal').then(
+      (mod) => mod.QRScannerModal
+    ),
+  { ssr: false }
+);
 
 export default function LobbyPage() {
   const { t } = useTranslation();
@@ -194,10 +202,18 @@ export default function LobbyPage() {
             )}
 
             {step === 2 && (
-              <motion.div key="step-2" {...stepMotionProps} className="space-y-6">
+              <motion.div
+                key="step-2"
+                {...stepMotionProps}
+                className="space-y-6"
+              >
                 <div>
-                  <h2 className="text-xl font-bold mb-2">{t('lobby.step2.title')}</h2>
-                  <p className="text-sm opacity-60">{t('lobby.step2.description')}</p>
+                  <h2 className="text-xl font-bold mb-2">
+                    {t('lobby.step2.title')}
+                  </h2>
+                  <p className="text-sm opacity-60">
+                    {t('lobby.step2.description')}
+                  </p>
                 </div>
                 <ModeSelector
                   selectedModes={config.selectedModes}
@@ -207,10 +223,18 @@ export default function LobbyPage() {
             )}
 
             {step === 3 && (
-              <motion.div key="step-3" {...stepMotionProps} className="space-y-6">
+              <motion.div
+                key="step-3"
+                {...stepMotionProps}
+                className="space-y-6"
+              >
                 <div>
-                  <h2 className="text-xl font-bold mb-2">{t('lobby.step3.title')}</h2>
-                  <p className="text-sm opacity-60">{t('lobby.step3.description')}</p>
+                  <h2 className="text-xl font-bold mb-2">
+                    {t('lobby.step3.title')}
+                  </h2>
+                  <p className="text-sm opacity-60">
+                    {t('lobby.step3.description')}
+                  </p>
                 </div>
                 <PackSelector
                   selectedPacks={config.selectedPacks}
@@ -221,13 +245,19 @@ export default function LobbyPage() {
 
             {step === 4 && (
               <motion.div key="step-4" {...stepMotionProps}>
-                <EndingConditionStep config={config} onUpdateConfig={setConfig} />
+                <EndingConditionStep
+                  config={config}
+                  onUpdateConfig={setConfig}
+                />
               </motion.div>
             )}
 
             {step === 5 && (
               <motion.div key="step-5" {...stepMotionProps}>
-                <RulesAndExtrasStep config={config} onUpdateConfig={setConfig} />
+                <RulesAndExtrasStep
+                  config={config}
+                  onUpdateConfig={setConfig}
+                />
               </motion.div>
             )}
 
@@ -267,30 +297,35 @@ export default function LobbyPage() {
         )}
       </div>
 
-      <QRScannerModal
-        isOpen={isScannerOpen}
-        onClose={() => setIsScannerOpen(false)}
-        onScan={(text) => {
-          const intent = parseQrIntent(text);
-          if (intent.kind === 'player') {
-            setNameInput(intent.name);
-            handleAddPlayer();
-            return;
-          }
-          if (intent.kind === 'pack') {
-            const aliases = PHOMU_CONFIG.PACK_ALIASES as Record<string, string>;
-            const packId = aliases[intent.packId] ?? intent.packId;
-            const exists = PHOMU_CONFIG.SONG_PACKS.some(
-              (pack) => pack.id === packId
-            );
-            if (!exists)
-              return alert(t('lobby.packNotFound', { pack: intent.packId }));
-            if (!config.selectedPacks.includes(packId)) {
-              setConfig({ selectedPacks: [...config.selectedPacks, packId] });
+      {isScannerOpen && (
+        <QRScannerModal
+          isOpen={isScannerOpen}
+          onClose={() => setIsScannerOpen(false)}
+          onScan={(text) => {
+            const intent = parseQrIntent(text);
+            if (intent.kind === 'player') {
+              setNameInput(intent.name);
+              handleAddPlayer();
+              return;
             }
-          }
-        }}
-      />
+            if (intent.kind === 'pack') {
+              const aliases = PHOMU_CONFIG.PACK_ALIASES as Record<
+                string,
+                string
+              >;
+              const packId = aliases[intent.packId] ?? intent.packId;
+              const exists = PHOMU_CONFIG.SONG_PACKS.some(
+                (pack) => pack.id === packId
+              );
+              if (!exists)
+                return alert(t('lobby.packNotFound', { pack: intent.packId }));
+              if (!config.selectedPacks.includes(packId)) {
+                setConfig({ selectedPacks: [...config.selectedPacks, packId] });
+              }
+            }
+          }}
+        />
+      )}
 
       {/* Navigation footer — fixed at the viewport bottom */}
       <footer className="lobby-wizard-footer fixed bottom-0 left-0 right-0 z-50 bg-[var(--color-bg)]/80 backdrop-blur-xl border-t border-white/5 pb-safe">

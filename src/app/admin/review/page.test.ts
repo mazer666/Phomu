@@ -16,7 +16,8 @@ import { STORAGE_KEY } from './_lib/review-model';
 
 const mockState = vi.hoisted(() => ({
   songs: [] as PhomuSong[],
-  packs: ['Pack A', 'Pack B'] as string[],
+  isLoading: false,
+  failure: null as string | null,
   rowCallbacks: new Map<
     string,
     {
@@ -31,13 +32,12 @@ const mockState = vi.hoisted(() => ({
   exportPackJson: vi.fn(),
 }));
 
-vi.mock('@/data/songs', () => ({
-  get ALL_SONGS() {
-    return mockState.songs;
-  },
-  get AVAILABLE_PACKS() {
-    return mockState.packs;
-  },
+vi.mock('@/hooks/useCatalogueRecords', () => ({
+  useCatalogueRecords: () => ({
+    records: mockState.songs,
+    isLoading: mockState.isLoading,
+    failure: mockState.failure,
+  }),
 }));
 
 vi.mock('./_lib/review-model', async (importOriginal) => {
@@ -123,6 +123,8 @@ describe('AdminReviewPage', () => {
     localStorage.clear();
     vi.useFakeTimers();
 
+    mockState.isLoading = false;
+    mockState.failure = null;
     mockState.songs = [
       makeSong({
         id: 's1',
@@ -340,5 +342,27 @@ describe('AdminReviewPage', () => {
     act(() => {
       vi.advanceTimersByTime(3000);
     });
+  });
+
+  it('shows loading state and catalogue failure alert from useCatalogueRecords', async () => {
+    mockState.songs = [];
+    mockState.isLoading = true;
+    mockState.failure = null;
+
+    await act(async () => {
+      root.render(createElement(AdminReviewPage));
+    });
+
+    expect(container.textContent).toContain(i18n.t('common.loading'));
+
+    mockState.isLoading = false;
+    mockState.failure = 'Catalogue load failed';
+
+    await act(async () => {
+      root.render(createElement(AdminReviewPage));
+    });
+
+    expect(container.textContent).toContain('Catalogue load failed');
+    expect(container.textContent).toContain(i18n.t('admin.review.noSongs'));
   });
 });

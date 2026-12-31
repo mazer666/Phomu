@@ -9,11 +9,5 @@
     "Remove an entry only together with the change that removes the violation."
   ],
   "schemaVersion": 1,
-  "exceptions": {
-    "src/app/admin/review/page.tsx#MB-RAW-CATALOGUE": {
-      "rule": "MB-RAW-CATALOGUE",
-      "imports": 1,
-      "reason": "The page reads the whole record of a song to edit it. It migrates to `loadAdminRecords()` of `@/data/catalogue` in the stream that owns `src/app/**`; until then the violation is recorded here so that the gate can see every new violation."
-    }
-  }
+  "exceptions": {}
 }
