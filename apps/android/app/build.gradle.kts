@@ -136,6 +136,12 @@ abstract class CargoLibraryTask : DefaultTask() {
             )
         }
         val environmentKey = triple.replace('-', '_').uppercase()
+        // WHY `-z max-page-size=16384`: Android 15+ devices with 16 KB memory
+        // pages require every ELF LOAD segment to be aligned to at least 16384
+        // bytes (`check-16kb-alignment.sh`). Existing `CARGO_ENCODED_RUSTFLAGS`
+        // or `RUSTFLAGS` are preserved so CI or local overrides are not lost.
+        val pageSizeFlag = "-C link-arg=-Wl,-z,max-page-size=16384"
+        val encodedRustflags = System.getenv("CARGO_ENCODED_RUSTFLAGS")?.takeIf { it.isNotEmpty() }
         execOperations.exec {
             workingDir = cargoWorkspace.get().asFile
             commandLine(
@@ -149,6 +155,23 @@ abstract class CargoLibraryTask : DefaultTask() {
             environment("CC_${triple}", linker.absolutePath)
             environment("AR_${triple}", toolchain.resolve("llvm-ar").absolutePath)
             environment("RANLIB_${triple}", toolchain.resolve("llvm-ranlib").absolutePath)
+            if (encodedRustflags != null) {
+                environment(
+                    "CARGO_ENCODED_RUSTFLAGS",
+                    "$encodedRustflags\u001f-C\u001flink-arg=-Wl,-z,max-page-size=16384",
+                )
+            } else {
+                val existingRustflags = listOfNotNull(
+                    System.getenv("CARGO_TARGET_${environmentKey}_RUSTFLAGS")?.takeIf { it.isNotBlank() },
+                    System.getenv("RUSTFLAGS")?.takeIf { it.isNotBlank() },
+                ).joinToString(" ")
+                val combinedRustflags = if (existingRustflags.isNotEmpty()) {
+                    "$existingRustflags $pageSizeFlag"
+                } else {
+                    pageSizeFlag
+                }
+                environment("RUSTFLAGS", combinedRustflags)
+            }
         }
     }
 }
