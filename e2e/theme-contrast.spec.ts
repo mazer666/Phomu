@@ -9,6 +9,12 @@ const ROUTES = [
   '/privacy',
   '/terms',
   '/game-over',
+  '/settings',
+  '/settings/account',
+  '/settings/game-rules',
+  '/settings/audio',
+  '/settings/profile',
+  '/browse',
 ] as const;
 
 const SEEDED_PLAYERS = [
@@ -80,7 +86,11 @@ async function prepareRoute(
   await page.evaluate((selectedTheme) => {
     document.documentElement.dataset.theme = selectedTheme;
   }, theme);
-  await expect(page.locator('h1').first()).toBeVisible();
+  const readyLocator =
+    route === '/browse'
+      ? page.locator('header input[type="search"]').first()
+      : page.locator('h1').first();
+  await expect(readyLocator).toBeVisible();
 }
 
 interface ContrastResult {
@@ -246,9 +256,11 @@ test.describe('Theme WCAG contrast and mobile touch targets', () => {
           ).toBeGreaterThanOrEqual(43);
         }
 
-        // 2. Primary heading contrast
+        // 2. Primary heading contrast (on /browse mobile, h1 is hidden lg:flex)
         const h1Result = await measureContrast(page.locator('h1'));
-        expect(h1Result, `${theme} ${route} h1`).not.toBeNull();
+        if (route !== '/browse') {
+          expect(h1Result, `${theme} ${route} h1`).not.toBeNull();
+        }
         if (h1Result && !h1Result.skippedGradient) {
           expect(
             h1Result.ratio,
