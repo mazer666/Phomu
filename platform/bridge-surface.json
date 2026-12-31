@@ -29,8 +29,14 @@
     {
       "name": "Session::from_state",
       "state_changing": true,
-      "bridge": null,
-      "exemption": "Not exported by any bridge. The rehydration of a stored state (CORE-103) is implemented in the base and is used by the conformance runner to replay a vector, but the persisted state is not part of the wire model of any bridge, so a shell cannot restore a running session after a crash. The operation is listed here so that the gap stays visible instead of being silently unreachable; it is recorded as OPEN-BS-01 in docs/qa/QA-12-BRIDGE-SURFACE.md."
+      "bridge": "phomu_session_from_state",
+      "exemption": null
+    },
+    {
+      "name": "Session::to_state",
+      "state_changing": false,
+      "bridge": "phomu_session_to_state",
+      "exemption": null
     },
     {
       "name": "Session::advance_phase",

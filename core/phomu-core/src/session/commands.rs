@@ -17,9 +17,32 @@ use crate::rules::scoring::award_points;
 use crate::session::config::GameConfig;
 use crate::session::model::SessionState;
 use crate::session::model::{AnswerValue, PlayerAnswer};
+use crate::session::persist::PersistedSessionState;
 use crate::session::state::Session;
 
 impl Session {
+    /// Exports the persistable fields of the session without any spoiler.
+    ///
+    /// WHY: the anti-spoiler guarantee requires that the song of the running
+    /// round, the answers and the round history never reach disk
+    /// (docs/design/PLATFORM-ARCHITECTURE.md § 10.2, rule C-4).
+    pub fn to_state(&self) -> PersistedSessionState {
+        PersistedSessionState {
+            schema_version: self.state.schema_version,
+            session_id: self.state.session_id.clone(),
+            players: self.state.players.clone(),
+            teams: self.state.teams.clone(),
+            config: self.state.config.clone(),
+            current_round: self.state.current_round,
+            is_game_over: self.state.is_game_over,
+            total_xp: self.state.total_xp,
+            timeline_years: self.state.timeline_years.clone(),
+            game_start_ms: self.state.game_start_ms,
+            seed: self.state.seed,
+            rng_state: self.rng.state(),
+        }
+    }
+
     /// Creates a session from a stored state.
     ///
     /// WHY: the state is persisted on every platform and rehydrated after a
@@ -29,7 +52,8 @@ impl Session {
     ///
     /// # Errors
     /// Returns the error `InvalidConfiguration` when the state carries a
-    /// schema version that the base does not know.
+    /// schema version that the base does not know, or `InvalidPlayerCount`
+    /// when `players.len()` exceeds `MAX_PLAYERS`.
     ///
     /// EXAMPLE: a reloaded session continues with the same generator.
     pub fn from_state(state: SessionState, seed: u64) -> Result<Self> {
@@ -40,6 +64,11 @@ impl Session {
                     "expected",
                     crate::session::state::SCHEMA_VERSION.to_string(),
                 ));
+        }
+        if state.players.len() > phomu_config::MAX_PLAYERS {
+            return Err(PhomuError::new(ErrorCode::InvalidPlayerCount)
+                .with_context("players", state.players.len().to_string())
+                .with_context("maximum", phomu_config::MAX_PLAYERS.to_string()));
         }
         let rng_state = state.rng_state;
         Ok(Self {

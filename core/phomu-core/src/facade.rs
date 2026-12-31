@@ -78,7 +78,9 @@ pub use crate::session::config::{
 pub use crate::session::dto::{ScoreSnapshot, SessionSnapshot};
 pub use crate::session::model::SessionState;
 pub use crate::session::model::{AnswerValue, Player, PlayerAnswer, RoundRecord, SongSource, Team};
-pub use crate::session::persist::{FieldId, PERSISTABLE_FIELDS, is_persistable};
+pub use crate::session::persist::{
+    FieldId, PERSISTABLE_FIELDS, PersistedSessionState, is_persistable,
+};
 pub use crate::session::round::{ModeProgress, RoundState};
 pub use crate::session::state::{SCHEMA_VERSION, Session};
 pub use crate::spoiler::censor::censor_hint;

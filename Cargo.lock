@@ -404,6 +404,7 @@ dependencies = [
  "phomu-errors",
  "phomu-i18n",
  "phomu-media",
+ "phomu-qr",
 ]
 
 [[package]]
@@ -419,6 +420,7 @@ dependencies = [
  "phomu-errors",
  "phomu-i18n",
  "phomu-media",
+ "phomu-qr",
  "serde",
  "serde_json",
  "uniffi",
@@ -430,6 +432,10 @@ version = "0.1.0"
 
 [[package]]
 name = "phomu-media"
+version = "0.1.0"
+
+[[package]]
+name = "phomu-qr"
 version = "0.1.0"
 
 [[package]]

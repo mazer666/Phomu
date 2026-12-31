@@ -47,10 +47,10 @@ fn compress(catalogue: &str) -> Vec<u8> {
 
 #[test]
 fn the_version_is_part_of_the_module() {
-    assert_eq!(phomu_wasm::exports::phomu_abi_version(), "1.2.0");
+    assert_eq!(phomu_wasm::exports::phomu_abi_version(), "1.3.0");
     assert_eq!(
         phomu_wasm::exports::phomu_abi_versions(),
-        vec!["1.2.0".to_string()]
+        vec!["1.3.0".to_string()]
     );
 }
 

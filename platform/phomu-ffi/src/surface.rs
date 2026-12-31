@@ -60,6 +60,10 @@ pub const EXPORTED_FUNCTIONS: &[&str] = &[
     "phomu_session_set_config",
     "phomu_session_restore_rng_state",
     "phomu_session_context",
+    "phomu_session_to_state",
+    "phomu_session_from_state",
+    "phomu_qr_parse_intent",
+    "phomu_session_draw_by_id",
 ];
 
 /// Every type the bridge exports.
@@ -83,6 +87,7 @@ pub const EXPORTED_TYPES: &[&str] = &[
     "PhomuSongIdentity",
     "PhomuSongSummary",
     "PhomuTeam",
+    "PhomuQrIntent",
 ];
 
 /// The fingerprint of the exported surface.
@@ -91,8 +96,8 @@ pub const EXPORTED_TYPES: &[&str] = &[
 /// fingerprint has to change when a symbol is added, renamed or removed — and
 /// nothing else.
 ///
-/// EXAMPLE: the fingerprint of the surface of version 1.2.0 is
-/// `0x86417a67055af8b6`.
+/// EXAMPLE: the fingerprint of the surface of version 1.3.0 is
+/// `0x72d4dc1f4b156371`.
 pub fn surface_fingerprint() -> u64 {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     for symbol in EXPORTED_FUNCTIONS.iter().chain(EXPORTED_TYPES.iter()) {

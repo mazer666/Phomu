@@ -28,6 +28,7 @@ phomu-core = { workspace = true }
 phomu-errors = { workspace = true }
 phomu-i18n = { workspace = true }
 phomu-media = { workspace = true }
+phomu-qr = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 uniffi = { workspace = true }

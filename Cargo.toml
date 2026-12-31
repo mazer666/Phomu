@@ -24,6 +24,7 @@ members = [
     "core/phomu-errors",
     "core/phomu-i18n",
     "core/phomu-media",
+    "formats/phomu-qr",
     "platform/phomu-capi",
     "platform/phomu-ffi",
     "platform/phomu-wasm",
@@ -52,6 +53,7 @@ phomu-errors = { path = "core/phomu-errors" }
 phomu-ffi = { path = "platform/phomu-ffi" }
 phomu-i18n = { path = "core/phomu-i18n" }
 phomu-media = { path = "core/phomu-media" }
+phomu-qr = { path = "formats/phomu-qr" }
 
 # Third-party crates. Only the conformance runner (a development artefact that
 # is never shipped) needs a serialisation format; the runtime crates of the

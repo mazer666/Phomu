@@ -105,8 +105,8 @@ fn teams() -> Vec<PhomuTeam> {
 
 #[test]
 fn the_abi_version_is_part_of_the_surface() {
-    assert_eq!(phomu_abi_version(), "1.2.0");
-    assert_eq!(phomu_abi_versions(), vec!["1.2.0".to_string()]);
+    assert_eq!(phomu_abi_version(), "1.3.0");
+    assert_eq!(phomu_abi_versions(), vec!["1.3.0".to_string()]);
     assert!(phomu_abi_accepts(1, 0, 0, 1, 99, 0));
     assert!(!phomu_abi_accepts(2, 0, 0, 2, 99, 0));
     assert!(!phomu_abi_accepts(0, 1, 0, 0, 99, 0));
@@ -118,7 +118,7 @@ fn the_surface_fingerprint_is_stable() {
     // surface. A change of the surface therefore has to come with a change
     // of this number and with a bump of the ABI version
     // (docs/adr/ADR-0008-abi-version-and-the-exported-surface.md).
-    assert_eq!(surface_fingerprint(), 0x86417a67055af8b6);
+    assert_eq!(surface_fingerprint(), 0x72d4dc1f4b156371);
     assert!(EXPORTED_FUNCTIONS.contains(&"phomu_abi_version"));
 }
 
@@ -366,4 +366,29 @@ fn cover_confusion_returns_multiple_distinct_artist_options() {
     );
     let distinct: std::collections::HashSet<&str> = options.iter().map(String::as_str).collect();
     assert_eq!(distinct.len(), options.len());
+}
+
+#[test]
+fn abi_1_3_0_persistence_and_qr_smoke() {
+    use phomu_ffi::qr::{PhomuQrIntent, phomu_qr_parse_intent, phomu_session_draw_by_id};
+    use phomu_ffi::session_persist::{phomu_session_from_state, phomu_session_to_state};
+
+    let cat = phomu_catalog_open(CATALOGUE.to_string()).unwrap();
+    let cfg = PhomuGameConfig::default();
+    let h = phomu_session_new(cfg, players(), teams(), Some(cat), 42, 1_000).unwrap();
+    phomu_session_start(h, 2_000).unwrap();
+    assert_eq!(
+        phomu_session_draw_by_id(h, "song-two".into())
+            .unwrap()
+            .phase(),
+        "question"
+    );
+    let restored = phomu_session_from_state(phomu_session_to_state(h).unwrap(), Some(cat)).unwrap();
+    assert_eq!(phomu_session_snapshot(restored).unwrap().phase, "drawing");
+    assert_eq!(
+        phomu_qr_parse_intent("https://phomu.app/?pack=rock-anthens".into(), Some(cat)).unwrap(),
+        PhomuQrIntent::Pack {
+            pack_id: "Rock Anthems".into()
+        }
+    );
 }

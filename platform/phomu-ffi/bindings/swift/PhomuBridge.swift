@@ -4112,6 +4112,145 @@ extension PhomuError: Foundation.LocalizedError {
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 /**
+ * The classified intent of a scanned QR payload.
+ */
+
+public enum PhomuQrIntent {
+    
+    /**
+     * A player badge (`@Name`).
+     */
+    case player(
+        /**
+         * The player name without the leading `@`.
+         */name: String
+    )
+    /**
+     * A session invite link (`?session=...`).
+     */
+    case session(
+        /**
+         * The session code.
+         */sessionCode: String
+    )
+    /**
+     * A pack link (`?pack=...`).
+     */
+    case pack(
+        /**
+         * The normalized pack identifier.
+         */packId: String
+    )
+    /**
+     * A legacy song link (`?id=...`).
+     */
+    case unsupportedSongLink(
+        /**
+         * The song identifier.
+         */songId: String
+    )
+    /**
+     * Any payload that does not match a known intent.
+     */
+    case unknown(
+        /**
+         * The trimmed raw payload.
+         */raw: String
+    )
+}
+
+
+#if compiler(>=6)
+extension PhomuQrIntent: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePhomuQrIntent: FfiConverterRustBuffer {
+    typealias SwiftType = PhomuQrIntent
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PhomuQrIntent {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .player(name: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 2: return .session(sessionCode: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 3: return .pack(packId: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 4: return .unsupportedSongLink(songId: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 5: return .unknown(raw: try FfiConverterString.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: PhomuQrIntent, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .player(name):
+            writeInt(&buf, Int32(1))
+            FfiConverterString.write(name, into: &buf)
+            
+        
+        case let .session(sessionCode):
+            writeInt(&buf, Int32(2))
+            FfiConverterString.write(sessionCode, into: &buf)
+            
+        
+        case let .pack(packId):
+            writeInt(&buf, Int32(3))
+            FfiConverterString.write(packId, into: &buf)
+            
+        
+        case let .unsupportedSongLink(songId):
+            writeInt(&buf, Int32(4))
+            FfiConverterString.write(songId, into: &buf)
+            
+        
+        case let .unknown(raw):
+            writeInt(&buf, Int32(5))
+            FfiConverterString.write(raw, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePhomuQrIntent_lift(_ buf: RustBuffer) throws -> PhomuQrIntent {
+    return try FfiConverterTypePhomuQrIntent.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePhomuQrIntent_lower(_ value: PhomuQrIntent) -> RustBuffer {
+    return FfiConverterTypePhomuQrIntent.lower(value)
+}
+
+
+extension PhomuQrIntent: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
  * The view of the current round.
  *
  * WHY there is no reveal variant: the question phase, the drawing phase and
@@ -4779,6 +4918,25 @@ public func phomuMessageKey(event: String) -> String  {
 })
 }
 /**
+ * Parses a raw QR payload into a [`PhomuQrIntent`].
+ *
+ * When `catalogue` is `Some` and the intent is a `Pack`, the pack ID is
+ * normalized via `normalize_pack_ids` and verified against the catalogue.
+ *
+ * # Errors
+ * Returns `InvalidConfiguration` when `raw` exceeds `MAX_QR_PAYLOAD_BYTES`
+ * or the catalogue handle is unknown, and `PackNotFound` when `catalogue` is
+ * `Some` and does not contain the normalized pack.
+ */
+public func phomuQrParseIntent(raw: String, catalogue: PhomuCatalogHandle?)throws  -> PhomuQrIntent  {
+    return try  FfiConverterTypePhomuQrIntent_lift(try rustCallWithError(FfiConverterTypePhomuError_lift) {
+    uniffi_phomu_ffi_fn_func_phomu_qr_parse_intent(
+        FfiConverterString.lower(raw),
+        FfiConverterOptionTypePhomuCatalogHandle.lower(catalogue),$0
+    )
+})
+}
+/**
  * Add a year to the timeline of the round.
  *
  * # Errors
@@ -4970,6 +5128,24 @@ public func phomuSessionDraw(handle: PhomuSessionHandle, source: String, song: S
 })
 }
 /**
+ * Draws a specific song by ID from the session's attached catalogue using
+ * `SongSource::Qr`.
+ *
+ * # Errors
+ * Returns `InvalidConfiguration` when the session or catalogue handle is
+ * unknown, `CatalogueEmpty` when no catalogue is attached to the session,
+ * `SongNotFound` when `song_id` is absent from the catalogue, or the
+ * underlying `Session::draw_song` error.
+ */
+public func phomuSessionDrawById(handle: PhomuSessionHandle, songId: String)throws  -> PhomuRoundView  {
+    return try  FfiConverterTypePhomuRoundView_lift(try rustCallWithError(FfiConverterTypePhomuError_lift) {
+    uniffi_phomu_ffi_fn_func_phomu_session_draw_by_id(
+        FfiConverterTypePhomuSessionHandle_lower(handle),
+        FfiConverterString.lower(songId),$0
+    )
+})
+}
+/**
  * End the game.
  *
  * # Errors
@@ -4980,6 +5156,22 @@ public func phomuSessionEnd(handle: PhomuSessionHandle, winnerId: String?)throws
     uniffi_phomu_ffi_fn_func_phomu_session_end(
         FfiConverterTypePhomuSessionHandle_lower(handle),
         FfiConverterOptionString.lower(winnerId),$0
+    )
+})
+}
+/**
+ * Rehydrate a session from a persisted JSON state string.
+ *
+ * # Errors
+ * Returns `InvalidConfiguration` when the JSON exceeds 256 KiB, is
+ * malformed, contains unknown fields, or fails configuration/state
+ * validation; `InvalidPlayerCount` when player count exceeds `MAX_PLAYERS`.
+ */
+public func phomuSessionFromState(stateJson: String, catalogue: PhomuCatalogHandle?)throws  -> PhomuSessionHandle  {
+    return try  FfiConverterTypePhomuSessionHandle_lift(try rustCallWithError(FfiConverterTypePhomuError_lift) {
+    uniffi_phomu_ffi_fn_func_phomu_session_from_state(
+        FfiConverterString.lower(stateJson),
+        FfiConverterOptionTypePhomuCatalogHandle.lower(catalogue),$0
     )
 })
 }
@@ -5213,6 +5405,20 @@ public func phomuSessionTimeout(handle: PhomuSessionHandle)throws  -> PhomuRevea
 })
 }
 /**
+ * Export the persistable state of a session as a JSON string.
+ *
+ * # Errors
+ * Returns `InvalidConfiguration` when the session handle is unknown or
+ * `Internal` when serialization fails.
+ */
+public func phomuSessionToState(handle: PhomuSessionHandle)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypePhomuError_lift) {
+    uniffi_phomu_ffi_fn_func_phomu_session_to_state(
+        FfiConverterTypePhomuSessionHandle_lower(handle),$0
+    )
+})
+}
+/**
  * The options of the Vibe-Check with the cheat applied.
  *
  * WHY the base builds them: the cheated list has to keep the correct mood
@@ -5271,6 +5477,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_phomu_ffi_checksum_func_phomu_message_key() != 12864) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_phomu_ffi_checksum_func_phomu_qr_parse_intent() != 50852) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_phomu_ffi_checksum_func_phomu_session_add_timeline_year() != 50212) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -5304,7 +5513,13 @@ private let initializationResult: InitializationResult = {
     if (uniffi_phomu_ffi_checksum_func_phomu_session_draw() != 21863) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_phomu_ffi_checksum_func_phomu_session_draw_by_id() != 9225) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_phomu_ffi_checksum_func_phomu_session_end() != 33620) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_phomu_ffi_checksum_func_phomu_session_from_state() != 31789) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_phomu_ffi_checksum_func_phomu_session_init_timeline() != 36773) {
@@ -5347,6 +5562,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_phomu_ffi_checksum_func_phomu_session_timeout() != 57332) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_phomu_ffi_checksum_func_phomu_session_to_state() != 32485) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_phomu_ffi_checksum_func_phomu_session_vibe_options_with_cheat() != 21733) {

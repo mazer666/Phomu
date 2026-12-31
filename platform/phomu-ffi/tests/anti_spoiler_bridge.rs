@@ -350,3 +350,47 @@ fn the_round_moves_into_another_phase_over_the_bridge() {
     let next = phomu_session_next_round(handle, 0).expect("the next round begins");
     assert_eq!(next.phase(), "drawing");
 }
+
+#[test]
+fn persisted_state_and_draw_by_id_preserve_anti_spoiler() {
+    use phomu_ffi::qr::phomu_session_draw_by_id;
+    use phomu_ffi::session_persist::{
+        MAX_PERSISTED_STATE_BYTES, phomu_session_from_state, phomu_session_to_state,
+    };
+    use phomu_ffi::view::PhomuRoundView;
+
+    let catalogue = phomu_catalog_open(CATALOGUE.to_string()).expect("the catalogue is read");
+    let handle = phomu_session_new(
+        PhomuGameConfig::default(),
+        players(),
+        teams(),
+        Some(catalogue),
+        42,
+        0,
+    )
+    .expect("created");
+    phomu_session_start(handle, 0).expect("started");
+    let PhomuRoundView::Question {
+        hints,
+        options,
+        context,
+        ..
+    } = phomu_session_draw_by_id(handle, "song-one".to_string()).expect("drawn by id")
+    else {
+        panic!("expected Question view");
+    };
+    let wire = format!("{hints:?} {options:?} {context:?}");
+    for secret in ["Titel EINS", "Künstler EINS"] {
+        assert!(!wire.contains(secret), "draw_by_id leaked {secret}");
+    }
+    for field in VERBOTENE_FELDER {
+        assert!(!wire.contains(field), "forbidden field {field}");
+    }
+    let state_json = phomu_session_to_state(handle).expect("state exported");
+    for forbidden in ["currentSong", "currentAnswers", "roundPhase", "Titel EINS"] {
+        assert!(!state_json.contains(forbidden), "leaked {forbidden}");
+    }
+    let injected = state_json.replacen("{", r#"{"currentSong":{"id":"evil"},"#, 1);
+    assert!(phomu_session_from_state(injected, None).is_err());
+    assert!(phomu_session_from_state(" ".repeat(MAX_PERSISTED_STATE_BYTES + 1), None).is_err());
+}

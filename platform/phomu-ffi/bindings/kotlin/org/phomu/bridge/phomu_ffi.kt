@@ -783,6 +783,14 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -816,6 +824,8 @@ fun uniffi_phomu_ffi_checksum_func_phomu_media_plan(
 ): Short
 fun uniffi_phomu_ffi_checksum_func_phomu_message_key(
 ): Short
+fun uniffi_phomu_ffi_checksum_func_phomu_qr_parse_intent(
+): Short
 fun uniffi_phomu_ffi_checksum_func_phomu_session_add_timeline_year(
 ): Short
 fun uniffi_phomu_ffi_checksum_func_phomu_session_advance_phase(
@@ -838,7 +848,11 @@ fun uniffi_phomu_ffi_checksum_func_phomu_session_disclose(
 ): Short
 fun uniffi_phomu_ffi_checksum_func_phomu_session_draw(
 ): Short
+fun uniffi_phomu_ffi_checksum_func_phomu_session_draw_by_id(
+): Short
 fun uniffi_phomu_ffi_checksum_func_phomu_session_end(
+): Short
+fun uniffi_phomu_ffi_checksum_func_phomu_session_from_state(
 ): Short
 fun uniffi_phomu_ffi_checksum_func_phomu_session_init_timeline(
 ): Short
@@ -867,6 +881,8 @@ fun uniffi_phomu_ffi_checksum_func_phomu_session_snapshot(
 fun uniffi_phomu_ffi_checksum_func_phomu_session_start(
 ): Short
 fun uniffi_phomu_ffi_checksum_func_phomu_session_timeout(
+): Short
+fun uniffi_phomu_ffi_checksum_func_phomu_session_to_state(
 ): Short
 fun uniffi_phomu_ffi_checksum_func_phomu_session_vibe_options_with_cheat(
 ): Short
@@ -933,6 +949,8 @@ fun uniffi_phomu_ffi_fn_func_phomu_media_plan(`handle`: RustBuffer.ByValue,uniff
 ): RustBuffer.ByValue
 fun uniffi_phomu_ffi_fn_func_phomu_message_key(`event`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_phomu_ffi_fn_func_phomu_qr_parse_intent(`raw`: RustBuffer.ByValue,`catalogue`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_phomu_ffi_fn_func_phomu_session_add_timeline_year(`handle`: RustBuffer.ByValue,`year`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_phomu_ffi_fn_func_phomu_session_advance_phase(`handle`: RustBuffer.ByValue,`phase`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -955,7 +973,11 @@ fun uniffi_phomu_ffi_fn_func_phomu_session_disclose(`handle`: RustBuffer.ByValue
 ): RustBuffer.ByValue
 fun uniffi_phomu_ffi_fn_func_phomu_session_draw(`handle`: RustBuffer.ByValue,`source`: RustBuffer.ByValue,`song`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_phomu_ffi_fn_func_phomu_session_draw_by_id(`handle`: RustBuffer.ByValue,`songId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_phomu_ffi_fn_func_phomu_session_end(`handle`: RustBuffer.ByValue,`winnerId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_phomu_ffi_fn_func_phomu_session_from_state(`stateJson`: RustBuffer.ByValue,`catalogue`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_phomu_ffi_fn_func_phomu_session_init_timeline(`handle`: RustBuffer.ByValue,`years`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -984,6 +1006,8 @@ fun uniffi_phomu_ffi_fn_func_phomu_session_snapshot(`handle`: RustBuffer.ByValue
 fun uniffi_phomu_ffi_fn_func_phomu_session_start(`handle`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_phomu_ffi_fn_func_phomu_session_timeout(`handle`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_phomu_ffi_fn_func_phomu_session_to_state(`handle`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_phomu_ffi_fn_func_phomu_session_vibe_options_with_cheat(`handle`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1140,6 +1164,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_phomu_ffi_checksum_func_phomu_message_key() != 12864.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_phomu_ffi_checksum_func_phomu_qr_parse_intent() != 50852.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_add_timeline_year() != 50212.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1173,7 +1200,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_draw() != 21863.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_draw_by_id() != 9225.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_end() != 33620.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_from_state() != 31789.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_init_timeline() != 36773.toShort()) {
@@ -1216,6 +1249,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_timeout() != 57332.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_to_state() != 32485.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_phomu_ffi_checksum_func_phomu_session_vibe_options_with_cheat() != 21733.toShort()) {
@@ -4136,6 +4172,169 @@ public object FfiConverterTypePhomuError : FfiConverterRustBuffer<PhomuException
 
 
 /**
+ * The classified intent of a scanned QR payload.
+ */
+sealed class PhomuQrIntent {
+    
+    /**
+     * A player badge (`@Name`).
+     */
+    data class Player(
+        /**
+         * The player name without the leading `@`.
+         */
+        val `name`: kotlin.String) : PhomuQrIntent() {
+        companion object
+    }
+    
+    /**
+     * A session invite link (`?session=...`).
+     */
+    data class Session(
+        /**
+         * The session code.
+         */
+        val `sessionCode`: kotlin.String) : PhomuQrIntent() {
+        companion object
+    }
+    
+    /**
+     * A pack link (`?pack=...`).
+     */
+    data class Pack(
+        /**
+         * The normalized pack identifier.
+         */
+        val `packId`: kotlin.String) : PhomuQrIntent() {
+        companion object
+    }
+    
+    /**
+     * A legacy song link (`?id=...`).
+     */
+    data class UnsupportedSongLink(
+        /**
+         * The song identifier.
+         */
+        val `songId`: kotlin.String) : PhomuQrIntent() {
+        companion object
+    }
+    
+    /**
+     * Any payload that does not match a known intent.
+     */
+    data class Unknown(
+        /**
+         * The trimmed raw payload.
+         */
+        val `raw`: kotlin.String) : PhomuQrIntent() {
+        companion object
+    }
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePhomuQrIntent : FfiConverterRustBuffer<PhomuQrIntent>{
+    override fun read(buf: ByteBuffer): PhomuQrIntent {
+        return when(buf.getInt()) {
+            1 -> PhomuQrIntent.Player(
+                FfiConverterString.read(buf),
+                )
+            2 -> PhomuQrIntent.Session(
+                FfiConverterString.read(buf),
+                )
+            3 -> PhomuQrIntent.Pack(
+                FfiConverterString.read(buf),
+                )
+            4 -> PhomuQrIntent.UnsupportedSongLink(
+                FfiConverterString.read(buf),
+                )
+            5 -> PhomuQrIntent.Unknown(
+                FfiConverterString.read(buf),
+                )
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: PhomuQrIntent) = when(value) {
+        is PhomuQrIntent.Player -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`name`)
+            )
+        }
+        is PhomuQrIntent.Session -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`sessionCode`)
+            )
+        }
+        is PhomuQrIntent.Pack -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`packId`)
+            )
+        }
+        is PhomuQrIntent.UnsupportedSongLink -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`songId`)
+            )
+        }
+        is PhomuQrIntent.Unknown -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`raw`)
+            )
+        }
+    }
+
+    override fun write(value: PhomuQrIntent, buf: ByteBuffer) {
+        when(value) {
+            is PhomuQrIntent.Player -> {
+                buf.putInt(1)
+                FfiConverterString.write(value.`name`, buf)
+                Unit
+            }
+            is PhomuQrIntent.Session -> {
+                buf.putInt(2)
+                FfiConverterString.write(value.`sessionCode`, buf)
+                Unit
+            }
+            is PhomuQrIntent.Pack -> {
+                buf.putInt(3)
+                FfiConverterString.write(value.`packId`, buf)
+                Unit
+            }
+            is PhomuQrIntent.UnsupportedSongLink -> {
+                buf.putInt(4)
+                FfiConverterString.write(value.`songId`, buf)
+                Unit
+            }
+            is PhomuQrIntent.Unknown -> {
+                buf.putInt(5)
+                FfiConverterString.write(value.`raw`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+/**
  * The view of the current round.
  *
  * WHY there is no reveal variant: the question phase, the drawing phase and
@@ -4938,6 +5137,27 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     
 
         /**
+         * Parses a raw QR payload into a [`PhomuQrIntent`].
+         *
+         * When `catalogue` is `Some` and the intent is a `Pack`, the pack ID is
+         * normalized via `normalize_pack_ids` and verified against the catalogue.
+         *
+         * # Errors
+         * Returns `InvalidConfiguration` when `raw` exceeds `MAX_QR_PAYLOAD_BYTES`
+         * or the catalogue handle is unknown, and `PackNotFound` when `catalogue` is
+         * `Some` and does not contain the normalized pack.
+         */
+    @Throws(PhomuException::class) fun `phomuQrParseIntent`(`raw`: kotlin.String, `catalogue`: PhomuCatalogHandle?): PhomuQrIntent {
+            return FfiConverterTypePhomuQrIntent.lift(
+    uniffiRustCallWithError(PhomuException) { _status ->
+    UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_qr_parse_intent(
+        FfiConverterString.lower(`raw`),FfiConverterOptionalTypePhomuCatalogHandle.lower(`catalogue`),_status)
+}
+    )
+    }
+    
+
+        /**
          * Add a year to the timeline of the round.
          *
          * # Errors
@@ -5146,6 +5366,26 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     
 
         /**
+         * Draws a specific song by ID from the session's attached catalogue using
+         * `SongSource::Qr`.
+         *
+         * # Errors
+         * Returns `InvalidConfiguration` when the session or catalogue handle is
+         * unknown, `CatalogueEmpty` when no catalogue is attached to the session,
+         * `SongNotFound` when `song_id` is absent from the catalogue, or the
+         * underlying `Session::draw_song` error.
+         */
+    @Throws(PhomuException::class) fun `phomuSessionDrawById`(`handle`: PhomuSessionHandle, `songId`: kotlin.String): PhomuRoundView {
+            return FfiConverterTypePhomuRoundView.lift(
+    uniffiRustCallWithError(PhomuException) { _status ->
+    UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_session_draw_by_id(
+        FfiConverterTypePhomuSessionHandle.lower(`handle`),FfiConverterString.lower(`songId`),_status)
+}
+    )
+    }
+    
+
+        /**
          * End the game.
          *
          * # Errors
@@ -5156,6 +5396,24 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCallWithError(PhomuException) { _status ->
     UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_session_end(
         FfiConverterTypePhomuSessionHandle.lower(`handle`),FfiConverterOptionalString.lower(`winnerId`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Rehydrate a session from a persisted JSON state string.
+         *
+         * # Errors
+         * Returns `InvalidConfiguration` when the JSON exceeds 256 KiB, is
+         * malformed, contains unknown fields, or fails configuration/state
+         * validation; `InvalidPlayerCount` when player count exceeds `MAX_PLAYERS`.
+         */
+    @Throws(PhomuException::class) fun `phomuSessionFromState`(`stateJson`: kotlin.String, `catalogue`: PhomuCatalogHandle?): PhomuSessionHandle {
+            return FfiConverterTypePhomuSessionHandle.lift(
+    uniffiRustCallWithError(PhomuException) { _status ->
+    UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_session_from_state(
+        FfiConverterString.lower(`stateJson`),FfiConverterOptionalTypePhomuCatalogHandle.lower(`catalogue`),_status)
 }
     )
     }
@@ -5414,6 +5672,23 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
             return FfiConverterTypePhomuRevealView.lift(
     uniffiRustCallWithError(PhomuException) { _status ->
     UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_session_timeout(
+        FfiConverterTypePhomuSessionHandle.lower(`handle`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Export the persistable state of a session as a JSON string.
+         *
+         * # Errors
+         * Returns `InvalidConfiguration` when the session handle is unknown or
+         * `Internal` when serialization fails.
+         */
+    @Throws(PhomuException::class) fun `phomuSessionToState`(`handle`: PhomuSessionHandle): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(PhomuException) { _status ->
+    UniffiLib.INSTANCE.uniffi_phomu_ffi_fn_func_phomu_session_to_state(
         FfiConverterTypePhomuSessionHandle.lower(`handle`),_status)
 }
     )

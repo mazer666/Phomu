@@ -298,6 +298,11 @@ RustBuffer uniffi_phomu_ffi_fn_func_phomu_media_plan(RustBuffer handle, RustCall
 RustBuffer uniffi_phomu_ffi_fn_func_phomu_message_key(RustBuffer event, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_QR_PARSE_INTENT
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_QR_PARSE_INTENT
+RustBuffer uniffi_phomu_ffi_fn_func_phomu_qr_parse_intent(RustBuffer raw, RustBuffer catalogue, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_ADD_TIMELINE_YEAR
 #define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_ADD_TIMELINE_YEAR
 RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_add_timeline_year(RustBuffer handle, int32_t year, RustCallStatus *_Nonnull out_status
@@ -353,9 +358,19 @@ RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_disclose(RustBuffer handle, Ru
 RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_draw(RustBuffer handle, RustBuffer source, RustBuffer song, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_DRAW_BY_ID
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_DRAW_BY_ID
+RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_draw_by_id(RustBuffer handle, RustBuffer song_id, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_END
 #define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_END
 RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_end(RustBuffer handle, RustBuffer winner_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_FROM_STATE
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_FROM_STATE
+RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_from_state(RustBuffer state_json, RustBuffer catalogue, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_INIT_TIMELINE
@@ -426,6 +441,11 @@ RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_start(RustBuffer handle, uint6
 #ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_TIMEOUT
 #define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_TIMEOUT
 RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_timeout(RustBuffer handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_TO_STATE
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_TO_STATE
+RustBuffer uniffi_phomu_ffi_fn_func_phomu_session_to_state(RustBuffer handle, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_FN_FUNC_PHOMU_SESSION_VIBE_OPTIONS_WITH_CHEAT
@@ -767,6 +787,12 @@ uint16_t uniffi_phomu_ffi_checksum_func_phomu_message_key(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_QR_PARSE_INTENT
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_QR_PARSE_INTENT
+uint16_t uniffi_phomu_ffi_checksum_func_phomu_qr_parse_intent(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_ADD_TIMELINE_YEAR
 #define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_ADD_TIMELINE_YEAR
 uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_add_timeline_year(void
@@ -833,9 +859,21 @@ uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_draw(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_DRAW_BY_ID
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_DRAW_BY_ID
+uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_draw_by_id(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_END
 #define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_END
 uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_end(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_FROM_STATE
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_FROM_STATE
+uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_from_state(void
     
 );
 #endif
@@ -920,6 +958,12 @@ uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_start(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_TIMEOUT
 #define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_TIMEOUT
 uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_timeout(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_TO_STATE
+#define UNIFFI_FFIDEF_UNIFFI_PHOMU_FFI_CHECKSUM_FUNC_PHOMU_SESSION_TO_STATE
+uint16_t uniffi_phomu_ffi_checksum_func_phomu_session_to_state(void
     
 );
 #endif

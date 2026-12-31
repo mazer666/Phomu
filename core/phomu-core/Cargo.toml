@@ -16,5 +16,8 @@ phomu-errors.workspace = true
 phomu-i18n.workspace = true
 phomu-media.workspace = true
 
+[dev-dependencies]
+phomu-qr.workspace = true
+
 [lints]
 workspace = true
