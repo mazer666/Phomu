@@ -59,6 +59,7 @@ export type IconName =
   | 'sun'
   | 'heart'
   | 'brain'
+  | 'hourglass'
   | 'difficulty-easy'
   | 'difficulty-medium'
   | 'difficulty-hard'
@@ -332,6 +333,14 @@ export function Icon({ name, size = 18, className = '' }: IconProps) {
               d="M12 5a3 3 0 0 0-5.8-1A3 3 0 0 0 4 8a3 3 0 0 0 .5 5.5A3 3 0 0 0 9 19a3 3 0 0 0 3-1.5zM12 5a3 3 0 0 1 5.8-1A3 3 0 0 1 20 8a3 3 0 0 1-.5 5.5A3 3 0 0 1 15 19a3 3 0 0 1-3-1.5z"
               {...strich}
             />
+          </>
+        );
+      case 'hourglass':
+        return (
+          <>
+            <path d="M5 3h14M5 21h14" {...strich} />
+            <path d="M7 3v4.5a5 5 0 0 0 5 4.5 5 5 0 0 0 5-4.5V3" {...strich} />
+            <path d="M7 21v-4.5a5 5 0 0 1 5-4.5 5 5 0 0 1 5 4.5V21" {...strich} />
           </>
         );
       case 'difficulty-all':
