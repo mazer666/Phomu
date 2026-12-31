@@ -92,7 +92,8 @@ class QrScannerTest {
         assertTrue("the sources of the shell exist", sources.isNotEmpty())
         val forbiddenPatterns = listOf(
             "URL(",
-            "Uri.parse",
+            "getQueryParameter",
+            "queryParameterNames",
             "startsWith(\"@\")",
             "?pack=",
             "?id=",
