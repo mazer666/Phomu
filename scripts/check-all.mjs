@@ -2,7 +2,7 @@
 /**
  * Quality gate: combined run (check:all)
  * -------------------------------------------------------------------------
- * Runs the 26 gates of CONTRACT §6 one after another:
+ * Runs the 27 gates of CONTRACT §6 one after another:
  *   1.  i18n completeness        -> scripts/check-i18n-completeness.mjs
  *   2.  i18n completeness (self-test)
  *                                -> scripts/check-i18n-completeness.test.mjs
@@ -36,8 +36,10 @@
  *   22. Catalogue artefact       -> scripts/build-catalogue.mjs --check
  *   23. Link matcher (self-test) -> scripts/lib/link-match.test.mjs
  *   24. Configuration names      -> scripts/check-config-vocabulary.mjs
- *   25. Gate evidence            -> scripts/generate-gate-evidence.mjs --check
- *   26. Gate evidence (self-test)
+ *   25. Configuration names (self-test)
+ *                                -> scripts/check-config-vocabulary.test.mjs
+ *   26. Gate evidence            -> scripts/generate-gate-evidence.mjs --check
+ *   27. Gate evidence (self-test)
  *                                -> scripts/generate-gate-evidence.mjs --self-test
  *
  * The negative self-test of a gate runs directly after the gate itself:
@@ -114,6 +116,10 @@ const GATES = [
   },
   { name: 'Link matcher (self-test)', script: 'lib/link-match.test.mjs' },
   { name: 'Configuration names', script: 'check-config-vocabulary.mjs' },
+  {
+    name: 'Configuration names (self-test)',
+    script: 'check-config-vocabulary.test.mjs',
+  },
   {
     name: 'Gate evidence',
     script: 'generate-gate-evidence.mjs',
