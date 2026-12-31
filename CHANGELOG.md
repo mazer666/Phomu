@@ -14,6 +14,17 @@ document state, not as a version history.
 
 ## [Unreleased]
 
+### Changed — The bundle size is measured again
+
+- The bundle size of the production build was measured again after the changes
+  around ABI 1.6.0: `jsUnpacked` `1.47 MiB` (`1,545,431 B`, `36` chunks), `jsGzipped`
+  `436.71 KiB` (`447,189 B`), `largestChunk` `223.95 KiB` (`229,321 B`, gzip `72,101 B`),
+  `exportTotal` `142.73 MiB` (`149,664,363 B`, `1,814` files).
+- The three JavaScript budgets still pass; `exportTotal` still exceeds its budget
+  because of the static cover images. The headroom of `jsUnpacked` is down to `27,433 B`.
+- `docs/BEST_IN_CLASS.md` §3 now carries these values and names the command and the
+  commit that produced them.
+
 ### Testing — The E2E suite survives a stale cache of the bundler
 
 - The development server of the Playwright suite starts with an empty

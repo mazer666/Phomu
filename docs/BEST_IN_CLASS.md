@@ -53,22 +53,42 @@ instead of unmount) so that the YouTube iframe does not restart.
 |                        |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Target value**       | JavaScript total ≤ 1.5 MB unpacked **and** ≤ 600 KB gzipped; largest single chunk ≤ 800 KB unpacked; static export total ≤ 20 MB                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| **Measurement method** | `npm run build`, then `node scripts/measure-bundle.mjs` (JS chunks in `.next/static/chunks`, plus `out/data/`, `out/wasm/`, and total `out/`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| **Current state**      | **`jsUnpacked`:** `1.44 MiB` (`1,512,374 B`, `35` chunks) — `PASS` (≤ `1.50 MiB` / `1,572,864 B`); **`jsGzipped`:** `423.58 KiB` (`433,746 B`) — `PASS` (≤ `600.00 KiB` / `614,400 B`); **`largestChunk`:** `223.95 KiB` (`229,321 B`, `70.41 KiB` / `72,101 B` gzip, `out/_next/static/chunks/0pejd1q2ql850.js`) — `PASS` (≤ `800.00 KiB` / `819,200 B`); **`exportTotal`:** `142.45 MiB` (`149,368,642 B`, `1,813` files; `out/_next` `2.17 MiB` / `2,278,743 B`, `out/covers/` `138.04 MiB` / `144,746,888 B`, `out/data/` `842.33 KiB` / `862,550 B`, `out/wasm/` `569.65 KiB` / `583,320 B`) — `FAIL` (≤ `20.00 MiB` / `20,971,520 B`) |
+| **Measurement method** | `npm run build`, then `node scripts/measure-bundle.mjs` (JS chunks in `out/_next/static/chunks`, plus `out/data/`, `out/wasm/`, and total `out/`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| **Current state**      | **`jsUnpacked`:** `1.47 MiB` (`1,545,431 B`, `36` chunks) — `PASS` (≤ `1.50 MiB` / `1,572,864 B`); **`jsGzipped`:** `436.71 KiB` (`447,189 B`) — `PASS` (≤ `600.00 KiB` / `614,400 B`); **`largestChunk`:** `223.95 KiB` (`229,321 B`, `70.41 KiB` / `72,101 B` gzip, `out/_next/static/chunks/0pejd1q2ql850.js`) — `PASS` (≤ `800.00 KiB` / `819,200 B`); **`exportTotal`:** `142.73 MiB` (`149,664,363 B`, `1,814` files; `out/_next` `2.33 MiB` / `2,442,791 B`, `out/covers/` `138.04 MiB` / `144,746,888 B`, `out/data/` `842.33 KiB` / `862,550 B`, `out/wasm/` `697.67 KiB` / `714,410 B`) — `FAIL` (≤ `20.00 MiB` / `20,971,520 B`) |
 
-**Fulfilled:** partially. **All three JS budgets (`jsUnpacked`, `jsGzipped`, `largestChunk`) now pass**, while `exportTotal` (`142.45 MiB` > `20.00 MiB`) still exceeds its budget due to static cover assets.
+**Fulfilled:** partially. **All three JS budgets (`jsUnpacked`, `jsGzipped`, `largestChunk`) pass**, while `exportTotal` (`142.73 MiB` > `20.00 MiB`) still exceeds its budget due to static cover assets.
 
 **Known cause:** Replacing `html5-qrcode` in `src/components/game/QRScannerModal.tsx`
 with native `BarcodeDetector` + `getUserMedia` (following the earlier migration of
 `src/app/admin/review/page.tsx` onto `useCatalogueRecords()` and lazy-loading
 `QRScannerModal` via `next/dynamic`) brought **all three JS budgets (`jsUnpacked`,
 `jsGzipped`, `largestChunk`) to PASS** (`-68.4%` unpacked JS overall from
-`4.56 MiB` → `1.44 MiB`), leaving only `out/covers/` (`138.04 MiB` / `144,746,888 B`)
-in `exportTotal`.
+`4.56 MiB` → `1.44 MiB` at that time; `1.47 MiB` at the re-measurement below),
+leaving only `out/covers/` (`138.04 MiB` / `144,746,888 B`) in `exportTotal`.
 
-**Secondary finding:** 1,649 cover images at 142 MB give an average of about 86 KB per
-image. For the export that is acceptable; for the first download of a pack it is the
-actual timing question.
+**Re-measurement (2026-12-31, commit `36a2d7e`):** the values in the table come from
+`PATH="$HOME/.cargo/bin:$PATH" npm run build` (Next.js 16.5.3, Turbopack) followed by
+`node scripts/measure-bundle.mjs` in a clean working tree. Against the previous
+measurement of this section the JS grew by `33,057 B` unpacked
+(`1,512,374 B` → `1,545,431 B`, `35` → `36` chunks) and by `13,443 B` gzipped
+(`433,746 B` → `447,189 B`); `largestChunk` is unchanged at `229,321 B`. The export grew
+by `295,721 B` (`149,368,642 B` → `149,664,363 B`), of which `131,090 B` come from the
+rebuilt WASM module (`out/wasm/` `583,320 B` → `714,410 B`) and `164,048 B` from
+`out/_next` (`2,278,743 B` → `2,442,791 B`). The JS budgets still pass, but the headroom
+of `jsUnpacked` is now only `27,433 B` (`1,572,864 B` − `1,545,431 B`).
+
+**Measurement note:** the build ran in the main checkout of the repository and not in
+the git worktree, because Turbopack resolves `next/package.json` only inside its
+workspace root and the worktree reaches its `node_modules` through a symlink
+(`Error: Could not find the Next.js package (next/package.json)`). Both trees carry the
+identical commit `36a2d7e` with a clean working tree, so the numbers describe the
+branch. The webpack builder (`npx next build --webpack`) works inside the worktree but
+produces a different chunk layout (`44` chunks, `1,665,668 B` unpacked) and is therefore
+not comparable with the values above.
+
+**Secondary finding:** 1,649 cover images at `144,746,888 B` (`138.04 MiB`) give an
+average of about `87.8 KB` per image (`144,746,888 B` / `1,649`). For the export that is
+acceptable; for the first download of a pack it is the actual timing question.
 
 ---
 
