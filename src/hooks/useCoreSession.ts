@@ -79,7 +79,19 @@ export function useCoreRound(): CoreRound {
   const clearError = useGameStore((state) => state.clearError);
   const skipBrokenSongInShell = useGameStore((state) => state.skipBrokenSong);
   const started = useRef(false);
+  // WHY the promise is never cleared: the session of the core belongs to the
+  // page, not to one run of the effect. The effect runs again whenever the
+  // store hands a new `config`, `players` or `teams` to the hook — and the
+  // promise of that run must still be awaited by the commands of the round.
+  // A promise that is dropped in between lets a draw reach the base before
+  // the session exists: the base refuses it ("no game is running"), the
+  // failure is reported — and the banner that reports it disappears again
+  // when the session finally opens. The round then stands in the drawing
+  // phase without a visible reason.
   const sessionReadyPromiseRef = useRef<Promise<void> | null>(null);
+  // WHY the flag: a session that could not be opened must not be reported a
+  // second time as a failed draw — the player sees the failure of the core.
+  const sessionFailedRef = useRef(false);
 
   // The core prepares a pack-aware timeline before drawing. The shell reads
   // its public anchor years from the question, just like the native shell.
@@ -115,21 +127,15 @@ export function useCoreRound(): CoreRound {
         clearError();
       } catch (failure) {
         console.error('the core could not be started', failure);
+        sessionFailedRef.current = true;
         setError(GAME_ERROR_KEYS.coreUnavailable);
-      } finally {
-        if (sessionReadyPromiseRef.current === readyPromise) {
-          sessionReadyPromiseRef.current = null;
-        }
       }
     };
+    // WHY the promise never rejects: the failure of the session is reported
+    // by the banner of the game. The commands of the round await the promise
+    // and find out through the flag whether the session is there.
     const readyPromise = start();
     sessionReadyPromiseRef.current = readyPromise;
-
-    return () => {
-      if (sessionReadyPromiseRef.current === readyPromise) {
-        sessionReadyPromiseRef.current = null;
-      }
-    };
   }, [
     config,
     players,
@@ -145,6 +151,7 @@ export function useCoreRound(): CoreRound {
       if (sessionReadyPromiseRef.current) {
         await sessionReadyPromiseRef.current;
       }
+      if (sessionFailedRef.current) return;
       const state = useGameStore.getState();
       let question: RoundQuestion;
       if (state.quickSongId) {
@@ -236,6 +243,7 @@ export function useCoreRound(): CoreRound {
       if (sessionReadyPromiseRef.current) {
         await sessionReadyPromiseRef.current;
       }
+      if (sessionFailedRef.current) return;
       const view = await skipBrokenSongInBase();
       if (view.mode) {
         setCurrentMode(view.mode);

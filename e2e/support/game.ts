@@ -50,6 +50,22 @@ export async function startGame(page: Page, language: 'de' | 'en' = 'en') {
   const copy = language === 'de' ? de : en;
   await page.getByRole('button', { name: copy.lobby.quickSetup }).click();
   await page.getByRole('button', { name: copy.lobby.startNow }).click();
-  await page.locator('[data-testid="draw-card"]').click();
-  await expect(page.locator('.question-phase')).toBeVisible();
+  // WHY the retry: the button of the drawing phase moves into the bar of the
+  // actions while the layout of the page settles — the shell replaces the
+  // node of the button, and a click that lands in that very moment reaches
+  // a node that is already gone. The round then stays in the drawing phase.
+  // The helper therefore clicks again as long as the question phase does not
+  // appear — the game itself is not changed by this.
+  const question = page.locator('.question-phase');
+  const drawCard = page.locator('[data-testid="draw-card"]');
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    await drawCard.click();
+    try {
+      await expect(question).toBeVisible({ timeout: 5_000 });
+      return;
+    } catch {
+      // The click was lost — the next attempt tries again.
+    }
+  }
+  await expect(question).toBeVisible();
 }
