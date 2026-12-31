@@ -206,6 +206,39 @@ async function visibleTextOf(page: Page): Promise<string> {
 }
 
 /**
+ * Folds the case of a text, so that texts can be compared.
+ *
+ * WHY the case has to go: `innerText` holds the text the player *reads*,
+ * and the browser applies the `text-transform` of the stylesheet to it — the
+ * attribution of the reveal is set in capitals ("WE DON'T TALK ABOUT
+ * BRUNO"). A comparison that ignores the case sees the song on the screen
+ * and a comparison that honours it does not — the song is the same text
+ * either way. Folding the case on both sides therefore measures what the
+ * promise is about: the title and the artist are on the screen, or they are
+ * not.
+ *
+ * @param text - The text of the page or of the fixture
+ * @returns The text in lower case
+ */
+function foldCase(text: string): string {
+  return text.toLocaleLowerCase();
+}
+
+/**
+ * Whether a text names a song.
+ *
+ * @param text - The text of the page
+ * @param song - The song of the fixture
+ * @returns `true` when the text names the song
+ */
+function namesSong(text: string, song: CatalogueSong): boolean {
+  const folded = foldCase(text);
+  return (
+    folded.includes(foldCase(song.title)) || folded.includes(foldCase(song.artist))
+  );
+}
+
+/**
  * The accessible names of the page.
  *
  * WHY the names: a screen reader reads the name of an element — a title in
@@ -238,25 +271,48 @@ test('the question phase of the round does not name the song that is on the tabl
   // WHY the three channels: the screen, the screen reader and the state
   // that survives a reload are the three ways the answer can leave the
   // base before the players have answered.
-  expect(visibleText, 'the title of the song').not.toContain(song.title);
-  expect(visibleText, 'the artist of the song').not.toContain(song.artist);
-  expect(visibleText, 'the year of the song').not.toContain(
-    String(song.year)
+  //
+  // WHY the case is folded: a leak that is set in capitals is a leak. The
+  // comparison has to see the text the player reads, not the text of the
+  // source.
+  expect(
+    namesSong(visibleText, song),
+    'the visible text names the song'
+  ).toBe(false);
+  expect(visibleText.toLocaleLowerCase(), 'the title of the song').not.toContain(
+    foldCase(song.title)
   );
+  expect(
+    visibleText.toLocaleLowerCase(),
+    'the artist of the song'
+  ).not.toContain(foldCase(song.artist));
+  expect(
+    visibleText.toLocaleLowerCase(),
+    'the year of the song'
+  ).not.toContain(String(song.year));
   for (const name of accessibleNames) {
-    expect(name, 'an accessible name').not.toContain(song.title);
-    expect(name, 'an accessible name').not.toContain(song.artist);
-    expect(name, 'an accessible name').not.toContain(String(song.year));
+    expect(foldCase(name), 'an accessible name').not.toContain(
+      foldCase(song.title)
+    );
+    expect(foldCase(name), 'an accessible name').not.toContain(
+      foldCase(song.artist)
+    );
+    expect(foldCase(name), 'an accessible name').not.toContain(
+      String(song.year)
+    );
   }
-  expect(storedState ?? '', 'the saved state of the shell').not.toContain(
-    song.title
-  );
-  expect(storedState ?? '', 'the saved state of the shell').not.toContain(
-    song.artist
-  );
-  expect(storedState ?? '', 'the saved state of the shell').not.toContain(
-    String(song.year)
-  );
+  expect(
+    foldCase(storedState ?? ''),
+    'the saved state of the shell'
+  ).not.toContain(foldCase(song.title));
+  expect(
+    foldCase(storedState ?? ''),
+    'the saved state of the shell'
+  ).not.toContain(foldCase(song.artist));
+  expect(
+    foldCase(storedState ?? ''),
+    'the saved state of the shell'
+  ).not.toContain(String(song.year));
 
   // WHY the reveal: the round that stayed silent has to be the round of
   // the song of the fixture — otherwise the test measured another song.
@@ -267,7 +323,7 @@ test('the question phase of the round does not name the song that is on the tabl
   await expect(page.locator('.reveal-phase')).toBeVisible();
   const revealText = await visibleTextOf(page);
   expect(
-    revealText.includes(song.title) || revealText.includes(song.artist),
+    namesSong(revealText, song),
     'the reveal names the song of the fixture'
   ).toBe(true);
 });
