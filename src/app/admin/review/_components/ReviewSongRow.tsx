@@ -88,7 +88,7 @@ export function InlineEditor({
               value={youtube}
               onChange={(e) => setYoutube(e.target.value)}
               placeholder={t('admin.review.youtubePlaceholder')}
-              className="w-full border border-gray-300 rounded px-2 py-1 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-400"
+              className="w-full border border-gray-300 rounded px-2 py-1 text-sm font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
             />
           </div>
           {/* Country */}
@@ -101,7 +101,7 @@ export function InlineEditor({
               onChange={(e) => setCountry(e.target.value.toUpperCase())}
               maxLength={3}
               placeholder="US"
-              className="w-full border border-gray-300 rounded px-2 py-1 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-blue-400"
+              className="w-full border border-gray-300 rounded px-2 py-1 text-sm font-mono uppercase focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
             />
           </div>
           {/* Genre */}
@@ -112,7 +112,7 @@ export function InlineEditor({
             <input
               value={genre}
               onChange={(e) => setGenre(e.target.value)}
-              className="w-full border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+              className="w-full border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
             />
           </div>
           {/* Difficulty */}
@@ -125,7 +125,7 @@ export function InlineEditor({
               onChange={(e) =>
                 setDifficulty(e.target.value as PhomuSong['difficulty'])
               }
-              className="w-full border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+              className="w-full border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
             >
               <option value="easy">{t('admin.review.difficultyEasy')}</option>
               <option value="medium">
@@ -165,10 +165,13 @@ export function InlineEditor({
                       next[i] = e.target.value;
                       setHints(next);
                     }}
+                    aria-label={t('admin.review.hintPlaceholder', {
+                      level: i + 1,
+                    })}
                     placeholder={t('admin.review.hintPlaceholder', {
                       level: i + 1,
                     })}
-                    className="flex-1 border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                    className="flex-1 border border-gray-300 rounded px-2 py-1 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
                   />
                 </div>
               ))}
@@ -178,13 +181,13 @@ export function InlineEditor({
         <div className="flex flex-wrap gap-2 mt-4">
           <button
             onClick={handleSave}
-            className="px-4 py-1.5 bg-blue-600 text-white text-sm rounded font-semibold hover:bg-blue-700"
+            className="min-h-[44px] px-4 py-1.5 bg-blue-600 text-white text-sm rounded font-semibold hover:bg-blue-700"
           >
             {t('common.save')}
           </button>
           <button
             onClick={onClose}
-            className="px-4 py-1.5 border border-gray-300 text-gray-600 text-sm rounded hover:bg-gray-50"
+            className="min-h-[44px] px-4 py-1.5 border border-gray-300 text-gray-600 text-sm rounded hover:bg-gray-50"
           >
             {t('common.cancel')}
           </button>
@@ -271,18 +274,19 @@ export function SongRow({
             </span>
           )}
         </td>
-        <td className="px-3 py-2">
+        <td className="px-3 py-1.5">
           <div className="flex gap-1">
             <button
               onClick={onEdit}
-              className="px-2 py-0.5 text-xs border border-blue-300 text-blue-700 rounded hover:bg-blue-50"
+              className="min-h-[44px] px-2.5 py-1 text-xs border border-blue-300 text-blue-700 rounded hover:bg-blue-50"
             >
               {isEditing ? t('common.close') : t('admin.review.edit')}
             </button>
             {isModified && (
               <button
                 onClick={onClearEdit}
-                className="px-2 py-0.5 text-xs border border-gray-300 text-gray-500 rounded hover:bg-gray-50"
+                aria-label={t('admin.review.resetEditTitle')}
+                className="min-h-[44px] min-w-[44px] px-2 py-1 text-xs border border-gray-300 text-gray-500 rounded hover:bg-gray-50"
                 title={t('admin.review.resetEditTitle')}
               >
                 ×

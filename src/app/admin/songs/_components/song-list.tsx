@@ -74,17 +74,19 @@ export function SongList({ songs, selectedId, onSelect }: SongListProps) {
       <div className="flex flex-wrap gap-3 mb-4">
         <input
           type="search"
+          aria-label={t('admin.songs.searchPlaceholder')}
           placeholder={t('admin.songs.searchPlaceholder')}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="min-w-0 w-full flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+          className="min-w-0 w-full flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
         />
         <select
+          aria-label={t('admin.songs.columnStatus')}
           value={filterCompleteness}
           onChange={(e) =>
             setFilterCompleteness(e.target.value as FilterCompleteness)
           }
-          className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+          className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
         >
           <option value="all">{t('common.all')}</option>
           <option value="incomplete">
@@ -93,9 +95,10 @@ export function SongList({ songs, selectedId, onSelect }: SongListProps) {
           <option value="complete">{t('admin.songs.filterComplete')}</option>
         </select>
         <select
+          aria-label={t('admin.songs.columnPack')}
           value={filterPack}
           onChange={(e) => setFilterPack(e.target.value)}
-          className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+          className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
         >
           <option value="all">{t('admin.songs.filterAllPacks')}</option>
           {availablePacks.map((pack) => (

@@ -1,15 +1,8 @@
 'use client';
 
 /**
- * Admin tool: song review & delta export
- * Route: /admin/review
- *
- * Tasks:
- *  - Show all songs from all packs as a clear list
- *  - Edit songs inline (YouTube link, difficulty, hints, …)
- *  - Track changes in localStorage
- *  - Delta export: download only the changed songs as JSON
- *  - Full export: download the complete pack as JSON
+ * Admin tool: song review & delta export (route: /admin/review).
+ * Shows all songs, supports inline editing with localStorage tracking, and exports delta/full JSON.
  */
 
 import { useState, useMemo, useCallback } from 'react';
@@ -176,13 +169,13 @@ export default function AdminReviewPage() {
                   </span>
                   <button
                     onClick={handleResetAllConfirm}
-                    className="px-2.5 py-1 text-xs bg-red-600 text-white rounded font-semibold hover:bg-red-700"
+                    className="min-h-[44px] px-2.5 py-1 text-xs bg-red-600 text-white rounded font-semibold hover:bg-red-700"
                   >
                     {t('common.confirm')}
                   </button>
                   <button
                     onClick={() => setConfirmReset(false)}
-                    className="px-2.5 py-1 text-xs border border-gray-300 bg-white text-gray-700 rounded hover:bg-gray-50"
+                    className="min-h-[44px] px-2.5 py-1 text-xs border border-gray-300 bg-white text-gray-700 rounded hover:bg-gray-50"
                   >
                     {t('common.cancel')}
                   </button>
@@ -190,14 +183,14 @@ export default function AdminReviewPage() {
               ) : (
                 <button
                   onClick={() => setConfirmReset(true)}
-                  className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50"
+                  className="min-h-[44px] px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50"
                 >
                   {t('admin.review.resetButton', { count: stats.modified })}
                 </button>
               ))}
             <button
               onClick={handleExportDelta}
-              className={`px-3 py-1.5 text-sm rounded-lg font-semibold transition-colors ${
+              className={`min-h-[44px] px-3 py-1.5 text-sm rounded-lg font-semibold transition-colors ${
                 stats.modified > 0
                   ? 'bg-amber-500 text-white hover:bg-amber-600'
                   : 'bg-gray-100 text-gray-600 cursor-not-allowed'
@@ -208,7 +201,7 @@ export default function AdminReviewPage() {
             </button>
             <button
               onClick={() => exportAllJson(mergedSongs)}
-              className="px-3 py-1.5 text-sm bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition-colors"
+              className="min-h-[44px] px-3 py-1.5 text-sm bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition-colors"
               title={t('admin.review.exportAllTitle')}
             >
               {t('admin.review.exportAllButton')}
@@ -235,7 +228,7 @@ export default function AdminReviewPage() {
             <button
               onClick={() => setErrorMsg('')}
               aria-label={t('common.close')}
-              className="text-red-700 hover:text-red-900 font-semibold"
+              className="min-h-[44px] min-w-[44px] text-red-700 hover:text-red-900 font-semibold"
             >
               ×
             </button>
@@ -262,15 +255,17 @@ export default function AdminReviewPage() {
         <div className="flex flex-wrap gap-3 mb-4">
           <input
             type="search"
+            aria-label={t('admin.review.searchPlaceholder')}
             placeholder={t('admin.review.searchPlaceholder')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="flex-1 min-w-[200px] border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+            className="flex-1 min-w-[200px] border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
           />
           <select
+            aria-label={t('admin.review.columnStatus')}
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value as FilterStatus)}
-            className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+            className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
           >
             {STATUS_FILTER_OPTIONS.map(([value, labelKey]) => (
               <option key={value} value={value}>
@@ -279,9 +274,10 @@ export default function AdminReviewPage() {
             ))}
           </select>
           <select
+            aria-label={t('admin.review.columnPack')}
             value={filterPack}
             onChange={(e) => setFilterPack(e.target.value)}
-            className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 max-w-[260px]"
+            className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 max-w-[260px]"
           >
             <option value="all">{t('admin.review.filterAllPacks')}</option>
             {availablePacks.map((p) => (
@@ -293,7 +289,7 @@ export default function AdminReviewPage() {
           {filterPack !== 'all' && (
             <button
               onClick={() => exportPackJson(mergedSongs, filterPack)}
-              className="px-3 py-2 text-sm bg-indigo-600 text-white rounded-lg font-semibold hover:bg-indigo-700 transition-colors"
+              className="min-h-[44px] px-3 py-2 text-sm bg-indigo-600 text-white rounded-lg font-semibold hover:bg-indigo-700 transition-colors"
               title={t('admin.review.exportPackTitle', { pack: filterPack })}
             >
               {t('admin.review.exportPackButton')}

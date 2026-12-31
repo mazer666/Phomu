@@ -197,13 +197,13 @@ export default function AdminSongsPage() {
                 </span>
                 <button
                   onClick={handleResetConfirm}
-                  className="px-2.5 py-1 text-xs bg-red-600 text-white rounded font-semibold hover:bg-red-700"
+                  className="min-h-[44px] px-2.5 py-1 text-xs bg-red-600 text-white rounded font-semibold hover:bg-red-700"
                 >
                   {t('common.confirm')}
                 </button>
                 <button
                   onClick={() => setConfirmReset(false)}
-                  className="px-2.5 py-1 text-xs border border-gray-300 bg-white text-gray-700 rounded hover:bg-gray-50"
+                  className="min-h-[44px] px-2.5 py-1 text-xs border border-gray-300 bg-white text-gray-700 rounded hover:bg-gray-50"
                 >
                   {t('common.cancel')}
                 </button>
@@ -211,14 +211,14 @@ export default function AdminSongsPage() {
             ) : (
               <button
                 onClick={() => setConfirmReset(true)}
-                className="px-4 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50"
+                className="min-h-[44px] px-4 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50"
               >
                 {t('admin.songs.resetButton')}
               </button>
             )}
             <button
               onClick={handleExport}
-              className="px-4 py-1.5 text-sm bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition-colors"
+              className="min-h-[44px] px-4 py-1.5 text-sm bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition-colors"
             >
               {t('admin.songs.exportButton')}
             </button>
@@ -236,7 +236,7 @@ export default function AdminSongsPage() {
             <button
               onClick={() => setErrorMessage('')}
               aria-label={t('common.close')}
-              className="text-red-700 hover:text-red-900 font-semibold"
+              className="min-h-[44px] min-w-[44px] text-red-700 hover:text-red-900 font-semibold"
             >
               ×
             </button>

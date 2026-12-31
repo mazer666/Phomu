@@ -74,7 +74,7 @@ export function SongEditorPanel({
           };
           onCreate(draftSong);
         }}
-        className="mt-4 px-4 py-2 text-sm bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors"
+        className="mt-4 min-h-[44px] px-4 py-2 text-sm bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors"
       >
         {t('admin.songs.createNew')}
       </button>
