@@ -1,0 +1,155 @@
+/**
+ * @vitest-environment jsdom
+ *
+ * RulesAndExtrasStep component tests.
+ *
+ * Verifies difficulty selection, time limit per question selection, and
+ * toggling extra rules (QR-compatible only, time decay, no-cheat mode).
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, createElement } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import i18n from '@/i18n/config';
+import type { TranslationKey } from '@/i18n/types';
+import type { GameConfig } from '@/types/game-state';
+import { RulesAndExtrasStep } from './RulesAndExtrasStep';
+
+function makeConfig(overrides: Partial<GameConfig> = {}): GameConfig {
+  return {
+    selectedModes: ['timeline'],
+    selectedPacks: ['global'],
+    teamMode: 'individual',
+    deviceMode: 'pass-the-phone',
+    endingCondition: 'points',
+    targetPoints: 100,
+    targetRounds: 10,
+    targetTimeMinutes: 60,
+    winCondition: 100,
+    timeLimitSeconds: null,
+    difficulty: 'all',
+    roundsToPlay: 10,
+    timelineMaxPoints: 10,
+    timeDecayEnabled: false,
+    timeDecayGraceSeconds: 5,
+    timeDecayStepSeconds: 5,
+    timeDecayStepPoints: 1,
+    minPointsPerCorrect: 1,
+    onlyQRCompatible: false,
+    noCheatMode: false,
+    ...overrides,
+  } as GameConfig;
+}
+
+describe('RulesAndExtrasStep', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(async () => {
+    (
+      globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+    ).IS_REACT_ACT_ENVIRONMENT = true;
+    await i18n.changeLanguage('en');
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => {
+      root.unmount();
+    });
+    container.remove();
+  });
+
+  function renderStep(
+    configOverrides: Partial<GameConfig> = {},
+    onUpdateConfig = vi.fn()
+  ) {
+    act(() => {
+      root.render(
+        createElement(RulesAndExtrasStep, {
+          config: makeConfig(configOverrides),
+          onUpdateConfig,
+        })
+      );
+    });
+    return { onUpdateConfig };
+  }
+
+  it('updates difficulty when difficulty buttons are clicked', () => {
+    const { onUpdateConfig } = renderStep({ difficulty: 'all' });
+
+    const findBtn = (labelKey: TranslationKey) =>
+      Array.from(container.querySelectorAll('button')).find((b) =>
+        b.textContent?.includes(i18n.t(labelKey))
+      ) as HTMLButtonElement;
+
+    act(() => {
+      findBtn('lobby.difficulty.easyLabel').click();
+      findBtn('lobby.difficulty.mediumLabel').click();
+      findBtn('lobby.difficulty.hardLabel').click();
+      findBtn('common.all').click();
+    });
+
+    expect(onUpdateConfig).toHaveBeenNthCalledWith(1, { difficulty: 'easy' });
+    expect(onUpdateConfig).toHaveBeenNthCalledWith(2, { difficulty: 'medium' });
+    expect(onUpdateConfig).toHaveBeenNthCalledWith(3, { difficulty: 'hard' });
+    expect(onUpdateConfig).toHaveBeenNthCalledWith(4, { difficulty: 'all' });
+  });
+
+  it('updates timeLimitSeconds when time limit buttons are clicked', () => {
+    const { onUpdateConfig } = renderStep({ timeLimitSeconds: null });
+
+    const findBtn = (subKey: TranslationKey) =>
+      Array.from(container.querySelectorAll('button')).find((b) =>
+        b.textContent?.includes(i18n.t(subKey))
+      ) as HTMLButtonElement;
+
+    act(() => {
+      findBtn('lobby.timeLimit.turboSub').click();
+      findBtn('lobby.timeLimit.normalSub').click();
+      findBtn('lobby.timeLimit.cozySub').click();
+      findBtn('lobby.timeLimit.noLimitSub').click();
+    });
+
+    expect(onUpdateConfig).toHaveBeenNthCalledWith(1, {
+      timeLimitSeconds: 30,
+    });
+    expect(onUpdateConfig).toHaveBeenNthCalledWith(2, {
+      timeLimitSeconds: 60,
+    });
+    expect(onUpdateConfig).toHaveBeenNthCalledWith(3, {
+      timeLimitSeconds: 120,
+    });
+    expect(onUpdateConfig).toHaveBeenNthCalledWith(4, {
+      timeLimitSeconds: null,
+    });
+  });
+
+  it('toggles QR mode, time decay, and no-cheat mode', () => {
+    const { onUpdateConfig } = renderStep({
+      onlyQRCompatible: false,
+      timeDecayEnabled: true,
+      noCheatMode: false,
+    });
+
+    const findBtn = (titleKey: TranslationKey) =>
+      Array.from(container.querySelectorAll('button')).find((b) =>
+        b.textContent?.includes(i18n.t(titleKey))
+      ) as HTMLButtonElement;
+
+    act(() => {
+      findBtn('lobby.step5.qrModeTitle').click();
+      findBtn('lobby.step5.timeDecayTitle').click();
+      findBtn('lobby.step5.noCheatTitle').click();
+    });
+
+    expect(onUpdateConfig).toHaveBeenNthCalledWith(1, {
+      onlyQRCompatible: true,
+    });
+    expect(onUpdateConfig).toHaveBeenNthCalledWith(2, {
+      timeDecayEnabled: false,
+    });
+    expect(onUpdateConfig).toHaveBeenNthCalledWith(3, { noCheatMode: true });
+  });
+});
