@@ -40,6 +40,30 @@ document state, not as a version history.
   `javascript:alert(1)//youtube.com/watch?v=123` or
   `http://evil.example/?youtube.com/watch?v=x` — is refused.
 
+### Security — The provider link of the music dialog is only rendered as an HTTPS link
+
+- The link to the provider reached the dialog unchecked, so a link of the
+  catalogue with the scheme `javascript:`, `data:` or `http:` would run in the
+  page of the game as soon as somebody clicked it. The guard of the media
+  links (`isSafeExternalLink`) now decides: the link is not rendered at all
+  when it is not an absolute HTTPS link.
+- The negative test proves the attack: `javascript:`, `data:`, `http:` and a
+  relative link of the catalogue produce no anchor in the DOM
+  (`src/components/game/music/MusicPlayerDialog.test.tsx`). Requirement:
+  SEC-005.
+
+### Added — The anti-spoiler promise is checked in the browser
+
+- `e2e/anti-spoiler.spec.ts` plays a round in the browser and proves that the
+  question phase names neither the title, nor the artist, nor the year of the
+  song — neither in the visible text, nor in an accessible name, nor in the
+  state of the shell that survives a reload — and that the reveal names the
+  song of the round.
+- The comparison folds the case on both sides: the reveal sets the
+  attribution of the song in capitals, and the browser applies the
+  `text-transform` to the `innerText` of the page. A leak that is set in
+  capitals is a leak.
+
 ### Added — The web shell persists a session
 
 - Export `phomu_session_to_state` and `phomu_session_from_state` in the
@@ -48,16 +72,47 @@ document state, not as a version history.
 - Export `phomu_session_submit` in the UniFFI bridge as the name of the
   declaration `platform/bridge-surface.json`; `phomu_session_answer` keeps
   working unchanged.
-- Raise the ABI version to 1.5.0: the exported surface of the bridges grew
+- The web shell restores its session after a reload of the page: the state of
+  the base — the scores, the state of the generator, the years of the timeline
+  and the seed of the game — is written into the storage of the browser after
+  every command of the round and read back when the game starts again
+  (`src/core/session-bridge.ts`, `src/core/session-persistence.ts`,
+  `src/core/session-storage.ts`, `src/core/session-service.ts`). A state that
+  the base refuses does not stop the player: the game starts fresh and the
+  broken state is removed.
+- The base decides what is persisted: the question of the running round never
+  reaches the storage of the shell. The played songs are therefore not part of
+  the state — the base keeps them in the session and does not offer them for
+  the persistence.
+- Export `phomu_session_context` in the WebAssembly bridge. The module
+  exported 27 of the 28 declared session operations and could not answer the
+  question of the timeline on its own.
+- Raise the ABI version to 1.6.0: the exported surface of the bridges grew
   (`docs/adr/ADR-0008-abi-version-and-the-exported-surface.md`).
+- The bridge reaches the full parity: `npm run check:bridge-surface` reports
+  `phomu-ffi 28/28 declared (43 exported)` and
+  `phomu-wasm 28/28 declared (38 exported)`.
+
 ### Changed — The pipeline and the local run run the same gates
 
 - The pipeline calls `npm run check:all` in the job `quality-gates` instead
   of the single gate steps, and every job runs on the self-hosted runners of
   the project (`runs-on: self-hosted`).
-- The combined run contains the self-tests of the file size gate, of the
-  bridge surface gate, of the module boundary gate and of the catalogue link
-  matcher — 21 gates in total.
+- **Every workflow** runs on the self-hosted runners of the project — the
+  pipeline, the deployment, the release and the Cloudflare deployment. A
+  hosted image changes under the pipeline without anyone noticing
+  (`ubuntu-latest` moved to Ubuntu 26 and broke the Playwright installation
+  once).
+- The workflow gate `scripts/check-workflows.mjs` grows a fourth channel: it
+  turns red when a job asks for a GitHub-hosted runner (`ubuntu-*`, `macos-*`,
+  `windows-*`) — also when the label comes out of a matrix. The negative
+  self-test `scripts/check-workflows.test.mjs` proves the channel (8/8
+  assertions) and runs as part of `npm run check:all`;
+  `npm run check:workflows:test` calls it alone.
+- The combined run contains the self-tests of the doc reference gate, of the
+  file size gate, of the crate boundary gate, of the bridge surface gate, of
+  the module boundary gate, of the workflow gate, of the catalogue link
+  matcher and of the gate evidence generator — 22 gates in total.
 - The format check blocks the local run, exactly as the format job blocks the
   pipeline (`CR-0004`).
 - The local run adds the tests of the Rust base (`cargo test --workspace

@@ -2,16 +2,35 @@
 /**
  * Quality gate: combined run (check:all)
  * -------------------------------------------------------------------------
- * Runs the gates of CONTRACT §6 one after another:
- *   1. i18n completeness      -> scripts/check-i18n-completeness.mjs
- *   2. Doc link check         -> scripts/check-doc-links.mjs
- *   3. Doc reference check    -> scripts/check-doc-refs.mjs
- *   4. File size              -> scripts/check-file-size.mjs
- *   5. Documentation language -> scripts/check-doc-language.mjs
- *   6. Crate boundaries       -> scripts/check-crate-boundaries.mjs
- *   7. Bridge surface         -> scripts/check-bridge-surface.mjs
- *   8. Module boundaries      -> scripts/check-module-boundaries.mjs
- *   9. Licence consistency    -> scripts/check-license.mjs
+ * Runs the 22 gates of CONTRACT §6 one after another:
+ *   1.  i18n completeness        -> scripts/check-i18n-completeness.mjs
+ *   2.  Doc link check           -> scripts/check-doc-links.mjs
+ *   3.  Doc reference check      -> scripts/check-doc-refs.mjs
+ *   4.  Doc reference check (self-test)
+ *                                -> scripts/check-doc-refs.mjs --self-test
+ *   5.  File size                -> scripts/check-file-size.mjs
+ *   6.  File size (self-test)    -> scripts/check-file-size.test.mjs
+ *   7.  Documentation language   -> scripts/check-doc-language.mjs
+ *   8.  Crate boundaries         -> scripts/check-crate-boundaries.mjs
+ *   9.  Crate boundaries (self-test)
+ *                                -> scripts/check-crate-boundaries.test.mjs
+ *   10. Bridge surface           -> scripts/check-bridge-surface.mjs
+ *   11. Bridge surface (self-test)
+ *                                -> scripts/check-bridge-surface.mjs --self-test
+ *   12. Module boundaries        -> scripts/check-module-boundaries.mjs
+ *   13. Module boundaries (self-test)
+ *                                -> scripts/check-module-boundaries.test.mjs
+ *   14. Licence consistency      -> scripts/check-license.mjs
+ *   15. Cloudflare headers       -> scripts/generate-cloudflare-headers.mjs --check
+ *   16. GitHub workflows         -> scripts/check-workflows.mjs
+ *   17. GitHub workflows (self-test)
+ *                                -> scripts/check-workflows.test.mjs
+ *   18. Catalogue artefact       -> scripts/build-catalogue.mjs --check
+ *   19. Link matcher (self-test) -> scripts/lib/link-match.test.mjs
+ *   20. Configuration names      -> scripts/check-config-vocabulary.mjs
+ *   21. Gate evidence            -> scripts/generate-gate-evidence.mjs --check
+ *   22. Gate evidence (self-test)
+ *                                -> scripts/generate-gate-evidence.mjs --self-test
  *
  * The negative self-test of a gate runs directly after the gate itself:
  * a gate that has never been seen red is not a gate (BUILD-CONTRACT §7.1).
