@@ -28,7 +28,8 @@
  *       intentional deviations are reported, they do not fail the gate).
  *   1 — at least one vector deviates, is missing on one side or could not be
  *       compared.
- *   2 — the gate itself could not run (no corpus, no runner).
+ *   2 — the gate itself could not run (no corpus, no runner, a result file
+ *       that is missing or that is not valid JSON).
  *
  * THE SHARED RESULT FORMAT
  *   Both runners write the same file — the common denominator of the
@@ -144,13 +145,38 @@ function loadVectors(dir) {
 /**
  * Loads the result file of a runner.
  *
+ * WHY: a result file that is missing or that is not valid JSON is not a
+ * comparison — it is the absence of the evidence. The gate says so and
+ * stops with the exit code 2 (the gate could not run) instead of crashing
+ * with a stack trace.
+ *
  * @param {string} file - the path of the file
+ * @param {string} label - the name of the runner, for the message
  * @returns {Map<string, object>}
  */
-function loadRunner(file) {
-  const parsed = readJson(file);
+function loadRunner(file, label) {
+  if (!fs.existsSync(file)) {
+    console.error(`The ${label} result file ${file} does not exist.`);
+    process.exit(2);
+  }
+  let parsed;
+  try {
+    parsed = readJson(file);
+  } catch (error) {
+    console.error(
+      `The ${label} result file ${file} is not valid JSON: ${error.message}`
+    );
+    process.exit(2);
+  }
+  if (!Array.isArray(parsed?.results)) {
+    console.error(
+      `The ${label} result file ${file} has no list of results — the format is ` +
+        `{"runner": ..., "schemaVersion": 1, "results": [...]}.`
+    );
+    process.exit(2);
+  }
   const map = new Map();
-  for (const entry of parsed.results ?? []) {
+  for (const entry of parsed.results) {
     map.set(entry.id, entry);
   }
   return map;
@@ -292,8 +318,8 @@ function main() {
 
   const report = buildReport({
     vectors: loadVectors(vectorsDir),
-    tsResults: loadRunner(tsResultFile),
-    rustResults: loadRunner(rustResultFile),
+    tsResults: loadRunner(tsResultFile, 'TypeScript'),
+    rustResults: loadRunner(rustResultFile, 'Rust'),
     intentional: loadIntentionalDivergences(vectorsDir),
     registry: readRegistry(REGISTRY_FILE),
     corpus: path.relative(REPO_ROOT, vectorsDir),
