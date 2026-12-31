@@ -36,38 +36,25 @@ export default function GamePage() {
   const router = useRouter();
   const { t } = useTranslation();
   const {
-    players,
-    teams,
-    config,
-    currentRound,
-    roundPhase,
-    currentMode,
-    currentQuestion,
-    currentReveal,
-    currentAnswers,
-    playedSongIds,
-    turnOrder,
-    currentTurnIndex,
-    isGameOver,
-    gameStartTime,
-    advancePhase,
-    submitAnswer,
-    awardPoints,
-    nextRound,
-    endGame,
-    initSession,
-    skipBrokenSong,
-    sfxEnabled,
-    sfxVolume,
+    players, teams, config, currentRound, roundPhase, currentMode,
+    currentQuestion, currentReveal, currentAnswers, playedSongIds,
+    turnOrder, currentTurnIndex, isGameOver, gameStartTime,
+    advancePhase, submitAnswer, awardPoints, endGame, initSession,
+    sfxEnabled, sfxVolume,
   } = useGameStore();
 
   const [showScoreboard, setShowScoreboard] = useState(false);
   const [showInGameSettings, setShowInGameSettings] = useState(false);
+  const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [isRerolling, setIsRerolling] = useState(false);
+  const isRerollingRef = useRef(false);
+  const rerollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [lastRoundBannerMsg, setLastRoundBannerMsg] =
     useState<LastRoundMessage | null>(null);
   const lastRoundBannerShown = useRef(false);
+  const lastRoundClosedRef = useRef(false);
+  const lastRoundTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // ── Orientation of the viewport ───────────────────────────────
   // The portrait draws one column, the landscape two: the phase of the
@@ -95,43 +82,27 @@ export default function GamePage() {
     return () => clearInterval(interval);
   }, [config.endingCondition]);
 
-  // ── Guard: no game → lobby ──────────────────────────────────
+  // ── Guard: no game → lobby / Game over → /game-over ──────────
   useEffect(() => {
-    if (currentRound === 0 || players.length === 0) {
-      router.replace('/lobby');
-    }
+    if (currentRound === 0 || players.length === 0) router.replace('/lobby');
   }, [currentRound, players.length, router]);
 
-  // ── Game over → /game-over ────────────────────────────────────
   useEffect(() => {
-    if (isGameOver) {
-      router.push('/game-over');
-    }
+    if (isGameOver) router.push('/game-over');
   }, [isGameOver, router]);
 
   // ── Active player/active team (pilot) + next one ────────────────────────
   const pilotId = turnOrder[currentTurnIndex];
   const isTeamTurn = config.teamMode !== 'individual';
-  const pilot = isTeamTurn
-    ? teams.find((t) => t.id === pilotId)
-    : players.find((p) => p.id === pilotId);
-  const nextPilotId =
-    turnOrder.length > 1
-      ? turnOrder[(currentTurnIndex + 1) % turnOrder.length]
-      : undefined;
-  const nextPilot = isTeamTurn
-    ? teams.find((t) => t.id === nextPilotId)
-    : players.find((p) => p.id === nextPilotId);
-
-  const pilotAvatar =
-    !isTeamTurn && pilot && 'avatar' in pilot ? pilot.avatar : undefined;
+  const pilot = isTeamTurn ? teams.find((t) => t.id === pilotId) : players.find((p) => p.id === pilotId);
+  const nextPilotId = turnOrder.length > 1 ? turnOrder[(currentTurnIndex + 1) % turnOrder.length] : undefined;
+  const nextPilot = isTeamTurn ? teams.find((t) => t.id === nextPilotId) : players.find((p) => p.id === nextPilotId);
+  const pilotAvatar = !isTeamTurn && pilot && 'avatar' in pilot ? pilot.avatar : undefined;
 
   // ── Handler: card drawn ─────────────────────────────────────
   // The core draws the song and hands over the question of the round — the
   // question has no field for the solution.
-  const handleCardDrawn = useCallback(async () => {
-    await drawCard();
-  }, [drawCard]);
+  const handleCardDrawn = useCallback(async () => { await drawCard(); }, [drawCard]);
 
   // ── Handler: player has answered ──────────────────────────
   const handleAnswered = useCallback(
@@ -176,18 +147,33 @@ export default function GamePage() {
   }, [config, currentRound, turnOrder, gameStartTime, now]);
 
   // ── Handler: next round ─────────────────────────────────────
+  const dismissLastRoundBanner = useCallback(() => {
+    if (lastRoundTimerRef.current) {
+      clearTimeout(lastRoundTimerRef.current);
+      lastRoundTimerRef.current = null;
+    }
+    if (lastRoundClosedRef.current) return;
+    lastRoundClosedRef.current = true;
+    setLastRoundBannerMsg(null);
+    void closeRound();
+  }, [closeRound]);
+
   const handleNextRound = useCallback(async () => {
     if (isLastRotation && !isGameOver && !lastRoundBannerShown.current) {
       lastRoundBannerShown.current = true;
+      lastRoundClosedRef.current = false;
       setLastRoundBannerMsg(pickLastRoundMessage());
-      setTimeout(() => {
-        setLastRoundBannerMsg(null);
-        void closeRound();
-      }, 3400);
+      if (lastRoundTimerRef.current) clearTimeout(lastRoundTimerRef.current);
+      lastRoundTimerRef.current = setTimeout(dismissLastRoundBanner, 3400);
     } else {
       void closeRound();
     }
-  }, [isLastRotation, isGameOver, closeRound]);
+  }, [isLastRotation, isGameOver, closeRound, dismissLastRoundBanner]);
+
+  useEffect(() => () => {
+    if (lastRoundTimerRef.current) clearTimeout(lastRoundTimerRef.current);
+    if (rerollTimerRef.current) clearTimeout(rerollTimerRef.current);
+  }, []);
 
   // ── Power user: override the answer ─────────────────────────────
   const handleOverrideCorrect = useCallback(() => {
@@ -224,13 +210,26 @@ export default function GamePage() {
     endGame(winner?.id);
   }, [players, endGame]);
 
-  // ── Handler: exit (confirmation prompt) ──────────────────────────
-  const handleExit = useCallback(() => {
-    if (confirm(t('game.page.exitConfirm'))) {
-      initSession();
-      router.push('/lobby');
-    }
-  }, [initSession, router, t]);
+  // ── Handler: exit (accessible in-app confirmation modal) ────────
+  const handleExit = useCallback(() => setShowExitConfirm(true), []);
+  const handleCancelExit = useCallback(() => setShowExitConfirm(false), []);
+  const handleConfirmExit = useCallback(() => {
+    setShowExitConfirm(false);
+    initSession();
+    router.push('/lobby');
+  }, [initSession, router]);
+
+  useEffect(() => {
+    if (!showExitConfirm) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        handleCancelExit();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showExitConfirm, handleCancelExit]);
 
   // ── Timer expired ──────────────────────────────────────────
   const handleTimeUp = useCallback(async () => {
@@ -246,37 +245,31 @@ export default function GamePage() {
 
   // ── Reroll trigger ───────────────────────────────────────────
   const handleReroll = useCallback(() => {
+    if (isRerolling || isRerollingRef.current) return;
+    isRerollingRef.current = true;
     setIsRerolling(true);
     // Wait for the animation, then skip the song
-    setTimeout(() => {
+    rerollTimerRef.current = setTimeout(() => {
+      rerollTimerRef.current = null;
+      isRerollingRef.current = false;
       void skipBrokenSongInCore();
       setIsRerolling(false);
     }, 2000);
-  }, [skipBrokenSongInCore]);
+  }, [isRerolling, skipBrokenSongInCore]);
 
   const lastAnswer = currentAnswers[currentAnswers.length - 1];
 
   // Short event SFX (resilient, without interrupting the flow)
   useGameAudioCues({
-    currentMode,
-    roundPhase,
-    answerCount: currentAnswers.length,
+    currentMode, roundPhase, answerCount: currentAnswers.length,
     lastAnswerCorrect: lastAnswer?.isCorrect ?? null,
-    isGameOver,
-    sfxEnabled,
-    sfxVolume,
+    isGameOver, sfxEnabled, sfxVolume,
   });
 
   // ── Progress calculation (progress bar) ─────────────────────
   const progressData = useRoundProgress({
-    config,
-    currentRound,
-    turnOrderLength: turnOrder.length,
-    players,
-    teams,
-    gameStartTime,
-    now,
-    t,
+    config, currentRound, turnOrderLength: turnOrder.length,
+    players, teams, gameStartTime, now, t,
   });
 
   // Not ready yet → render nothing (the redirect is running)
@@ -301,31 +294,22 @@ export default function GamePage() {
         {/* Juicy overlays */}
         <FeedbackOverlay
           isCorrect={lastAnswer?.isCorrect ?? null}
+          pointsAwarded={lastAnswer?.pointsAwarded}
           triggerKey={`${currentRound}:${currentAnswers.length}`}
         />
         <DiceAnimation isVisible={isRerolling} />
         <LastRoundBanner
           message={lastRoundBannerMsg}
-          onDismiss={() => {
-            setLastRoundBannerMsg(null);
-            nextRound();
-          }}
+          onDismiss={dismissLastRoundBanner}
         />
 
         {/* Header — over the full width in both orientations */}
         <GameHeader
-          roundNumber={progressData.currentVal}
-          currentMode={currentMode}
-          pilotName={pilot?.name}
-          pilotAvatar={pilotAvatar}
-          pilotColor={pilot?.color}
-          timeLimitSeconds={
-            roundPhase === 'question' ? config.timeLimitSeconds : null
-          }
-          progressPercentage={progressData.percentage}
-          targetLabel={progressData.targetLabel}
-          onTimeUp={handleTimeUp}
-          onExit={handleExit}
+          roundNumber={progressData.currentVal} currentMode={currentMode}
+          pilotName={pilot?.name} pilotAvatar={pilotAvatar} pilotColor={pilot?.color}
+          timeLimitSeconds={roundPhase === 'question' ? config.timeLimitSeconds : null}
+          progressPercentage={progressData.percentage} targetLabel={progressData.targetLabel}
+          onTimeUp={handleTimeUp} onExit={handleExit}
         />
 
         {/* The failure of the game — the player sees it instead of a dead button */}
@@ -333,38 +317,21 @@ export default function GamePage() {
 
         {/* Body: the phase of the round, in the landscape next to the scoreboard */}
         <GameBody
-          layout={layout}
-          players={players}
-          teams={teams}
-          teamMode={config.teamMode}
-          winCondition={config.winCondition}
-          onLeaveParty={handleExit}
-          onOpenFullSettings={() => router.push('/settings')}
+          layout={layout} players={players} teams={teams}
+          teamMode={config.teamMode} winCondition={config.winCondition}
+          onLeaveParty={handleExit} onOpenFullSettings={() => router.push('/settings')}
         >
-          {/* Phase content with transition animation */}
           <GamePhaseArea
-            roundPhase={roundPhase}
-            currentMode={currentMode}
-            currentQuestion={currentQuestion}
-            currentReveal={currentReveal}
-            currentAnswers={currentAnswers}
-            players={players}
-            teams={teams}
-            config={config}
-            isGameOver={isGameOver}
-            playedSongIds={playedSongIds}
-            pilotName={pilot?.name}
-            pilotColor={pilot?.color}
+            roundPhase={roundPhase} currentMode={currentMode}
+            currentQuestion={currentQuestion} currentReveal={currentReveal}
+            currentAnswers={currentAnswers} players={players} teams={teams}
+            config={config} isGameOver={isGameOver} playedSongIds={playedSongIds}
+            pilotName={pilot?.name} pilotColor={pilot?.color}
             nextPilotName={turnOrder.length > 1 ? nextPilot?.name : undefined}
             nextPilotColor={nextPilot?.color}
-            onDraw={handleCardDrawn}
-            onAnswered={handleAnswered}
-            onReveal={handleReveal}
-            onReroll={handleReroll}
-            onNextRound={handleNextRound}
-            onEndGame={handleEndGame}
-            onOverrideCorrect={handleOverrideCorrect}
-            onOverrideRedraw={handleOverrideRedraw}
+            onDraw={handleCardDrawn} onAnswered={handleAnswered} onReveal={handleReveal}
+            onReroll={handleReroll} onNextRound={handleNextRound} onEndGame={handleEndGame}
+            onOverrideCorrect={handleOverrideCorrect} onOverrideRedraw={handleOverrideRedraw}
           />
         </GameBody>
 
@@ -376,20 +343,50 @@ export default function GamePage() {
 
         {/* Scoreboard overlay — the portrait only, the landscape has the column */}
         <Scoreboard
-          players={players}
-          teams={teams}
-          teamMode={config.teamMode}
-          winCondition={config.winCondition}
-          isOpen={showScoreboard}
+          players={players} teams={teams} teamMode={config.teamMode}
+          winCondition={config.winCondition} isOpen={showScoreboard}
           onClose={() => setShowScoreboard(false)}
         />
 
         <InGameSettingsPanel
-          isOpen={showInGameSettings}
-          onClose={() => setShowInGameSettings(false)}
-          onLeaveParty={handleExit}
-          onOpenFullSettings={() => router.push('/settings')}
+          isOpen={showInGameSettings} onClose={() => setShowInGameSettings(false)}
+          onLeaveParty={handleExit} onOpenFullSettings={() => router.push('/settings')}
         />
+
+        {showExitConfirm && (
+          <div
+            className="fixed inset-0 z-[250] flex items-center justify-center p-4"
+            style={{ backgroundColor: 'rgba(0,0,0,0.75)' }}
+            onClick={handleCancelExit}
+          >
+            <div
+              role="dialog" aria-modal="true"
+              aria-labelledby="exit-confirm-title" aria-describedby="exit-confirm-desc"
+              className="w-full max-w-sm rounded-2xl p-6 shadow-2xl border"
+              style={{ backgroundColor: 'var(--color-bg-card)', borderColor: 'var(--color-border)', color: 'var(--color-text)' }}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <h2 id="exit-confirm-title" className="text-xl font-black mb-2">{t('game.page.exitConfirmTitle')}</h2>
+              <p id="exit-confirm-desc" className="text-sm opacity-80 mb-6">{t('game.page.exitConfirm')}</p>
+              <div className="flex flex-col sm:flex-row gap-3 justify-end">
+                <button
+                  type="button" autoFocus onClick={handleCancelExit}
+                  className="min-h-[44px] min-w-[44px] px-5 py-3 rounded-xl font-bold text-sm border transition-opacity hover:opacity-90"
+                  style={{ borderColor: 'var(--color-border)', color: 'var(--color-text)' }}
+                >
+                  {t('game.page.exitCancel')}
+                </button>
+                <button
+                  type="button" onClick={handleConfirmExit}
+                  className="min-h-[44px] min-w-[44px] px-5 py-3 rounded-xl font-black text-sm transition-opacity hover:opacity-90"
+                  style={{ backgroundColor: 'var(--color-error)', color: '#ffffff' }}
+                >
+                  {t('game.page.exitConfirmAction')}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </GameActionsProvider>
   );

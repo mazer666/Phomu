@@ -1147,6 +1147,9 @@
     },
     "page": {
       "exitConfirm": "Cancel the game and return to the lobby?",
+      "exitConfirmTitle": "Leave game?",
+      "exitCancel": "Keep playing",
+      "exitConfirmAction": "Return to lobby",
       "showScoreboardAria": "Show scoreboard",
       "drawButton": "Draw",
       "revealButton": "Reveal",

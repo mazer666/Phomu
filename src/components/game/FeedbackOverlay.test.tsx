@@ -32,11 +32,19 @@ describe('UI-015 answer feedback', () => {
     container.remove();
     vi.useRealTimers();
   });
-  function render(isCorrect: boolean | null, triggerKey = '1:1') {
+  function render(
+    isCorrect: boolean | null,
+    triggerKey = '1:1',
+    pointsAwarded?: number
+  ) {
     act(() =>
       root.render(
         <I18nextProvider i18n={i18n}>
-          <FeedbackOverlay isCorrect={isCorrect} triggerKey={triggerKey} />
+          <FeedbackOverlay
+            isCorrect={isCorrect}
+            pointsAwarded={pointsAwarded}
+            triggerKey={triggerKey}
+          />
         </I18nextProvider>
       )
     );
@@ -80,6 +88,31 @@ describe('UI-015 answer feedback', () => {
   });
   it('shows no feedback before an answer', () => {
     render(null, '1:0');
+    expect(banner()).toBeNull();
+  });
+
+  it('displays earned points badge (+N) when pointsAwarded > 0 and omits it when 0', () => {
+    render(true, '3:1', 5);
+    const badge = banner()!.querySelector('[data-testid="feedback-points-badge"]');
+    expect(badge?.textContent).toBe('+5');
+
+    render(false, '3:2', 0);
+    expect(
+      banner()!.querySelector('[data-testid="feedback-points-badge"]')
+    ).toBeNull();
+  });
+
+  it('renders an SVG status icon badge', () => {
+    render(true, '4:1', 2);
+    expect(banner()!.querySelector('svg')).not.toBeNull();
+  });
+
+  it('dismisses on Escape key press', () => {
+    render(true, '5:1', 3);
+    expect(banner()).not.toBeNull();
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
     expect(banner()).toBeNull();
   });
 });

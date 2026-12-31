@@ -132,12 +132,12 @@ export function RevealPhase({
         ? t('game.reveal.playerWinner', { name: winner.name ?? '' })
         : null;
 
-  // Spicy feedback for the round (based on the first answer)
-  const firstAnswer = answers[0];
+  // Spicy feedback for the round (based on the latest answer so host overrides update it)
+  const latestAnswer = answers[answers.length - 1];
   const spicyMessage = useMemo(() => {
-    if (!firstAnswer) return null;
-    const pool = firstAnswer.isCorrect ? CORRECT_MESSAGES : WRONG_MESSAGES;
-    const keys = firstAnswer.isCorrect
+    if (!latestAnswer) return null;
+    const pool = latestAnswer.isCorrect ? CORRECT_MESSAGES : WRONG_MESSAGES;
+    const keys = latestAnswer.isCorrect
       ? FEEDBACK_CORRECT_KEYS
       : FEEDBACK_WRONG_KEYS;
     const index = hashSeed(song.id) % pool.length;
@@ -145,9 +145,9 @@ export function RevealPhase({
     return t(keys[index] ?? keys[0]!, {
       defaultValue: pool[index]!,
     });
-  }, [firstAnswer, song.id, t]);
-  const spicyColor = firstAnswer
-    ? getSpicyColor(firstAnswer.isCorrect, song.id)
+  }, [latestAnswer, song.id, t]);
+  const spicyColor = latestAnswer
+    ? getSpicyColor(latestAnswer.isCorrect, song.id)
     : 'var(--color-text)';
 
   const governanceLabel = useMemo(() => {
@@ -188,7 +188,7 @@ export function RevealPhase({
             {spicyMessage}
           </h2>
           <p className="text-sm font-bold opacity-50 mt-1 uppercase tracking-widest">
-            {firstAnswer.isCorrect
+            {latestAnswer?.isCorrect
               ? t('game.reveal.fullHit')
               : t('game.reveal.noHit')}
           </p>

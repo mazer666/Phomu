@@ -3,6 +3,7 @@
 import { useEffect, useRef, useCallback } from 'react';
 import type { GameMode } from '@/config/game-config';
 import { GAME_SFX, MODE_CUES } from '@/utils/game-audio-cues';
+import { publicAssetPath } from '@/utils/public-asset-path';
 
 interface UseGameAudioCuesInput {
   currentMode: GameMode;
@@ -43,7 +44,7 @@ export function useGameAudioCues({
     try {
       let audio = audioCacheRef.current.get(assetPath);
       if (!audio) {
-        audio = new Audio(`${process.env.NEXT_PUBLIC_BASE_PATH ?? '/Phomu'}${assetPath}`);
+        audio = new Audio(publicAssetPath(assetPath));
         audio.preload = 'auto';
         audioCacheRef.current.set(assetPath, audio);
       }

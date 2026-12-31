@@ -1147,6 +1147,9 @@
     },
     "page": {
       "exitConfirm": "Spiel abbrechen und zur Lobby zurückkehren?",
+      "exitConfirmTitle": "Spiel verlassen?",
+      "exitCancel": "Weiterspielen",
+      "exitConfirmAction": "Zur Lobby",
       "showScoreboardAria": "Punktestand anzeigen",
       "drawButton": "Ziehen",
       "revealButton": "Auflösen",

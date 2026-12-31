@@ -9,8 +9,9 @@
 import { useEffect, useMemo, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { PHOMU_CONFIG } from '@/config/game-config';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import { Icon } from '@/components/art/Icon';
 import { CORRECT_MESSAGES, WRONG_MESSAGES } from '@/utils/feedback-messages';
 import {
   FEEDBACK_CORRECT_KEYS,
@@ -19,6 +20,7 @@ import {
 
 interface FeedbackOverlayProps {
   isCorrect: boolean | null;
+  pointsAwarded?: number;
   triggerKey: string; // Changes with every new answer
   onComplete?: () => void;
 }
@@ -41,21 +43,31 @@ function pickDeterministic<T>(items: T[], seed: string): T {
 
 export function FeedbackOverlay({
   isCorrect,
+  pointsAwarded,
   triggerKey,
   onComplete,
 }: FeedbackOverlayProps) {
   const { t } = useTranslation();
+  const prefersReducedMotion = useReducedMotion();
   // UI-015: the feedback belongs to the answer event, not the current phase.
   // Advancing the round clears the store's answers before the banner expires.
   const [answerEvent, setAnswerEvent] = useState<{
     triggerKey: string;
     isCorrect: boolean;
-  } | null>(null);
-  if (isCorrect !== null && answerEvent?.triggerKey !== triggerKey) {
-    setAnswerEvent({ triggerKey, isCorrect });
-  }
+    pointsAwarded?: number;
+  } | null>(() =>
+    isCorrect !== null ? { triggerKey, isCorrect, pointsAwarded } : null
+  );
+
+  useEffect(() => {
+    if (isCorrect !== null) {
+      setAnswerEvent({ triggerKey, isCorrect, pointsAwarded });
+    }
+  }, [isCorrect, triggerKey, pointsAwarded]);
+
   const eventKey = answerEvent?.triggerKey ?? triggerKey;
   const eventCorrect = answerEvent?.isCorrect ?? null;
+  const eventPointsAwarded = answerEvent?.pointsAwarded ?? 0;
   const [dismissedKeys, setDismissedKeys] = useState<Set<string>>(
     () => new Set()
   );
@@ -102,7 +114,23 @@ export function FeedbackOverlay({
     return () => clearTimeout(timer);
   }, [isVisible, dismiss]);
 
+  useEffect(() => {
+    if (!isVisible) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        dismiss();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isVisible, dismiss]);
+
   if (typeof document === 'undefined' || !isVisible || !payload) return null;
+
+  const targetRotate = prefersReducedMotion ? 0 : payload.rotation;
 
   return createPortal(
     <div className="fixed inset-0 z-[100] pointer-events-none flex items-center justify-center px-5">
@@ -111,18 +139,22 @@ export function FeedbackOverlay({
         key={`${payload.message}-${eventKey}`}
         onClick={dismiss}
         initial={{
-          scale: 0.96,
+          scale: prefersReducedMotion ? 1 : 0.82,
           opacity: 1,
-          rotate: payload.rotation,
+          rotate: targetRotate,
           y: 0,
         }}
-        animate={{ scale: 1, opacity: 1, rotate: payload.rotation, y: 0 }}
-        transition={{
-          type: 'spring',
-          stiffness: 420,
-          damping: 14,
-          opacity: { duration: 0.2 },
-        }}
+        animate={{ scale: 1, opacity: 1, rotate: targetRotate, y: 0 }}
+        transition={
+          prefersReducedMotion
+            ? { duration: 0 }
+            : {
+                type: 'spring',
+                stiffness: 520,
+                damping: 16,
+                opacity: { duration: 0.15 },
+              }
+        }
         className="pointer-events-auto px-8 py-6 rounded-3xl shadow-2xl backdrop-blur-xl border-4 w-full cursor-pointer"
         style={{
           backgroundColor: 'rgba(0,0,0,0.88)',
@@ -133,15 +165,40 @@ export function FeedbackOverlay({
         aria-label={t('game.feedback.closeAriaLabel')}
         title={t('game.feedback.closeTitle')}
       >
-        <p
-          role="status"
-          className="mb-2 text-sm font-black uppercase tracking-widest"
-          style={{ color: payload.color }}
-        >
-          {eventCorrect
-            ? t('game.feedback.correctLabel')
-            : t('game.feedback.wrongLabel')}
-        </p>
+        <div className="mb-2 flex items-center justify-center gap-2">
+          <span
+            className="inline-flex items-center justify-center w-7 h-7 rounded-full border-2"
+            style={{
+              borderColor: payload.color,
+              color: payload.color,
+              backgroundColor: `${payload.color}22`,
+            }}
+            aria-hidden="true"
+          >
+            <Icon name={eventCorrect ? 'check' : 'close'} size={16} />
+          </span>
+          <p
+            role="status"
+            className="text-sm font-black uppercase tracking-widest"
+            style={{ color: payload.color }}
+          >
+            {eventCorrect
+              ? t('game.feedback.correctLabel')
+              : t('game.feedback.wrongLabel')}
+          </p>
+          {eventPointsAwarded > 0 && (
+            <span
+              data-testid="feedback-points-badge"
+              className="px-2.5 py-0.5 rounded-full text-xs font-black tabular-nums"
+              style={{
+                backgroundColor: payload.color,
+                color: '#000000',
+              }}
+            >
+              +{eventPointsAwarded}
+            </span>
+          )}
+        </div>
         <p
           className="font-black italic uppercase tracking-tighter text-center break-words hyphens-auto"
           style={{

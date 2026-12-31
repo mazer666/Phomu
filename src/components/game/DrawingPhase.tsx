@@ -150,10 +150,11 @@ export function DrawingPhase({
         initial={{ scale: 0, rotate: -10 }}
         animate={{ scale: 1, rotate: 0 }}
         transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-        className="text-8xl mb-6 select-none"
+        className="flex items-center justify-center gap-4 mb-6 select-none"
         aria-hidden
       >
         <CardBack className="drawing-card" />
+        <ModeArt mode={meta.art} size={64} className="shrink-0" />
       </motion.div>
 
       {/* Mode name */}
@@ -206,6 +207,7 @@ export function DrawingPhase({
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ delay: 0.4 }}
+        className="min-h-[68px] flex items-center justify-center"
       >
         <AnimatePresence mode="wait">
           {!isDrawing ? (
@@ -216,10 +218,10 @@ export function DrawingPhase({
               onClick={handleDraw}
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              className="px-10 py-5 rounded-2xl text-xl font-black shadow-xl transition-colors"
+              className="px-10 py-5 min-h-[68px] rounded-2xl text-xl font-black shadow-xl transition-colors"
               style={{
                 backgroundColor: 'var(--color-primary)',
-                color: 'var(--color-text)',
+                color: 'var(--color-on-primary)',
               }}
             >
               {drawLabel}
@@ -228,9 +230,10 @@ export function DrawingPhase({
           ) : (
             <motion.div
               key="loading"
+              data-testid="draw-loading"
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="text-4xl"
+              className="px-10 py-5 min-h-[68px] rounded-2xl flex items-center justify-center text-4xl"
             >
               <Icon name="card" size={22} />
             </motion.div>
