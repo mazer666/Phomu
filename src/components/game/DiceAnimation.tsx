@@ -6,7 +6,7 @@
  */
 'use client';
 
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/art/Icon';
@@ -20,6 +20,7 @@ const DICE_COUNT = 3;
 
 export function DiceAnimation({ isVisible, onComplete }: DiceAnimationProps) {
   const { t } = useTranslation();
+  const prefersReducedMotion = Boolean(useReducedMotion());
 
   const diceOffsets = useMemo(
     () =>
@@ -51,21 +52,31 @@ export function DiceAnimation({ isVisible, onComplete }: DiceAnimationProps) {
           {Array.from({ length: DICE_COUNT }).map((_, i) => (
             <motion.div
               key={i}
-              initial={{
-                x: -500 - i * 100,
-                y: diceOffsets[i]?.yInitial ?? 0,
-                rotate: 0,
-                opacity: 0,
-              }}
-              animate={{
-                x: 1000,
-                y: diceOffsets[i]?.yAnimate ?? 0,
-                rotate: 1080 + i * 360,
-                opacity: [0, 1, 1, 0],
-              }}
+              aria-hidden="true"
+              initial={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : {
+                      x: -500 - i * 100,
+                      y: diceOffsets[i]?.yInitial ?? 0,
+                      rotate: 0,
+                      opacity: 0,
+                    }
+              }
+              animate={
+                prefersReducedMotion
+                  ? { opacity: [0, 1, 1, 0] }
+                  : {
+                      x: 1000,
+                      y: diceOffsets[i]?.yAnimate ?? 0,
+                      rotate: 1080 + i * 360,
+                      opacity: [0, 1, 1, 0],
+                    }
+              }
+              exit={prefersReducedMotion ? { opacity: 0 } : undefined}
               transition={{
-                duration: 4.4,
-                delay: i * 0.25,
+                duration: prefersReducedMotion ? 0.3 : 4.4,
+                delay: prefersReducedMotion ? 0 : i * 0.25,
                 ease: 'easeOut',
               }}
               className="absolute text-8xl drop-shadow-2xl"
@@ -76,19 +87,37 @@ export function DiceAnimation({ isVisible, onComplete }: DiceAnimationProps) {
 
           {/* Animated "Sorry" Text */}
           <motion.div
-            initial={{ scale: 0, opacity: 0, y: 50 }}
-            animate={{ scale: 1.2, opacity: 1, y: 0 }}
-            exit={{ scale: 1.5, opacity: 0, y: -100 }}
-            transition={{
-              type: 'spring',
-              stiffness: 200,
-              damping: 12,
-              delay: 0.3,
-            }}
+            role="status"
+            aria-live="polite"
+            initial={
+              prefersReducedMotion
+                ? { opacity: 0 }
+                : { scale: 0, opacity: 0, y: 50 }
+            }
+            animate={
+              prefersReducedMotion
+                ? { opacity: 1 }
+                : { scale: 1.2, opacity: 1, y: 0 }
+            }
+            exit={
+              prefersReducedMotion
+                ? { opacity: 0 }
+                : { scale: 1.5, opacity: 0, y: -100 }
+            }
+            transition={
+              prefersReducedMotion
+                ? { duration: 0.25 }
+                : {
+                    type: 'spring',
+                    stiffness: 200,
+                    damping: 12,
+                    delay: 0.3,
+                  }
+            }
             className="flex flex-col items-center gap-4 text-center z-10"
           >
-            <div className="bg-red-500 text-white px-8 py-4 rounded-[2rem] shadow-2xl border-4 border-white">
-              <h3 className="text-6xl font-black italic uppercase tracking-tighter mix-blend-difference">
+            <div className="bg-red-600 text-white px-6 sm:px-8 py-4 rounded-[2rem] shadow-2xl border-4 border-white">
+              <h3 className="text-4xl sm:text-6xl font-black italic uppercase tracking-tighter">
                 {t('game.dice.sorryTitle')}
               </h3>
             </div>

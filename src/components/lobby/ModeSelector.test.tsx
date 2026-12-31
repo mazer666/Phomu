@@ -9,6 +9,18 @@ import { LOBBY_MODES } from './lobby-options';
 import type { GameMode } from '@/config/game-config';
 import i18n from '@/i18n/config';
 
+const { mockUseReducedMotion } = vi.hoisted(() => ({
+  mockUseReducedMotion: vi.fn(() => false),
+}));
+
+vi.mock('framer-motion', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('framer-motion')>();
+  return {
+    ...actual,
+    useReducedMotion: mockUseReducedMotion,
+  };
+});
+
 const PRIMARY_COUNT = LOBBY_MODES.filter(
   (m) => !['vibe-check', 'survivor', 'cover-confusion'].includes(m.id)
 ).length;
@@ -29,6 +41,7 @@ describe('ModeSelector', () => {
   });
 
   afterEach(() => {
+    mockUseReducedMotion.mockReturnValue(false);
     act(() => {
       root.unmount();
     });
@@ -50,7 +63,9 @@ describe('ModeSelector', () => {
   it('renders primary modes initially and reveals extra modes on expand', () => {
     renderSelector(['timeline']);
 
-    const modeButtonsBefore = container.querySelectorAll('button[aria-pressed]');
+    const modeButtonsBefore = container.querySelectorAll(
+      'button[aria-pressed]'
+    );
     expect(modeButtonsBefore.length).toBe(PRIMARY_COUNT);
 
     const moreBtn = container.querySelector<HTMLButtonElement>(
@@ -133,5 +148,53 @@ describe('ModeSelector', () => {
       deselectBtn!.click();
     });
     expect(onChangeNone).toHaveBeenCalledWith(['timeline']);
+  });
+
+  it('includes focus-visible ring classes on mode cards and min-h-[44px] on the more button', () => {
+    renderSelector(['timeline']);
+
+    const modeButtons = container.querySelectorAll<HTMLButtonElement>(
+      'button[aria-pressed]'
+    );
+    expect(modeButtons.length).toBeGreaterThan(0);
+    for (const button of modeButtons) {
+      expect(button.className).toContain('focus-visible:ring-2');
+      expect(button.className).toContain('focus-visible:ring-offset-2');
+    }
+
+    const moreBtn = container.querySelector<HTMLButtonElement>(
+      'button.mode-more-button'
+    );
+    expect(moreBtn).not.toBeNull();
+    expect(moreBtn!.className).toContain('min-h-[44px]');
+
+    const toggleAllBtn = container.querySelector<HTMLButtonElement>(
+      'button:not([aria-pressed]):not(.mode-more-button)'
+    );
+    expect(toggleAllBtn).not.toBeNull();
+    expect(toggleAllBtn!.getAttribute('type')).toBe('button');
+  });
+
+  it('skips entrance offsets and icon spring scaling when reduced motion is preferred', () => {
+    mockUseReducedMotion.mockReturnValue(true);
+
+    renderSelector(['timeline']);
+
+    const modeButtons = container.querySelectorAll<HTMLButtonElement>(
+      'button[aria-pressed]'
+    );
+    expect(modeButtons.length).toBeGreaterThan(0);
+    for (const button of modeButtons) {
+      expect(button.style.opacity).not.toBe('0');
+      expect(button.style.transform).not.toContain('-16px');
+    }
+
+    const selectedBtn = container.querySelector<HTMLButtonElement>(
+      'button[aria-pressed="true"]'
+    );
+    const iconWrapper =
+      selectedBtn?.querySelector<HTMLSpanElement>('span.shrink-0');
+    expect(iconWrapper).not.toBeNull();
+    expect(iconWrapper!.style.transform).not.toContain('1.12');
   });
 });

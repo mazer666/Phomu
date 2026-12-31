@@ -159,4 +159,40 @@ describe('PlayersStep', () => {
     });
     expect(onAddPlayer).not.toHaveBeenCalled();
   });
+
+  it('exposes accessible name on add button, aria-live="polite" on count badge, and opacity-75 contrast', () => {
+    const { onAddPlayer } = renderStep({ nameInput: 'Sam' });
+
+    const addBtn = container.querySelector(
+      `button[aria-label="${i18n.t('lobby.step1.addPlayerTooltip')}"]`
+    ) as HTMLButtonElement | null;
+    expect(addBtn).not.toBeNull();
+    expect(addBtn?.textContent?.trim()).toBe('+');
+
+    const countBadge = container.querySelector(
+      'span[aria-live="polite"]'
+    ) as HTMLSpanElement | null;
+    expect(countBadge).not.toBeNull();
+    expect(countBadge?.textContent?.trim()).toBe(
+      `2/${PHOMU_CONFIG.MAX_PLAYERS}`
+    );
+    expect(countBadge?.className).toContain('opacity-75');
+
+    const description = container.querySelector('p');
+    expect(description?.className).toContain('opacity-75');
+
+    act(() => {
+      addBtn?.click();
+    });
+    expect(onAddPlayer).toHaveBeenCalledTimes(1);
+
+    renderStep({
+      players: [makePlayer(1), makePlayer(2), makePlayer(3, { name: 'Sam' })],
+      nameInput: '',
+    });
+    expect(countBadge?.textContent?.trim()).toBe(
+      `3/${PHOMU_CONFIG.MAX_PLAYERS}`
+    );
+    expect(container.textContent).toContain('Sam');
+  });
 });

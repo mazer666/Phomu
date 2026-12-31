@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Icon } from '@/components/art/Icon';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import type { GameMode } from '@/config/game-config';
 import { LOBBY_MODES } from './lobby-options';
@@ -16,6 +16,7 @@ interface ModeSelectorProps {
 
 export function ModeSelector({ selectedModes, onChange }: ModeSelectorProps) {
   const { t } = useTranslation();
+  const prefersReducedMotion = useReducedMotion();
   // WHY the seed: the picture of a mode changes from game to game, and it
   // stays the same during the game.
   const [showMore, setShowMore] = useState(false);
@@ -55,7 +56,7 @@ export function ModeSelector({ selectedModes, onChange }: ModeSelectorProps) {
     <div className="space-y-4">
       <div className="flex justify-between items-center px-1">
         <div>
-          <p className="text-[10px] font-black uppercase opacity-40 tracking-widest leading-none">
+          <p className="text-[10px] font-black uppercase opacity-70 tracking-widest leading-none">
             {t('lobby.modes.label')}
           </p>
           <p
@@ -69,6 +70,7 @@ export function ModeSelector({ selectedModes, onChange }: ModeSelectorProps) {
           </p>
         </div>
         <button
+          type="button"
           onClick={() =>
             onChange(allSelected ? ['timeline'] : primaryModes.map((m) => m.id))
           }
@@ -89,18 +91,23 @@ export function ModeSelector({ selectedModes, onChange }: ModeSelectorProps) {
           return (
             <motion.button
               key={mode.id}
-              initial={{ opacity: 0, x: -16 }}
+              type="button"
+              initial={prefersReducedMotion ? false : { opacity: 0, x: -16 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{
-                delay: index * 0.04,
-                type: 'spring',
-                stiffness: 380,
-                damping: 28,
-              }}
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0 }
+                  : {
+                      delay: index * 0.04,
+                      type: 'spring',
+                      stiffness: 380,
+                      damping: 28,
+                    }
+              }
               onClick={() => toggleMode(mode.id)}
-              whileTap={{ scale: 0.98 }}
+              whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
               aria-pressed={isSelected}
-              className="relative text-left rounded-2xl overflow-hidden focus:outline-none"
+              className="relative text-left rounded-2xl overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-bg)]"
             >
               {/* Gradient bg */}
               <div
@@ -132,11 +139,19 @@ export function ModeSelector({ selectedModes, onChange }: ModeSelectorProps) {
                 {/* Die Grafik des Modus */}
                 <motion.span
                   className="shrink-0"
-                  animate={{
-                    scale: isSelected ? 1.12 : 1,
-                    rotate: isSelected ? 0 : -3,
-                  }}
-                  transition={{ type: 'spring', stiffness: 400, damping: 20 }}
+                  animate={
+                    prefersReducedMotion
+                      ? { scale: 1, rotate: 0 }
+                      : {
+                          scale: isSelected ? 1.12 : 1,
+                          rotate: isSelected ? 0 : -3,
+                        }
+                  }
+                  transition={
+                    prefersReducedMotion
+                      ? { duration: 0 }
+                      : { type: 'spring', stiffness: 400, damping: 20 }
+                  }
                 >
                   <ModeArt
                     mode={mode.id}
@@ -160,13 +175,13 @@ export function ModeSelector({ selectedModes, onChange }: ModeSelectorProps) {
                   </div>
                   <p
                     className="text-[11px] font-black italic mt-0.5 leading-tight transition-opacity duration-200"
-                    style={{ opacity: isSelected ? 0.9 : 0.45 }}
+                    style={{ opacity: isSelected ? 0.9 : 0.65 }}
                   >
                     {t(mode.taglineKey)}
                   </p>
                   <p
                     className="text-[10px] mt-1 leading-snug transition-opacity duration-200"
-                    style={{ opacity: isSelected ? 0.6 : 0.25 }}
+                    style={{ opacity: isSelected ? 0.6 : 0.55 }}
                   >
                     {t(mode.flavourKey)}
                   </p>
@@ -176,14 +191,24 @@ export function ModeSelector({ selectedModes, onChange }: ModeSelectorProps) {
                 <AnimatePresence>
                   {isSelected && (
                     <motion.div
-                      initial={{ scale: 0, rotate: -20 }}
+                      initial={
+                        prefersReducedMotion ? false : { scale: 0, rotate: -20 }
+                      }
                       animate={{ scale: 1, rotate: 0 }}
-                      exit={{ scale: 0, rotate: 20 }}
-                      transition={{
-                        type: 'spring',
-                        stiffness: 500,
-                        damping: 22,
-                      }}
+                      exit={
+                        prefersReducedMotion
+                          ? { opacity: 0 }
+                          : { scale: 0, rotate: 20 }
+                      }
+                      transition={
+                        prefersReducedMotion
+                          ? { duration: 0 }
+                          : {
+                              type: 'spring',
+                              stiffness: 500,
+                              damping: 22,
+                            }
+                      }
                       className="w-6 h-6 rounded-full flex items-center justify-center shrink-0 font-black text-xs shadow-lg"
                       style={{ background: gradTo }}
                     >
@@ -200,7 +225,7 @@ export function ModeSelector({ selectedModes, onChange }: ModeSelectorProps) {
         type="button"
         onClick={() => setShowMore(!showMore)}
         aria-expanded={showMore}
-        className="mode-more-button"
+        className="mode-more-button min-h-[44px]"
       >
         <Icon name="settings" size={18} />{' '}
         {t(showMore ? 'lobby.modes.fewer' : 'lobby.modes.more')}

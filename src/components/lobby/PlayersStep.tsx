@@ -35,13 +35,14 @@ export function PlayersStep({
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold mb-2">{t('lobby.step1.title')}</h2>
-          <p className="text-sm opacity-60">{t('lobby.step1.description')}</p>
+          <p className="text-sm opacity-75">{t('lobby.step1.description')}</p>
         </div>
         <span
+          aria-live="polite"
           className={`shrink-0 text-xs font-black tabular-nums px-2.5 py-1 rounded-full border ${
             isAtMaxPlayers
               ? 'border-amber-500/40 bg-amber-500/10 text-amber-400'
-              : 'border-white/10 bg-white/5 opacity-60'
+              : 'border-white/10 bg-white/5 opacity-75'
           }`}
         >
           {players.length}/{PHOMU_CONFIG.MAX_PLAYERS}
@@ -64,6 +65,7 @@ export function PlayersStep({
         <Tooltip content={t('lobby.step1.addPlayerTooltip')} position="top">
           <button
             type="button"
+            aria-label={t('lobby.step1.addPlayerTooltip')}
             onClick={onAddPlayer}
             disabled={isAtMaxPlayers}
             aria-disabled={isAtMaxPlayers}
