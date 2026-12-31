@@ -10,11 +10,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -31,7 +34,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import de.phomu.config.GeneratedGameConfig
 import de.phomu.lobby.LobbyUiState
 import de.phomu.ui.components.MINIMUM_TOUCH_TARGET
 import de.phomu.ui.PhomuTestTags
@@ -126,6 +131,33 @@ fun LobbyScreen(
                 .padding(padding),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            state.failure?.let { failure ->
+                item {
+                    Text(
+                        text = strings.text(failure.messageKey),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    )
+                }
+            }
+            if (state.isLoading) {
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CircularProgressIndicator()
+                        Text(
+                            text = strings.text("common.loading"),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+            }
             item {
                 Text(
                     text = strings.text("lobby.step1.title"),
@@ -155,6 +187,7 @@ fun LobbyScreen(
                 }
             }
             item {
+                val canAddMorePlayers = state.players.size < GeneratedGameConfig.MAX_PLAYERS
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -167,13 +200,25 @@ fun LobbyScreen(
                         onValueChange = { playerName = it },
                         label = { Text(strings.text("lobby.step1.namePlaceholder")) },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(
+                            onDone = {
+                                if (canAddMorePlayers && playerName.isNotBlank()) {
+                                    onAddPlayer(playerName)
+                                    playerName = ""
+                                }
+                            },
+                        ),
                         modifier = Modifier.weight(1f),
                     )
                     IconButton(
                         onClick = {
-                            onAddPlayer(playerName)
-                            playerName = ""
+                            if (canAddMorePlayers) {
+                                onAddPlayer(playerName)
+                                playerName = ""
+                            }
                         },
+                        enabled = canAddMorePlayers,
                         modifier = Modifier.defaultMinSize(
                             minWidth = MINIMUM_TOUCH_TARGET,
                             minHeight = MINIMUM_TOUCH_TARGET,
@@ -182,10 +227,6 @@ fun LobbyScreen(
                         Icon(
                             imageVector = Icons.Filled.Add,
                             contentDescription = strings.text("lobby.step1.addPlayerTooltip"),
-                            modifier = Modifier.defaultMinSize(
-                                minWidth = MINIMUM_TOUCH_TARGET,
-                                minHeight = MINIMUM_TOUCH_TARGET,
-                            ),
                         )
                     }
                 }
@@ -201,6 +242,7 @@ fun LobbyScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     MODE_LABELS.filter { showMoreModes || it.first !in listOf("vibe-check", "survivor", "cover-confusion") }.forEach { entry ->
                         FilterChip(

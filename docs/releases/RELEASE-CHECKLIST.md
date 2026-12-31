@@ -116,7 +116,7 @@ Fill in before the first line of the list is ticked.
 - [ ] `A-12` — the fallback to the next media source is tested per mode, and the QR card works as a printed medium outside the application
 - [ ] `A-13` — the release notes draft, the known-defect list and the requirement IDs in scope exist
 - [ ] `A-14` — the artifact is signed, installed and started on a device of the target device class, and the installation steps are written down
-- [ ] The track-specific addition of §4.1 of the plan is met (Android: AAB + Play signing + 16 KB page size; TV: leanback manifest + banner + D-pad; macOS: hardened runtime + Developer ID; Linux: AppImage + Flatpak build; iOS: upload + TestFlight + iPhone and iPad run; Windows: MSIX install and start; Web: export served with the base path)
+- [ ] The track-specific addition of §4.1 of the plan is met (Android: AAB + Play signing + 16 KB page size via `./apps/android/scripts/check-16kb-alignment.sh`; TV: leanback manifest + banner + D-pad; macOS: hardened runtime + Developer ID; Linux: AppImage + Flatpak build; iOS: upload + TestFlight + iPhone and iPad run; Windows: MSIX install and start; Web: export served with the base path)
 
 ### 2.4 Documentation
 

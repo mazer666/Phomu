@@ -69,18 +69,29 @@ fun GameScreen(state: GameUiState, strings: PhomuStrings, onDraw: () -> Unit,
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = strings.text(key),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f),
-                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = strings.text(key),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        state.mediaAutoSkipSeconds?.let { seconds ->
+                            Text(
+                                text = strings.text("game.music.skipIn", seconds),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
                     if (state.phase == GamePhase.Question) {
                         TextButton(onClick = onSkipBrokenSong, enabled = !state.isBusy) {
                             Text(strings.text("game.question.reroll"))
                         }
                     }
                 }
+            }
+            if (state.isBusy) {
+                CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
             }
             Text(strings.text("game.drawing.modeTitle.${modeSuffix(state.mode)}"), style = MaterialTheme.typography.titleLarge)
             if (state.phase != GamePhase.Reveal) Text(
@@ -96,13 +107,28 @@ fun GameScreen(state: GameUiState, strings: PhomuStrings, onDraw: () -> Unit,
                         GamePhase.Question -> ModeChoices(state, strings, onAnswer)
                         GamePhase.Reveal -> state.reveal?.let { reveal ->
                             Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(
+                                    text = strings.text(if (reveal.isCorrect) "game.feedback.correctLabel" else "game.feedback.wrongLabel"),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = if (reveal.isCorrect) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                                )
                                 Text(reveal.title, style = MaterialTheme.typography.headlineMedium)
                                 Text(reveal.artist, style = MaterialTheme.typography.titleLarge)
                                 Text(reveal.year.toString(), style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary)
                                 Text("${strings.text("common.points")}: ${reveal.pointsAwarded}")
                             } }
                         }
-                        else -> Unit
+                        GamePhase.Scoring -> {
+                            CircularProgressIndicator()
+                            Text(
+                                text = strings.text("projector.phase.scoring"),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                        }
+                        GamePhase.Finished -> Text(
+                            text = strings.text("projector.phase.gameover"),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
                     }
                 }
             }
@@ -134,7 +160,11 @@ private fun ModeChoices(state: GameUiState, strings: PhomuStrings, onAnswer: (Mo
     val enabled = !state.answersLocked && !state.isBusy
     if (state.mode == "hint-master") {
         state.hints.take(level).forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
-        if (level < state.hints.size) OutlinedButton(onClick = { level++ }, enabled = enabled) {
+        if (level < state.hints.size) OutlinedButton(
+            onClick = { level++ },
+            enabled = enabled,
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) {
             Text(strings.text("common.next"))
         }
         listOf("both" to "knewBoth", "artist" to "knewArtist", "title" to "knewTitle", "none" to "knewNothing").forEach { (answer, label) ->

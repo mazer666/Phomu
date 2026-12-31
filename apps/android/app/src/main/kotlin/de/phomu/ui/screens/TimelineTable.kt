@@ -3,6 +3,9 @@ package de.phomu.ui.screens
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -10,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import de.phomu.game.GameUiState
@@ -43,15 +47,25 @@ fun TimelineTable(state: GameUiState, strings: PhomuStrings, selected: Int?, onS
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(strings.text("modes.timeline.tableHint"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            TextButton(enabled = list.canScrollBackward, onClick = {
+            IconButton(enabled = list.canScrollBackward, onClick = {
                 scope.launch { list.animateScrollToItem((list.firstVisibleItemIndex - 2).coerceAtLeast(0)) }
-            }) { Text("←", modifier = Modifier.semantics { contentDescription = strings.text("modes.timeline.earlier") }) }
-            TextButton(enabled = list.canScrollForward, onClick = {
+            }) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = strings.text("modes.timeline.earlier"),
+                )
+            }
+            IconButton(enabled = list.canScrollForward, onClick = {
                 scope.launch {
                     val last = state.timelineYears.size + slotCount - 1
                     list.animateScrollToItem((list.firstVisibleItemIndex + 2).coerceAtMost(last))
                 }
-            }) { Text("→", modifier = Modifier.semantics { contentDescription = strings.text("modes.timeline.later") }) }
+            }) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = strings.text("modes.timeline.later"),
+                )
+            }
         }
         LazyRow(state = list, modifier = Modifier.weight(1f).fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
@@ -65,6 +79,7 @@ fun TimelineTable(state: GameUiState, strings: PhomuStrings, selected: Int?, onS
                     OutlinedCard(onClick = { onSelect(slot) }, enabled = !state.answersLocked && !state.isBusy,
                         modifier = Modifier.width(if (selected == slot) 100.dp else 56.dp).fillParentMaxHeight(.9f)
                             .testTag(PhomuTestTags.timelineSlot(slot)).semantics {
+                            this.selected = (selected == slot)
                             contentDescription = strings.text("modes.timeline.slotLabel", slot + 1,
                                 state.timelineYears.getOrNull(slot - 1)?.toString() ?: strings.text("modes.timeline.beginning"),
                                 state.timelineYears.getOrNull(slot)?.toString() ?: strings.text("modes.timeline.end"))
