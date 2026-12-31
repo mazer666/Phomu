@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import de from '../src/i18n/locales/de.json';
 import { setupGame, startGame } from './support/game';
 import { unreachableControls } from './support/reachability';
 
@@ -24,7 +25,9 @@ for (const mode of [
         await page
           .getByRole('textbox', { name: 'Name eingeben …' })
           .fill(`Player ${index}`);
-        await page.getByRole('button', { name: '+', exact: true }).tap();
+        await page
+          .getByRole('button', { name: de.lobby.step1.addPlayerTooltip })
+          .tap();
       }
     }
     await startGame(page, 'de');
