@@ -13,6 +13,8 @@
  *      itself — the German fallback of the feedback quips would be shown)
  *   6. Every key literal in a configuration table resolves in BOTH languages
  *      (the key tables of src/config/ carry the texts of the UI)
+ *   7. No German text in the English locale — the exception is the
+ *      deliberately bilingual "…Alt" variants of the legal pages
  *
  * Usage:
  *   node scripts/check-i18n-completeness.mjs              # gate (exit 1 on violation)
@@ -118,6 +120,56 @@ const BRAND_ALLOWLIST = new Set([
 const CSS_KEYWORDS = new Set(['currentcolor', 'inherit', 'initial', 'unset']);
 
 const PLURAL_SUFFIXES = ['_zero', '_one', '_two', '_few', '_many', '_other'];
+
+// ─── German text in the English locale ───────────────────────────
+
+/**
+ * German-specific characters (umlauts and eszett).
+ *
+ * WHY they are the marker: a German text that was left in the English
+ * locale is shown to English players. A character that does not exist in
+ * English is the most reliable signal for it — and the narrowest: a
+ * detection with a lexicon would flag the many words that German and
+ * English share ("Team", "Song", "Standard", "Level", …), which are
+ * correct texts in both languages.
+ */
+const GERMAN_CHARACTERS = /[ÄÖÜäöüß]/;
+
+/**
+ * The last segment of a bilingual variant key ends with "Alt".
+ *
+ * The legal pages show the text of the *other* language next to the text
+ * of the current language (src/app/terms/page.tsx, src/app/privacy/page.tsx).
+ * The English locale therefore carries the German text in its "…Alt"
+ * values — that is the intended behaviour and no untranslated text.
+ */
+const BILINGUAL_VARIANT_SUFFIX = 'Alt';
+
+/**
+ * Whether the key names a bilingual variant ("…Alt").
+ * @param {string} key the dot path of the key
+ * @returns {boolean}
+ */
+function isBilingualVariantKey(key) {
+  const lastSegment = key.split('.').pop() ?? key;
+  return lastSegment.endsWith(BILINGUAL_VARIANT_SUFFIX);
+}
+
+/**
+ * All locale files that hold the English texts.
+ * @returns {string[]}
+ */
+function collectEnglishLocaleFiles() {
+  const files = [];
+  const baseEn = join(LOCALES_DIR, 'en.json');
+  if (existsSync(baseEn)) files.push(baseEn);
+  if (existsSync(PARTS_DIR)) {
+    for (const file of readdirSync(PARTS_DIR)) {
+      if (file.endsWith('.en.json')) files.push(join(PARTS_DIR, file));
+    }
+  }
+  return files;
+}
 
 // ─── File collection ───────────────────────────────────────────────
 
@@ -934,6 +986,23 @@ for (const file of [
         detail: `${key} (empty array)`,
       });
     }
+  }
+}
+
+// German text in the English locale: a value that carries a German-only
+// character was not translated. The bilingual "…Alt" variants of the legal
+// pages are the documented exception.
+for (const file of collectEnglishLocaleFiles()) {
+  const flat = loadLocale(file);
+  for (const [key, value] of Object.entries(flat)) {
+    if (typeof value !== 'string') continue;
+    if (!GERMAN_CHARACTERS.test(value)) continue;
+    if (isBilingualVariantKey(key)) continue;
+    violations.push({
+      kind: 'german-text',
+      where: toPosix(file),
+      detail: key,
+    });
   }
 }
 

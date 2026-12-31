@@ -2,34 +2,38 @@
 /**
  * Quality gate: combined run (check:all)
  * -------------------------------------------------------------------------
- * Runs the 22 gates of CONTRACT §6 one after another:
+ * Runs the 24 gates of CONTRACT §6 one after another:
  *   1.  i18n completeness        -> scripts/check-i18n-completeness.mjs
- *   2.  Doc link check           -> scripts/check-doc-links.mjs
- *   3.  Doc reference check      -> scripts/check-doc-refs.mjs
- *   4.  Doc reference check (self-test)
+ *   2.  i18n completeness (self-test)
+ *                                -> scripts/check-i18n-completeness.test.mjs
+ *   3.  Doc link check           -> scripts/check-doc-links.mjs
+ *   4.  Doc link check (self-test)
+ *                                -> scripts/check-doc-links.test.mjs
+ *   5.  Doc reference check      -> scripts/check-doc-refs.mjs
+ *   6.  Doc reference check (self-test)
  *                                -> scripts/check-doc-refs.mjs --self-test
- *   5.  File size                -> scripts/check-file-size.mjs
- *   6.  File size (self-test)    -> scripts/check-file-size.test.mjs
- *   7.  Documentation language   -> scripts/check-doc-language.mjs
- *   8.  Crate boundaries         -> scripts/check-crate-boundaries.mjs
- *   9.  Crate boundaries (self-test)
+ *   7.  File size                -> scripts/check-file-size.mjs
+ *   8.  File size (self-test)    -> scripts/check-file-size.test.mjs
+ *   9.  Documentation language   -> scripts/check-doc-language.mjs
+ *   10. Crate boundaries         -> scripts/check-crate-boundaries.mjs
+ *   11. Crate boundaries (self-test)
  *                                -> scripts/check-crate-boundaries.test.mjs
- *   10. Bridge surface           -> scripts/check-bridge-surface.mjs
- *   11. Bridge surface (self-test)
+ *   12. Bridge surface           -> scripts/check-bridge-surface.mjs
+ *   13. Bridge surface (self-test)
  *                                -> scripts/check-bridge-surface.mjs --self-test
- *   12. Module boundaries        -> scripts/check-module-boundaries.mjs
- *   13. Module boundaries (self-test)
+ *   14. Module boundaries        -> scripts/check-module-boundaries.mjs
+ *   15. Module boundaries (self-test)
  *                                -> scripts/check-module-boundaries.test.mjs
- *   14. Licence consistency      -> scripts/check-license.mjs
- *   15. Cloudflare headers       -> scripts/generate-cloudflare-headers.mjs --check
- *   16. GitHub workflows         -> scripts/check-workflows.mjs
- *   17. GitHub workflows (self-test)
+ *   16. Licence consistency      -> scripts/check-license.mjs
+ *   17. Cloudflare headers       -> scripts/generate-cloudflare-headers.mjs --check
+ *   18. GitHub workflows         -> scripts/check-workflows.mjs
+ *   19. GitHub workflows (self-test)
  *                                -> scripts/check-workflows.test.mjs
- *   18. Catalogue artefact       -> scripts/build-catalogue.mjs --check
- *   19. Link matcher (self-test) -> scripts/lib/link-match.test.mjs
- *   20. Configuration names      -> scripts/check-config-vocabulary.mjs
- *   21. Gate evidence            -> scripts/generate-gate-evidence.mjs --check
- *   22. Gate evidence (self-test)
+ *   20. Catalogue artefact       -> scripts/build-catalogue.mjs --check
+ *   21. Link matcher (self-test) -> scripts/lib/link-match.test.mjs
+ *   22. Configuration names      -> scripts/check-config-vocabulary.mjs
+ *   23. Gate evidence            -> scripts/generate-gate-evidence.mjs --check
+ *   24. Gate evidence (self-test)
  *                                -> scripts/generate-gate-evidence.mjs --self-test
  *
  * The negative self-test of a gate runs directly after the gate itself:
@@ -52,7 +56,12 @@ const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 
 const GATES = [
   { name: 'i18n completeness', script: 'check-i18n-completeness.mjs' },
+  {
+    name: 'i18n completeness (self-test)',
+    script: 'check-i18n-completeness.test.mjs',
+  },
   { name: 'Doc link check', script: 'check-doc-links.mjs' },
+  { name: 'Doc link check (self-test)', script: 'check-doc-links.test.mjs' },
   { name: 'Doc reference check', script: 'check-doc-refs.mjs' },
   {
     name: 'Doc reference check (self-test)',
