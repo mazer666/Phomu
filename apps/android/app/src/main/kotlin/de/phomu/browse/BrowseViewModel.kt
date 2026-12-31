@@ -3,6 +3,7 @@ package de.phomu.browse
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.phomu.bridge.toBridgeFailure
+import org.phomu.bridge.PhomuCatalogEntry
 import org.phomu.bridge.PhomuException
 import de.phomu.catalogue.Catalogue
 import de.phomu.catalogue.CatalogueRepository
@@ -37,6 +38,9 @@ class BrowseViewModel(
     /** The catalogue of the session, once it has been read. */
     private var openCatalogue: Catalogue? = null
 
+    /** The full unfiltered list of browse-safe songs from the base. */
+    private var allSongs: List<PhomuCatalogEntry> = emptyList()
+
     /**
      * Reads the catalogue and fills the list.
      */
@@ -45,10 +49,11 @@ class BrowseViewModel(
             try {
                 val opened = catalogue.open()
                 openCatalogue = opened
-                val songs = catalogue.songs(opened, emptyList())
+                allSongs = catalogue.browseSongs(opened, emptyList())
                 mutableState.update {
-                    it.copy(songs = songs, isLoading = false)
+                    it.copy(isLoading = false, failure = null)
                 }
+                applyFilters()
             } catch (failure: PhomuException) {
                 mutableState.update {
                     it.copy(isLoading = false, failure = failure.toBridgeFailure())
@@ -118,12 +123,19 @@ class BrowseViewModel(
     }
 
     /**
-     * Applies the filters to the list.
+     * Applies the filters to the full unfiltered list.
      */
     private fun applyFilters() {
-        val songs = mutableState.value.songs
+        val filtered = allSongs.filter { song -> filters.matches(song) }
         mutableState.update {
-            it.copy(songs = songs.filter { song -> filters.matches(song) })
+            it.copy(
+                query = filters.query,
+                selectedPackIds = filters.packIds,
+                difficulty = filters.difficulty,
+                onlyQrCompatible = filters.onlyQrCompatible,
+                onlyWithLyrics = filters.onlyWithLyrics,
+                songs = filtered,
+            )
         }
     }
 }

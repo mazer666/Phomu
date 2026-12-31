@@ -40,6 +40,7 @@ class MainActivity : ComponentActivity() {
         immersiveMode = ImmersiveModeController(this)
 
         val container = (application as PhomuApplication).container
+        container.verifyBridgeCompatibility()
 
         setContent {
             val settings by container.settingsRepository.settings
@@ -79,6 +80,8 @@ class MainActivity : ComponentActivity() {
                     controller = container.gameController,
                     player = container.musicPlayer,
                     phase = gameState.phase,
+                    roundNumber = gameState.roundNumber,
+                    audioEnabled = settings.audioEnabled,
                 )
             }
         }

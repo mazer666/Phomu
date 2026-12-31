@@ -1,9 +1,12 @@
 package de.phomu.bridge
 
 import org.phomu.bridge.PhomuAnswer
+import org.phomu.bridge.PhomuCapabilities
+import org.phomu.bridge.PhomuCatalogEntry
 import org.phomu.bridge.PhomuCatalogHandle
 import org.phomu.bridge.PhomuGameConfig
 import org.phomu.bridge.PhomuGameOverSnapshot
+import org.phomu.bridge.PhomuMediaOutcomeDecision
 import org.phomu.bridge.PhomuMediaPlan
 import org.phomu.bridge.PhomuPackInfo
 import org.phomu.bridge.PhomuPlayer
@@ -19,10 +22,14 @@ import org.phomu.bridge.PhomuSongSummary
 import org.phomu.bridge.PhomuTeam
 import org.phomu.bridge.phomuAbiAccepts
 import org.phomu.bridge.phomuAbiVersion
+import org.phomu.bridge.phomuAbiVersions
+import org.phomu.bridge.phomuCapabilities
+import org.phomu.bridge.phomuCatalogBrowse
 import org.phomu.bridge.phomuCatalogOpen
 import org.phomu.bridge.phomuCatalogPacks
 import org.phomu.bridge.phomuCatalogSongs
 import org.phomu.bridge.phomuMediaPlan
+import org.phomu.bridge.phomuMediaReportOutcome
 import org.phomu.bridge.phomuMessageKey
 import org.phomu.bridge.phomuQrParseIntent
 import org.phomu.bridge.phomuSessionAddTimelineYear
@@ -78,13 +85,18 @@ class UniFfiGameBridge : GameBridge {
         minimum: Triple<Int, Int, Int>,
         maximum: Triple<Int, Int, Int>,
     ): Boolean = phomuAbiAccepts(
-        minimum.first.toUShort(),
-        minimum.second.toUShort(),
-        minimum.third.toUShort(),
-        maximum.first.toUShort(),
-        maximum.second.toUShort(),
-        maximum.third.toUShort(),
+        minimum.first.toCheckedUShort("minimum.major"),
+        minimum.second.toCheckedUShort("minimum.minor"),
+        minimum.third.toCheckedUShort("minimum.patch"),
+        maximum.first.toCheckedUShort("maximum.major"),
+        maximum.second.toCheckedUShort("maximum.minor"),
+        maximum.third.toCheckedUShort("maximum.patch"),
     )
+
+    override fun abiVersions(): List<String> = phomuAbiVersions()
+
+    override fun capabilities(shell: PhomuCapabilities): PhomuCapabilities =
+        phomuCapabilities(shell)
 
     override fun openCatalogue(source: String): PhomuCatalogHandle =
         phomuCatalogOpen(source)
@@ -96,6 +108,11 @@ class UniFfiGameBridge : GameBridge {
         handle: PhomuCatalogHandle,
         packs: List<String>,
     ): List<PhomuSongSummary> = phomuCatalogSongs(handle, packs)
+
+    override fun catalogueBrowse(
+        handle: PhomuCatalogHandle,
+        packs: List<String>,
+    ): List<PhomuCatalogEntry> = phomuCatalogBrowse(handle, packs)
 
     override fun newSession(
         config: PhomuGameConfig,
@@ -109,15 +126,15 @@ class UniFfiGameBridge : GameBridge {
         players,
         teams,
         catalogue,
-        seed.toULong(),
-        nowMs.toULong(),
+        seed.toCheckedULong("seed"),
+        nowMs.toCheckedULong("nowMs"),
     )
 
     override fun snapshot(handle: PhomuSessionHandle): PhomuSessionSnapshot =
         phomuSessionSnapshot(handle)
 
     override fun start(handle: PhomuSessionHandle, nowMs: Long): PhomuRoundView =
-        phomuSessionStart(handle, nowMs.toULong())
+        phomuSessionStart(handle, nowMs.toCheckedULong("nowMs"))
 
     override fun draw(
         handle: PhomuSessionHandle,
@@ -132,20 +149,27 @@ class UniFfiGameBridge : GameBridge {
     ): PhomuScoreSnapshot = phomuSessionAnswer(
         handle,
         answer,
-        answeredInSeconds?.toUInt(),
+        answeredInSeconds?.toCheckedUInt("answeredInSeconds"),
     )
 
     override fun reveal(handle: PhomuSessionHandle): PhomuRevealView =
         phomuSessionReveal(handle)
 
     override fun nextRound(handle: PhomuSessionHandle, nowMs: Long): PhomuRoundView =
-        phomuSessionNextRound(handle, nowMs.toULong())
+        phomuSessionNextRound(handle, nowMs.toCheckedULong("nowMs"))
 
     override fun end(handle: PhomuSessionHandle, winnerId: String?): PhomuGameOverSnapshot =
         phomuSessionEnd(handle, winnerId)
 
     override fun mediaPlan(handle: PhomuSessionHandle): PhomuMediaPlan =
         phomuMediaPlan(handle)
+
+    override fun reportMediaOutcome(
+        handle: PhomuSessionHandle,
+        candidateIndex: Int,
+        outcome: String,
+    ): PhomuMediaOutcomeDecision =
+        phomuMediaReportOutcome(handle, candidateIndex.toCheckedUInt("candidateIndex"), outcome)
 
     override fun messageKey(event: String): String = phomuMessageKey(event)
 
@@ -172,7 +196,7 @@ class UniFfiGameBridge : GameBridge {
             answer,
             isCorrect,
             pointsAwarded,
-            answeredInSeconds?.toUInt(),
+            answeredInSeconds?.toCheckedUInt("answeredInSeconds"),
         )
 
     override fun awardPoints(
@@ -224,7 +248,7 @@ class UniFfiGameBridge : GameBridge {
         phomuSessionSetConfig(handle, config)
 
     override fun restoreRngState(handle: PhomuSessionHandle, state: Long): PhomuSessionSnapshot =
-        phomuSessionRestoreRngState(handle, state.toULong())
+        phomuSessionRestoreRngState(handle, state.toCheckedULong("state"))
 
     override fun toState(handle: PhomuSessionHandle): String =
         phomuSessionToState(handle)
@@ -250,7 +274,7 @@ class UniFfiGameBridge : GameBridge {
 object AbiBracket {
 
     /** The lowest version of the surface the shell accepts. */
-    val MINIMUM: Triple<Int, Int, Int> = Triple(1, 3, 0)
+    val MINIMUM: Triple<Int, Int, Int> = Triple(1, 4, 0)
 
     /** The highest version of the surface the shell accepts. */
     val MAXIMUM: Triple<Int, Int, Int> = Triple(1, 99, 0)
@@ -262,4 +286,28 @@ object AbiBracket {
      * @return `true` when the version of the base lies inside the bracket
      */
     fun accepts(bridge: GameBridge): Boolean = bridge.abiAccepts(MINIMUM, MAXIMUM)
+}
+
+/** Converts a signed [Int] to [UShort], failing closed on out-of-range values. */
+internal fun Int.toCheckedUShort(name: String): UShort {
+    require(this in 0..UShort.MAX_VALUE.toInt()) {
+        "$name must be in 0..${UShort.MAX_VALUE}, got $this"
+    }
+    return toUShort()
+}
+
+/** Converts a signed [Int] to [UInt], failing closed on negative values. */
+internal fun Int.toCheckedUInt(name: String): UInt {
+    require(this >= 0) {
+        "$name must be non-negative, got $this"
+    }
+    return toUInt()
+}
+
+/** Converts a signed [Long] to [ULong], failing closed on negative values. */
+internal fun Long.toCheckedULong(name: String): ULong {
+    require(this >= 0L) {
+        "$name must be non-negative, got $this"
+    }
+    return toULong()
 }

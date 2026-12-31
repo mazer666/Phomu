@@ -147,7 +147,17 @@ fun BrowseScreen(
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
-            if (!state.isLoading && state.songs.isEmpty()) {
+            state.failure?.let { failure ->
+                item {
+                    Text(
+                        text = strings.text(failure.messageKey),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+            }
+            if (!state.isLoading && state.failure == null && state.songs.isEmpty()) {
                 item {
                     Text(
                         text = strings.text("browse.noSongsFound"),
@@ -165,11 +175,11 @@ fun BrowseScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = song.id,
+                            text = song.title,
                             style = MaterialTheme.typography.bodyLarge,
                         )
                         Text(
-                            text = song.difficulty,
+                            text = "${song.artist} · ${song.year} · ${song.difficulty}",
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }

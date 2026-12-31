@@ -2,11 +2,14 @@ package de.phomu
 
 import de.phomu.bridge.GameBridge
 import org.phomu.bridge.PhomuAnswer
+import org.phomu.bridge.PhomuCapabilities
+import org.phomu.bridge.PhomuCatalogEntry
 import org.phomu.bridge.PhomuException
 import org.phomu.bridge.PhomuCatalogHandle
 import org.phomu.bridge.PhomuGameConfig
 import org.phomu.bridge.PhomuGameOverSnapshot
 import org.phomu.bridge.PhomuMediaCandidate
+import org.phomu.bridge.PhomuMediaOutcomeDecision
 import org.phomu.bridge.PhomuMediaPlan
 import org.phomu.bridge.PhomuPackInfo
 import org.phomu.bridge.PhomuPlayer
@@ -40,13 +43,54 @@ class FakeGameBridge : GameBridge {
     val commands: MutableList<String> = mutableListOf()
 
     /** The version the fake bridge reports. */
-    var version: String = "1.3.0"
+    var version: String = "1.4.0"
+
+    /** The ABI versions the fake bridge reports. */
+    var abiVersionsResult: List<String> = listOf("1.4.0")
 
     /** Whether the fake bridge accepts the bracket of the shell. */
     var accepts: Boolean = true
 
     /** The failure the fake bridge raises, if there is one. */
     var failure: PhomuException? = null
+
+    /** The failure raised by [openCatalogue], if any. */
+    var openCatalogueFailure: PhomuException? = null
+
+    /** The failure raised by [catalogueBrowse], if any. */
+    var catalogueBrowseFailure: PhomuException? = null
+
+    /** The browse entries returned by [catalogueBrowse]. */
+    var catalogEntries: List<PhomuCatalogEntry> = listOf(
+        PhomuCatalogEntry(
+            id = "song-one",
+            title = "Song One",
+            artist = "Artist One",
+            year = 1985,
+            genre = "Pop",
+            difficulty = "easy",
+            packs = listOf("pack-one"),
+            supportedModes = listOf("timeline"),
+            isQrCompatible = true,
+            hasLyrics = false,
+        ),
+    )
+
+    /** The media plan returned by [mediaPlan]. */
+    var mediaPlanResult: PhomuMediaPlan = PhomuMediaPlan(
+        candidates = listOf(
+            PhomuMediaCandidate(
+                source = "spotify-preview",
+                kind = "preview-audio",
+                location = "https://example.invalid/preview.mp3",
+            ),
+        ),
+        startSeconds = 0u,
+        endSeconds = 30u,
+    )
+
+    /** Decisions returned sequentially by [reportMediaOutcome]; defaults to [PhomuMediaOutcomeDecision.Played]. */
+    val mediaOutcomeDecisions: MutableList<PhomuMediaOutcomeDecision> = mutableListOf()
 
     /** The failure the fake bridge raises from [mediaPlan], if there is one. */
     var mediaPlanFailure: PhomuException? = null
@@ -126,8 +170,19 @@ class FakeGameBridge : GameBridge {
         return accepts
     }
 
+    override fun abiVersions(): List<String> {
+        commands.add("abiVersions")
+        return abiVersionsResult
+    }
+
+    override fun capabilities(shell: PhomuCapabilities): PhomuCapabilities {
+        commands.add("capabilities")
+        return shell
+    }
+
     override fun openCatalogue(source: String): PhomuCatalogHandle {
         commands.add("openCatalogue")
+        openCatalogueFailure?.let { throw it }
         return PhomuCatalogHandle(id = 1u)
     }
 
@@ -158,6 +213,19 @@ class FakeGameBridge : GameBridge {
                 hasLyrics = false,
             ),
         )
+    }
+
+    override fun catalogueBrowse(
+        handle: PhomuCatalogHandle,
+        packs: List<String>,
+    ): List<PhomuCatalogEntry> {
+        commands.add("catalogueBrowse")
+        catalogueBrowseFailure?.let { throw it }
+        return if (packs.isEmpty()) {
+            catalogEntries
+        } else {
+            catalogEntries.filter { entry -> entry.packs.any { it in packs } }
+        }
     }
 
     override fun newSession(
@@ -254,17 +322,20 @@ class FakeGameBridge : GameBridge {
     override fun mediaPlan(handle: PhomuSessionHandle): PhomuMediaPlan {
         commands.add("mediaPlan")
         mediaPlanFailure?.let { throw it }
-        return PhomuMediaPlan(
-            candidates = listOf(
-                PhomuMediaCandidate(
-                    source = "spotify-preview",
-                    kind = "preview-audio",
-                    location = "https://example.invalid/preview.mp3",
-                ),
-            ),
-            startSeconds = 0u,
-            endSeconds = 30u,
-        )
+        return mediaPlanResult
+    }
+
+    override fun reportMediaOutcome(
+        handle: PhomuSessionHandle,
+        candidateIndex: Int,
+        outcome: String,
+    ): PhomuMediaOutcomeDecision {
+        commands.add("reportMediaOutcome:$candidateIndex:$outcome")
+        return if (mediaOutcomeDecisions.isNotEmpty()) {
+            mediaOutcomeDecisions.removeAt(0)
+        } else {
+            PhomuMediaOutcomeDecision.Played
+        }
     }
 
     override fun lockAnswers(handle: PhomuSessionHandle): PhomuSessionSnapshot {

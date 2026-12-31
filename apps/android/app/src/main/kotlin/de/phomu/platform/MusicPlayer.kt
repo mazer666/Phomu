@@ -6,6 +6,15 @@ import android.net.Uri
 import java.io.IOException
 
 /**
+ * Abstraction for playing a `preview-audio` candidate so media fallback
+ * coordination can be tested without Android [MediaPlayer].
+ */
+interface PreviewAudioPlayer {
+    fun play(location: String, startSeconds: Int): MusicPlayer.Outcome
+    fun stop()
+}
+
+/**
  * The player of the preview audio of a provider.
  *
  * WHAT: the player of a `preview-audio` source of the media plan of the
@@ -19,7 +28,7 @@ import java.io.IOException
  * playing when the music of another starts. A new playback therefore stops
  * the previous one before it begins.
  */
-class MusicPlayer(private val focus: AudioFocusController) {
+class MusicPlayer(private val focus: AudioFocusController) : PreviewAudioPlayer {
 
     /** The player of the platform, while a source is playing. */
     private var player: MediaPlayer? = null
@@ -49,6 +58,9 @@ class MusicPlayer(private val focus: AudioFocusController) {
 
         /** The playback failed. */
         Failed,
+
+        /** The playback timed out. */
+        TimedOut,
     }
 
     /**
@@ -58,7 +70,7 @@ class MusicPlayer(private val focus: AudioFocusController) {
      * @param startSeconds the offset the playback starts at
      * @return the result of the playback
      */
-    fun play(location: String, startSeconds: Int): Outcome {
+    override fun play(location: String, startSeconds: Int): Outcome {
         stop()
         if (!focus.request()) {
             return Outcome.Blocked
@@ -75,6 +87,9 @@ class MusicPlayer(private val focus: AudioFocusController) {
             created.start()
             player = created
             Outcome.Played
+        } catch (failure: SecurityException) {
+            created.release()
+            Outcome.Blocked
         } catch (failure: IOException) {
             created.release()
             Outcome.Unavailable
@@ -90,7 +105,7 @@ class MusicPlayer(private val focus: AudioFocusController) {
     /**
      * Stops the playback and gives the audio focus back.
      */
-    fun stop() {
+    override fun stop() {
         val current = player ?: return
         player = null
         try {

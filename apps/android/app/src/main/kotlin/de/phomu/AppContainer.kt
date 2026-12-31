@@ -4,9 +4,11 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
+import de.phomu.bridge.AbiBracket
 import de.phomu.bridge.GameBridge
 import de.phomu.bridge.UniFfiGameBridge
 import de.phomu.catalogue.AssetReader
+import de.phomu.catalogue.Catalogue
 import de.phomu.catalogue.CatalogueRepository
 import de.phomu.game.GameController
 import de.phomu.game.SessionPersistence
@@ -14,6 +16,8 @@ import de.phomu.game.SharedPrefsSessionPersistence
 import de.phomu.platform.AudioFocusController
 import de.phomu.platform.MusicPlayer
 import de.phomu.settings.SettingsRepository
+import org.phomu.bridge.PhomuCapabilities
+import org.phomu.bridge.PhomuCatalogHandle
 
 /**
  * The storage of the settings of the shell.
@@ -81,4 +85,42 @@ class AppContainer(context: Context) {
 
     /** The player of the preview audio. */
     val musicPlayer: MusicPlayer = MusicPlayer(audioFocusController)
+
+    /** Opens and caches the shared catalogue of the application. */
+    suspend fun sharedCatalogue(): Catalogue = catalogueRepository.open()
+
+    /** Returns the handle of the shared catalogue, or `null` when opening fails. */
+    suspend fun sharedCatalogueHandle(): PhomuCatalogHandle? =
+        runCatching { sharedCatalogue().handle }.getOrNull()
+
+    /**
+     * Verifies that the native bridge satisfies [AbiBracket] and negotiates
+     * [ANDROID_CAPABILITIES].
+     */
+    fun verifyBridgeCompatibility(): PhomuCapabilities =
+        verifyBridgeCompatibility(bridge)
+
+    companion object {
+        /** The media and platform capabilities declared by the Android shell. */
+        val ANDROID_CAPABILITIES: PhomuCapabilities = PhomuCapabilities(
+            canPlayPreviewAudio = true,
+            canEmbedYoutube = false,
+            canEmbedSpotify = false,
+            canEmbedAmazon = false,
+            canOpenDeepLinks = true,
+            canPlayInBackground = false,
+        )
+
+        /**
+         * Verifies that [bridge] satisfies [AbiBracket] and negotiates
+         * [ANDROID_CAPABILITIES].
+         */
+        fun verifyBridgeCompatibility(bridge: GameBridge): PhomuCapabilities {
+            check(AbiBracket.accepts(bridge)) {
+                "Incompatible phomu_ffi ABI version: ${bridge.abiVersion()} " +
+                    "(supported: ${bridge.abiVersions()})"
+            }
+            return bridge.capabilities(ANDROID_CAPABILITIES)
+        }
+    }
 }

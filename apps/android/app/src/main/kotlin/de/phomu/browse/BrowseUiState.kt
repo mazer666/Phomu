@@ -1,7 +1,7 @@
 package de.phomu.browse
 
 import de.phomu.bridge.BridgeVocabulary
-import org.phomu.bridge.PhomuSongSummary
+import org.phomu.bridge.PhomuCatalogEntry
 
 /**
  * The state of the catalogue screen, as the shell draws it.
@@ -21,7 +21,7 @@ data class BrowseUiState(
     val difficulty: String? = null,
     val onlyQrCompatible: Boolean = false,
     val onlyWithLyrics: Boolean = false,
-    val songs: List<PhomuSongSummary> = emptyList(),
+    val songs: List<PhomuCatalogEntry> = emptyList(),
     val isLoading: Boolean = true,
     val failure: de.phomu.bridge.BridgeFailure? = null,
 )
@@ -44,10 +44,10 @@ data class BrowseFilters(
     /**
      * Whether a song belongs to the list.
      *
-     * @param song the summary of the song
+     * @param song the browse entry of the song
      * @return `true` when the song matches every filter
      */
-    fun matches(song: PhomuSongSummary): Boolean {
+    fun matches(song: PhomuCatalogEntry): Boolean {
         if (packIds.isNotEmpty() && song.packs.none { it in packIds }) return false
         if (difficulty != null && song.difficulty != difficulty) return false
         if (onlyQrCompatible && !song.isQrCompatible) return false
@@ -55,6 +55,14 @@ data class BrowseFilters(
         if (query.isNotBlank()) {
             val needle = query.trim().lowercase()
             val haystack = buildString {
+                append(song.title.lowercase())
+                append(' ')
+                append(song.artist.lowercase())
+                append(' ')
+                append(song.year)
+                append(' ')
+                append(song.genre.lowercase())
+                append(' ')
                 append(song.id.lowercase())
                 append(' ')
                 append(song.difficulty.lowercase())

@@ -1,6 +1,7 @@
 package de.phomu.game
 
 import de.phomu.bridge.BridgeVocabulary
+import de.phomu.bridge.toCheckedUInt
 import org.phomu.bridge.PhomuAnswer
 
 /**
@@ -82,10 +83,10 @@ sealed interface ModeAnswerInput {
  * is the answer that puts the song into the third slot.
  */
 fun ModeAnswerInput.toWire(mode: String): PhomuAnswer = when (this) {
-    is ModeAnswerInput.Timeline -> emptyAnswer(mode).copy(timelineSlot = slot.toUInt())
+    is ModeAnswerInput.Timeline -> emptyAnswer(mode).copy(timelineSlot = slot.toCheckedUInt("timelineSlot"))
 
     is ModeAnswerInput.HintMaster -> emptyAnswer(mode).copy(
-        hintLevel = level.toUInt(),
+        hintLevel = level.toCheckedUInt("hintLevel"),
         knewWhat = knewWhat,
     )
 
@@ -99,7 +100,7 @@ fun ModeAnswerInput.toWire(mode: String): PhomuAnswer = when (this) {
     is ModeAnswerInput.Survivor -> emptyAnswer(mode).copy(guessedOneHit = guessedOneHit)
 
     is ModeAnswerInput.CoverConfusion -> emptyAnswer(mode).copy(
-        hintsUsed = hintsUsed.toUInt(),
+        hintsUsed = hintsUsed.toCheckedUInt("hintsUsed"),
         pickedArtist = pickedArtist,
         selfAssess = selfAssess,
     )

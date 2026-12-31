@@ -218,4 +218,21 @@ object BridgeVocabulary {
 
     /** The kind "deep-link" — the installed application of a provider. */
     const val MEDIA_KIND_DEEP_LINK: String = "deep-link"
+
+    // ── The outcomes of media playback ─────────────────────────────────────
+
+    /** The candidate played successfully. */
+    const val MEDIA_OUTCOME_PLAYED: String = "played"
+
+    /** The candidate could not be reached. */
+    const val MEDIA_OUTCOME_UNAVAILABLE: String = "unavailable"
+
+    /** The platform or policy blocked playback. */
+    const val MEDIA_OUTCOME_BLOCKED: String = "blocked"
+
+    /** The playback failed due to an error. */
+    const val MEDIA_OUTCOME_FAILED: String = "failed"
+
+    /** The playback timed out. */
+    const val MEDIA_OUTCOME_TIMED_OUT: String = "timedOut"
 }

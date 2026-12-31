@@ -1,11 +1,14 @@
 package de.phomu.catalogue
 
 import de.phomu.bridge.GameBridge
+import org.phomu.bridge.PhomuCatalogEntry
 import org.phomu.bridge.PhomuCatalogHandle
 import org.phomu.bridge.PhomuPackInfo
 import org.phomu.bridge.PhomuSongSummary
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -56,6 +59,12 @@ class CatalogueRepository(
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
 
+    /** Serializes concurrent [open] calls so the catalogue is opened at most once. */
+    private val openMutex = Mutex()
+
+    /** The cached catalogue once [open] has succeeded. */
+    private var cachedCatalogue: Catalogue? = null
+
     /**
      * The name of the asset that carries the catalogue.
      */
@@ -65,14 +74,22 @@ class CatalogueRepository(
     }
 
     /**
-     * Opens the catalogue of the application.
+     * Opens the catalogue of the application, caching the result on success.
      *
      * @return the catalogue and its packs
      */
-    suspend fun open(): Catalogue = withContext(dispatcher) {
-        val bytes = assets.read(ASSET_NAME)
-        val handle = bridge.openCatalogue(bytes)
-        Catalogue(handle = handle, packs = bridge.cataloguePacks(handle))
+    suspend fun open(): Catalogue {
+        cachedCatalogue?.let { return it }
+        return openMutex.withLock {
+            cachedCatalogue?.let { return@withLock it }
+            withContext(dispatcher) {
+                val bytes = assets.read(ASSET_NAME)
+                val handle = bridge.openCatalogue(bytes)
+                Catalogue(handle = handle, packs = bridge.cataloguePacks(handle))
+            }.also { opened ->
+                cachedCatalogue = opened
+            }
+        }
     }
 
     /**
@@ -85,5 +102,17 @@ class CatalogueRepository(
     suspend fun songs(catalogue: Catalogue, packs: List<String>): List<PhomuSongSummary> =
         withContext(dispatcher) {
             bridge.catalogueSongs(catalogue.handle, packs)
+        }
+
+    /**
+     * Browse-safe metadata of the catalogue.
+     *
+     * @param catalogue the open catalogue
+     * @param packs the packs to filter by; an empty list returns every song
+     * @return the browse entries of the songs
+     */
+    suspend fun browseSongs(catalogue: Catalogue, packs: List<String>): List<PhomuCatalogEntry> =
+        withContext(dispatcher) {
+            bridge.catalogueBrowse(catalogue.handle, packs)
         }
 }

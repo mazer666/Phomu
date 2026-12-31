@@ -1,6 +1,7 @@
 package de.phomu.config
 
 import de.phomu.bridge.BridgeVocabulary
+import de.phomu.bridge.toCheckedUInt
 import org.phomu.bridge.PhomuGameConfig
 
 /**
@@ -45,16 +46,16 @@ object GameConfigFactory {
         deviceMode = BridgeVocabulary.DEVICE_MODE_PASS_THE_PHONE,
         endingCondition = endingCondition,
         targetPoints = targetPoints,
-        targetRounds = targetRounds.toUInt(),
-        targetTimeMinutes = targetTimeMinutes.toUInt(),
+        targetRounds = targetRounds.toCheckedUInt("targetRounds"),
+        targetTimeMinutes = targetTimeMinutes.toCheckedUInt("targetTimeMinutes"),
         timeLimitSeconds = null,
         difficulty = difficulty,
-        timelineMaxPoints = GeneratedGameConfig.DEFAULT_TIMELINE_MAX_POINTS.toUInt(),
+        timelineMaxPoints = GeneratedGameConfig.DEFAULT_TIMELINE_MAX_POINTS.toCheckedUInt("timelineMaxPoints"),
         timeDecayEnabled = GeneratedGameConfig.DEFAULT_TIME_DECAY_ENABLED,
-        timeDecayGraceSeconds = GeneratedGameConfig.DEFAULT_TIME_DECAY_GRACE_SECONDS.toUInt(),
-        timeDecayStepSeconds = GeneratedGameConfig.DEFAULT_TIME_DECAY_STEP_SECONDS.toUInt(),
-        timeDecayStepPoints = GeneratedGameConfig.DEFAULT_TIME_DECAY_STEP_POINTS.toUInt(),
-        minPointsPerCorrect = GeneratedGameConfig.DEFAULT_MIN_POINTS_PER_CORRECT.toUInt(),
+        timeDecayGraceSeconds = GeneratedGameConfig.DEFAULT_TIME_DECAY_GRACE_SECONDS.toCheckedUInt("timeDecayGraceSeconds"),
+        timeDecayStepSeconds = GeneratedGameConfig.DEFAULT_TIME_DECAY_STEP_SECONDS.toCheckedUInt("timeDecayStepSeconds"),
+        timeDecayStepPoints = GeneratedGameConfig.DEFAULT_TIME_DECAY_STEP_POINTS.toCheckedUInt("timeDecayStepPoints"),
+        minPointsPerCorrect = GeneratedGameConfig.DEFAULT_MIN_POINTS_PER_CORRECT.toCheckedUInt("minPointsPerCorrect"),
         overrideGovernance = GeneratedGameConfig.DEFAULT_OVERRIDE_GOVERNANCE,
         hintReleasePolicy = GeneratedGameConfig.DEFAULT_HINT_RELEASE_POLICY,
         aiQueueStrategy = BridgeVocabulary.AI_QUEUE_STRATEGY_QUEUE_RETRY,

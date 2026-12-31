@@ -1,9 +1,12 @@
 package de.phomu.bridge
 
 import org.phomu.bridge.PhomuAnswer
+import org.phomu.bridge.PhomuCapabilities
+import org.phomu.bridge.PhomuCatalogEntry
 import org.phomu.bridge.PhomuCatalogHandle
 import org.phomu.bridge.PhomuGameConfig
 import org.phomu.bridge.PhomuGameOverSnapshot
+import org.phomu.bridge.PhomuMediaOutcomeDecision
 import org.phomu.bridge.PhomuMediaPlan
 import org.phomu.bridge.PhomuPackInfo
 import org.phomu.bridge.PhomuPlayer
@@ -55,6 +58,21 @@ interface GameBridge {
     fun abiAccepts(minimum: Triple<Int, Int, Int>, maximum: Triple<Int, Int, Int>): Boolean
 
     /**
+     * Every major version of the surface the base still serves.
+     *
+     * @return the supported versions
+     */
+    fun abiVersions(): List<String>
+
+    /**
+     * Negotiates the capabilities the base offers for the declaration of a shell.
+     *
+     * @param shell the capabilities declared by the shell
+     * @return the effective capabilities supported by both shell and base
+     */
+    fun capabilities(shell: PhomuCapabilities): PhomuCapabilities
+
+    /**
      * Opens the catalogue.
      *
      * @param source the bytes of the catalogue artefact
@@ -78,6 +96,15 @@ interface GameBridge {
      * @return the summaries of the songs
      */
     fun catalogueSongs(handle: PhomuCatalogHandle, packs: List<String>): List<PhomuSongSummary>
+
+    /**
+     * Browse-safe metadata of an open catalogue, optionally filtered by packs.
+     *
+     * @param handle the handle of the catalogue
+     * @param packs the packs to filter by; an empty list returns every song
+     * @return the browse entries of the songs
+     */
+    fun catalogueBrowse(handle: PhomuCatalogHandle, packs: List<String>): List<PhomuCatalogEntry>
 
     /**
      * Creates a session.
@@ -173,6 +200,20 @@ interface GameBridge {
      * @return the plan
      */
     fun mediaPlan(handle: PhomuSessionHandle): PhomuMediaPlan
+
+    /**
+     * Reports the playback outcome of a candidate in the running round's media plan.
+     *
+     * @param handle the handle of the session
+     * @param candidateIndex the index of the candidate in the media plan
+     * @param outcome the playback outcome identifier from [BridgeVocabulary]
+     * @return the decision of the base
+     */
+    fun reportMediaOutcome(
+        handle: PhomuSessionHandle,
+        candidateIndex: Int,
+        outcome: String,
+    ): PhomuMediaOutcomeDecision
 
     /**
      * The i18n key of a game event.

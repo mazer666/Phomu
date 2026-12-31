@@ -102,6 +102,8 @@ data class MediaPlan(
  * @param isGameOver whether the game is over
  * @param winnerId the identifier of the winner
  * @param mediaPlan the plan of the base for the media of the round
+ * @param mediaErrorKey the i18n key of a media playback error or exhausted state
+ * @param mediaAutoSkipSeconds the auto-skip countdown in seconds when all providers fail
  * @param failure the failure of the last command, if there was one
  * @param isBusy whether a command of the base is running
  */
@@ -121,6 +123,8 @@ data class GameUiState(
     val isGameOver: Boolean = false,
     val winnerId: String? = null,
     val mediaPlan: MediaPlan? = null,
+    val mediaErrorKey: String? = null,
+    val mediaAutoSkipSeconds: Int? = null,
     val failure: BridgeFailure? = null,
     val isBusy: Boolean = false,
 )

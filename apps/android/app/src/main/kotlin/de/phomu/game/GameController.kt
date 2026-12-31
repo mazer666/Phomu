@@ -9,6 +9,7 @@ import de.phomu.bridge.toTeamScores
 import org.phomu.bridge.PhomuCatalogHandle
 import org.phomu.bridge.PhomuException
 import org.phomu.bridge.PhomuGameConfig
+import org.phomu.bridge.PhomuMediaOutcomeDecision
 import org.phomu.bridge.PhomuPlayer
 import org.phomu.bridge.PhomuRoundView
 import org.phomu.bridge.PhomuSessionHandle
@@ -43,7 +44,7 @@ import kotlinx.coroutines.launch
 class GameController(
     private val bridge: GameBridge,
     private val now: () -> Long = { System.currentTimeMillis() },
-    private val seed: () -> Long = { kotlin.random.Random.nextLong() },
+    private val seed: () -> Long = { kotlin.random.Random.nextLong(0L, Long.MAX_VALUE) },
     private val persistence: SessionPersistence? = null,
     private val persistenceScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) {
@@ -318,6 +319,49 @@ class GameController(
     }
 
     /**
+     * Reports the playback outcome of a candidate to the base and updates
+     * [GameUiState.mediaErrorKey] / [GameUiState.mediaAutoSkipSeconds].
+     */
+    fun reportMediaOutcome(
+        candidateIndex: Int,
+        outcome: String,
+    ): PhomuMediaOutcomeDecision? {
+        val session = handle ?: return null
+        return try {
+            val decision = bridge.reportMediaOutcome(session, candidateIndex, outcome)
+            when (decision) {
+                is PhomuMediaOutcomeDecision.Played -> mutableState.update {
+                    it.copy(mediaErrorKey = null, mediaAutoSkipSeconds = null)
+                }
+                is PhomuMediaOutcomeDecision.TryNext -> mutableState.update {
+                    it.copy(mediaErrorKey = decision.failureMessageKey, mediaAutoSkipSeconds = null)
+                }
+                is PhomuMediaOutcomeDecision.Exhausted -> mutableState.update {
+                    it.copy(
+                        mediaErrorKey = decision.messageKey,
+                        mediaAutoSkipSeconds = decision.autoSkipSeconds?.toInt(),
+                    )
+                }
+            }
+            decision
+        } catch (failure: PhomuException) {
+            mutableState.update { it.copy(failure = failure.toBridgeFailure()) }
+            null
+        }
+    }
+
+    /**
+     * Skips a song whose media cannot be played and draws a replacement.
+     *
+     * @return the failure of the base, if there was one
+     */
+    fun skipBrokenSong(): BridgeFailure? = runCommand {
+        val session = requireHandle()
+        publish(bridge.skipBrokenSong(session))
+        persistState(session)
+    }
+
+    /**
      * The scores of the session, read from the base.
      *
      * @return the failure of the base, if there was one
@@ -372,6 +416,8 @@ class GameController(
                     pointsPossible = 0,
                     answersLocked = false,
                     reveal = null,
+                    mediaErrorKey = null,
+                    mediaAutoSkipSeconds = null,
                 )
 
                 is PhomuRoundView.Question -> current.copy(
@@ -389,6 +435,8 @@ class GameController(
                     pointsPossible = view.pointsPossible.toInt(),
                     answersLocked = view.answersLocked,
                     reveal = null,
+                    mediaErrorKey = null,
+                    mediaAutoSkipSeconds = null,
                 )
 
                 is PhomuRoundView.Scoring -> current.copy(

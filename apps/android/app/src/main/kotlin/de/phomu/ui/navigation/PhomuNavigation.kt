@@ -19,9 +19,11 @@ import kotlinx.coroutines.launch
 import de.phomu.browse.BrowseViewModel
 import de.phomu.game.GameController
 import de.phomu.game.GamePhase
+import de.phomu.game.MediaPlaybackCoordinator
 import de.phomu.game.modeId
 import de.phomu.game.toWire
 import de.phomu.lobby.LobbyViewModel
+import de.phomu.platform.PreviewAudioPlayer
 import de.phomu.settings.AppSettings
 import de.phomu.ui.screens.BrowseScreen
 import de.phomu.ui.screens.GameOverScreen
@@ -97,8 +99,8 @@ fun PhomuNavigation(
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
-        val catalogue = runCatching { container.catalogueRepository.open() }.getOrNull()
-        if (container.gameController.restore(catalogue?.handle)) {
+        val catalogueHandle = container.sharedCatalogueHandle()
+        if (container.gameController.restore(catalogueHandle)) {
             val target = if (container.gameController.state.value.isGameOver) {
                 Routes.GAME_OVER
             } else {
@@ -149,7 +151,12 @@ fun PhomuNavigation(
                 },
                 onReveal = { container.gameController.reveal() },
                 onNextRound = { container.gameController.nextRound() },
-                onLeave = { navController.popBackStack() },
+                onSkipBrokenSong = { container.gameController.skipBrokenSong() },
+                onLeave = {
+                    container.gameController.end()
+                    scope.launch { container.gameController.clearPersistedSession() }
+                    navController.popBackStack()
+                },
             )
         }
 
@@ -224,19 +231,21 @@ fun PhomuNavigation(
 @Composable
 fun GameMediaEffect(
     controller: GameController,
-    player: de.phomu.platform.MusicPlayer,
+    player: PreviewAudioPlayer,
     phase: GamePhase,
+    roundNumber: Int = 0,
+    audioEnabled: Boolean = true,
 ) {
-    LaunchedEffect(phase) {
+    LaunchedEffect(phase, roundNumber, audioEnabled) {
         if (!shouldFetchMediaPlan(phase)) {
             player.stop()
             return@LaunchedEffect
         }
-        val plan = controller.mediaPlan() ?: return@LaunchedEffect
-        val candidate = plan.candidates.firstOrNull { entry ->
-            entry.kind == de.phomu.bridge.BridgeVocabulary.MEDIA_KIND_PREVIEW_AUDIO
-        } ?: return@LaunchedEffect
-        player.play(candidate.location, plan.startSeconds)
+        MediaPlaybackCoordinator.playRoundMedia(
+            controller = controller,
+            player = player,
+            audioEnabled = audioEnabled,
+        )
     }
 }
 

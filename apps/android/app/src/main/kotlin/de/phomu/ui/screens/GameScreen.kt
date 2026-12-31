@@ -33,7 +33,8 @@ private fun modeSuffix(mode: String) = when (mode) {
 @Composable
 fun GameScreen(state: GameUiState, strings: PhomuStrings, onDraw: () -> Unit,
     onAnswer: (ModeAnswerInput) -> Unit, onReveal: () -> Unit,
-    onNextRound: () -> Unit, onLeave: () -> Unit) {
+    onNextRound: () -> Unit, onLeave: () -> Unit,
+    onSkipBrokenSong: () -> Unit = {}) {
     var leave by rememberSaveable { mutableStateOf(false) }
     var scores by rememberSaveable { mutableStateOf(false) }
     var selectedSlot by rememberSaveable(state.roundNumber) { mutableStateOf<Int?>(null) }
@@ -62,6 +63,25 @@ fun GameScreen(state: GameUiState, strings: PhomuStrings, onDraw: () -> Unit,
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             state.failure?.let { failure -> Text(strings.text(failure.messageKey), color = MaterialTheme.colorScheme.error) }
+            state.mediaErrorKey?.let { key ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = strings.text(key),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (state.phase == GamePhase.Question) {
+                        TextButton(onClick = onSkipBrokenSong, enabled = !state.isBusy) {
+                            Text(strings.text("game.question.reroll"))
+                        }
+                    }
+                }
+            }
             Text(strings.text("game.drawing.modeTitle.${modeSuffix(state.mode)}"), style = MaterialTheme.typography.titleLarge)
             if (state.phase != GamePhase.Reveal) Text(
                 strings.text("game.drawing.modeInstruction.${modeSuffix(state.mode)}"),
