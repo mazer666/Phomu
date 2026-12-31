@@ -1,6 +1,7 @@
 package de.phomu.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
@@ -40,6 +41,7 @@ val MINIMUM_TOUCH_TARGET: androidx.compose.ui.unit.Dp = 48.dp
  * @param description the name the screen reader announces
  * @param onClick what the button does
  * @param modifier the modifier of the button
+ * @param enabled whether the button can be pressed
  */
 @Composable
 fun PhomuIconButton(
@@ -47,9 +49,11 @@ fun PhomuIconButton(
     description: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     IconButton(
         onClick = onClick,
+        enabled = enabled,
         modifier = modifier.defaultMinSize(
             minWidth = MINIMUM_TOUCH_TARGET,
             minHeight = MINIMUM_TOUCH_TARGET,
@@ -58,10 +62,6 @@ fun PhomuIconButton(
         Icon(
             imageVector = icon,
             contentDescription = description,
-            modifier = Modifier.defaultMinSize(
-                minWidth = MINIMUM_TOUCH_TARGET,
-                minHeight = MINIMUM_TOUCH_TARGET,
-            ),
         )
     }
 }
@@ -101,6 +101,7 @@ fun PhomuPrimaryButton(
  * @param onClick what the button does
  * @param modifier the modifier of the button
  * @param enabled whether the button can be pressed
+ * @param testTag the mark that the tests use to find the button
  */
 @Composable
 fun PhomuSecondaryButton(
@@ -108,11 +109,14 @@ fun PhomuSecondaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    testTag: String? = null,
 ) {
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.defaultMinSize(minHeight = MINIMUM_TOUCH_TARGET),
+        modifier = modifier
+            .defaultMinSize(minHeight = MINIMUM_TOUCH_TARGET)
+            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
     ) {
         Text(text)
     }
@@ -154,10 +158,10 @@ fun PhomuChoiceRow(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    Row(
+    FlowRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         content()
     }

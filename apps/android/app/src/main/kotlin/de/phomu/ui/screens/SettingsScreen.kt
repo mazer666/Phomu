@@ -2,14 +2,14 @@ package de.phomu.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -24,6 +24,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import de.phomu.bridge.BridgeVocabulary
 import de.phomu.settings.AppSettings
@@ -86,8 +87,11 @@ fun SettingsScreen(
                     text = strings.text("settings.language"),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(listOf("de", "en"), key = { language -> language }) { language ->
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    listOf("de", "en").forEach { language ->
                         FilterChip(
                             selected = settings.language == language,
                             onClick = { onLanguageChanged(language) },
@@ -105,8 +109,11 @@ fun SettingsScreen(
                     text = strings.text("settings.theme"),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(THEME_NAMES, key = { theme -> theme }) { theme ->
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    THEME_NAMES.forEach { theme ->
                         FilterChip(
                             selected = settings.theme == theme,
                             onClick = { onThemeChanged(theme) },
@@ -120,12 +127,15 @@ fun SettingsScreen(
                     text = strings.text("settings.musicProvider"),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(BridgeVocabulary.ALL_PROVIDERS, key = { provider -> provider }) { provider ->
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    BridgeVocabulary.ALL_PROVIDERS.forEach { provider ->
                         FilterChip(
                             selected = settings.musicProvider == provider,
                             onClick = { onProviderChanged(provider) },
-                            label = { Text(provider) },
+                            label = { Text(providerLabel(provider, strings)) },
                         )
                     }
                 }
@@ -134,6 +144,11 @@ fun SettingsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .toggleable(
+                            value = settings.audioEnabled,
+                            role = Role.Switch,
+                            onValueChange = onAudioChanged,
+                        )
                         .defaultMinSize(minHeight = MINIMUM_TOUCH_TARGET),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
@@ -144,7 +159,7 @@ fun SettingsScreen(
                     )
                     Switch(
                         checked = settings.audioEnabled,
-                        onCheckedChange = onAudioChanged,
+                        onCheckedChange = null,
                     )
                 }
             }
@@ -156,4 +171,14 @@ fun SettingsScreen(
             }
         }
     }
+}
+
+private fun providerLabel(provider: String, strings: PhomuStrings): String = when (provider) {
+    BridgeVocabulary.PROVIDER_YOUTUBE -> strings.text("settings.audio.providerYouTube")
+    BridgeVocabulary.PROVIDER_SPOTIFY_FREE -> strings.text("settings.audio.providerSpotifyFree")
+    BridgeVocabulary.PROVIDER_SPOTIFY_PREMIUM -> strings.text("settings.audio.providerSpotify")
+    BridgeVocabulary.PROVIDER_AMAZON_MUSIC -> strings.text("settings.audio.providerAmazonPrime")
+    BridgeVocabulary.PROVIDER_AMAZON_MUSIC_PREMIUM -> strings.text("settings.audio.providerAmazonUnlimited")
+    BridgeVocabulary.PROVIDER_APPLE_MUSIC -> "Apple Music"
+    else -> provider
 }

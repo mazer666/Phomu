@@ -35,7 +35,7 @@ data class PhomuColors(
  * The theme "jackbox" — the colourful default of the product.
  */
 val JACKBOX_COLORS = PhomuColors(
-    primary = Color(0xFF4F46E5),
+    primary = Color(0xFF818CF8),
     secondary = Color(0xFF7C3AED),
     background = Color(0xFF111827),
     surface = Color(0xFF1F2937),
@@ -43,7 +43,7 @@ val JACKBOX_COLORS = PhomuColors(
     accent = Color(0xFFF59E0B),
     success = Color(0xFF22C55E),
     warning = Color(0xFFF97316),
-    error = Color(0xFFEF4444),
+    error = Color(0xFFF87171),
 )
 
 /**
@@ -65,7 +65,7 @@ val SPOTIFY_COLORS = PhomuColors(
  * The theme "youtube" — dark and red.
  */
 val YOUTUBE_COLORS = PhomuColors(
-    primary = Color(0xFFFF0000),
+    primary = Color(0xFFFF6B6B),
     secondary = Color(0xFFAA0000),
     background = Color(0xFF0F0F0F),
     surface = Color(0xFF212121),
@@ -73,7 +73,7 @@ val YOUTUBE_COLORS = PhomuColors(
     accent = Color(0xFFFF5252),
     success = Color(0xFF22C55E),
     warning = Color(0xFFFFA726),
-    error = Color(0xFFEF4444),
+    error = Color(0xFFF87171),
 )
 
 /**
@@ -143,6 +143,18 @@ fun PhomuTheme(
     content: @Composable () -> Unit,
 ) {
     val colors = colorsOf(themeName)
+    val onPrimaryColor = when (themeName) {
+        "spotify" -> Color(0xFF071B0E)
+        "youtube" -> Color(0xFF0F0F0F)
+        "musicwall" -> Color.White
+        else -> Color(0xFF0F172A)
+    }
+    val onErrorColor = when (themeName) {
+        "spotify" -> Color(0xFF121212)
+        "youtube" -> Color(0xFF0F0F0F)
+        "musicwall" -> Color.White
+        else -> Color(0xFF0F172A)
+    }
     val scheme = if (darkTheme) {
         darkColorScheme(
             primary = colors.primary,
@@ -158,8 +170,9 @@ fun PhomuTheme(
             surfaceContainerHighest = colors.surface,
             primaryContainer = colors.surface,
             onPrimaryContainer = colors.onBackground,
-            onPrimary = if (themeName == "spotify" || themeName == "youtube") Color(0xFF071B0E) else Color.White,
+            onPrimary = onPrimaryColor,
             error = colors.error,
+            onError = onErrorColor,
         )
     } else {
         lightColorScheme(
@@ -176,8 +189,9 @@ fun PhomuTheme(
             surfaceContainerHighest = colors.surface,
             primaryContainer = colors.surface,
             onPrimaryContainer = colors.onBackground,
-            onPrimary = if (themeName == "spotify" || themeName == "youtube") Color(0xFF071B0E) else Color.White,
+            onPrimary = onPrimaryColor,
             error = colors.error,
+            onError = onErrorColor,
         )
     }
     MaterialTheme(

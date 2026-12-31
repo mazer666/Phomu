@@ -2,15 +2,19 @@ package de.phomu.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -21,8 +25,15 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import de.phomu.bridge.BridgeVocabulary
 import de.phomu.browse.BrowseUiState
 import de.phomu.ui.components.PhomuSecondaryButton
 import de.phomu.ui.text.PhomuStrings
@@ -59,6 +70,7 @@ fun BrowseScreen(
     onReset: () -> Unit,
     onBack: () -> Unit,
 ) {
+    val focusManager = LocalFocusManager.current
     Scaffold(
         topBar = {
             TopAppBar(
@@ -86,6 +98,20 @@ fun BrowseScreen(
                     onValueChange = onQueryChanged,
                     label = { Text(strings.text("browse.searchPlaceholder")) },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+                    trailingIcon = if (state.query.isNotEmpty()) {
+                        {
+                            IconButton(onClick = { onQueryChanged("") }) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = strings.text("common.close"),
+                                )
+                            }
+                        }
+                    } else {
+                        null
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -97,47 +123,39 @@ fun BrowseScreen(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
-                LazyRow(
+                FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    item {
-                        FilterChip(
-                            selected = state.difficulty == null,
-                            onClick = { onSelectDifficulty(null) },
-                            label = { Text(strings.text("common.all")) },
-                        )
-                    }
-                    items(
-                        listOf(
-                            "easy" to "browse.difficultyEasy",
-                            "medium" to "browse.difficultyMedium",
-                            "hard" to "browse.difficultyHard",
-                        ),
-                        key = { entry -> entry.first },
-                    ) { entry ->
+                    FilterChip(
+                        selected = state.difficulty == null,
+                        onClick = { onSelectDifficulty(null) },
+                        label = { Text(strings.text("common.all")) },
+                    )
+                    listOf(
+                        BridgeVocabulary.DIFFICULTY_EASY to "browse.difficultyEasy",
+                        BridgeVocabulary.DIFFICULTY_MEDIUM to "browse.difficultyMedium",
+                        BridgeVocabulary.DIFFICULTY_HARD to "browse.difficultyHard",
+                    ).forEach { entry ->
                         FilterChip(
                             selected = state.difficulty == entry.first,
                             onClick = { onSelectDifficulty(entry.first) },
                             label = { Text(strings.text(entry.second)) },
                         )
                     }
-                    item {
-                        FilterChip(
-                            selected = state.onlyQrCompatible,
-                            onClick = { onQrOnly(!state.onlyQrCompatible) },
-                            label = { Text(strings.text("browse.filterQr")) },
-                        )
-                    }
-                    item {
-                        FilterChip(
-                            selected = state.onlyWithLyrics,
-                            onClick = { onLyricsOnly(!state.onlyWithLyrics) },
-                            label = { Text(strings.text("browse.filterLyrics")) },
-                        )
-                    }
+                    FilterChip(
+                        selected = state.onlyQrCompatible,
+                        onClick = { onQrOnly(!state.onlyQrCompatible) },
+                        label = { Text(strings.text("browse.filterQr")) },
+                    )
+                    FilterChip(
+                        selected = state.onlyWithLyrics,
+                        onClick = { onLyricsOnly(!state.onlyWithLyrics) },
+                        label = { Text(strings.text("browse.filterLyrics")) },
+                    )
                 }
             }
             item {
@@ -153,24 +171,55 @@ fun BrowseScreen(
                         text = strings.text(failure.messageKey),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(horizontal = 16.dp),
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
                     )
+                }
+            }
+            if (state.isLoading) {
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CircularProgressIndicator()
+                        Text(
+                            text = strings.text("common.loading"),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
                 }
             }
             if (!state.isLoading && state.failure == null && state.songs.isEmpty()) {
                 item {
-                    Text(
-                        text = strings.text("browse.noSongsFound"),
-                        style = MaterialTheme.typography.bodyLarge,
+                    Column(
                         modifier = Modifier.padding(horizontal = 16.dp),
-                    )
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = strings.text("browse.noSongsFound"),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                        Text(
+                            text = strings.text("browse.noSongsHint"),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
                 }
             }
             items(state.songs, key = { song -> song.id }) { song ->
+                val difficultyLabel = difficultyLabelKey(song.difficulty)
+                    ?.let { key -> strings.text(key) }
+                    ?: song.difficulty
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                        .semantics(mergeDescendants = true) {},
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -179,7 +228,7 @@ fun BrowseScreen(
                             style = MaterialTheme.typography.bodyLarge,
                         )
                         Text(
-                            text = "${song.artist} · ${song.year} · ${song.difficulty}",
+                            text = "${song.artist} · ${song.year} · $difficultyLabel",
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
@@ -193,4 +242,11 @@ fun BrowseScreen(
             }
         }
     }
+}
+
+private fun difficultyLabelKey(difficulty: String): String? = when (difficulty) {
+    BridgeVocabulary.DIFFICULTY_EASY -> "browse.difficultyEasy"
+    BridgeVocabulary.DIFFICULTY_MEDIUM -> "browse.difficultyMedium"
+    BridgeVocabulary.DIFFICULTY_HARD -> "browse.difficultyHard"
+    else -> null
 }
