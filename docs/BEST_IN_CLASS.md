@@ -18,26 +18,39 @@ the same commit.
 
 ## 1. Start time
 
-|                        |                                                                                                                                                                                                                                                                                      |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Target value**       | First Contentful Paint ≤ 1.5 s on a mid-range smartphone over WLAN; Largest Contentful Paint ≤ 2.5 s                                                                                                                                                                                 |
-| **Measurement method** | Playwright `PerformanceObserver` (`first-contentful-paint`, `largest-contentful-paint`) and `PerformanceNavigationTiming` (`domInteractive`, `loadEventEnd`) on fresh browser contexts for `/` and `/lobby` (`npx playwright test e2e/start-time.spec.ts`)                           |
-| **Current state**      | **`/`:** FCP `816 ms` (`<= 1500 ms`), LCP `860 ms` (`<= 2500 ms`), `domInteractive` `705.9 ms`, `loadEventEnd` `795.6 ms` -> **`PASS`**; **`/lobby`:** FCP `176 ms` (`<= 1500 ms`), LCP `216 ms` (`<= 2500 ms`), `domInteractive` `66.2 ms`, `loadEventEnd` `155.2 ms` -> **`PASS`** |
+|                        |                                                                                                                                                                                                                                                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Target value**       | First Contentful Paint ≤ 1.5 s on a mid-range smartphone over WLAN; Largest Contentful Paint ≤ 2.5 s                                                                                                                                                                                             |
+| **Measurement method** | Playwright `PerformanceObserver` (`first-contentful-paint`, `largest-contentful-paint`) and `PerformanceNavigationTiming` (`domInteractive`, `loadEventEnd`) on fresh browser contexts for `/` and `/lobby` (`PHOMU_STRICT_PERF=1 npx @playwright/test test e2e/start-time.spec.ts --retries=0`) |
+| **Current state**      | **`/`:** FCP `1392 ms` (`<= 1500 ms`), LCP `1436 ms` (`<= 2500 ms`), `domInteractive` `1252.5 ms`, `loadEventEnd` `1369.3 ms` -> **`PASS`**; **`/lobby`:** FCP `152 ms` (`<= 1500 ms`), LCP `196 ms` (`<= 2500 ms`), `domInteractive` `48 ms`, `loadEventEnd` `131.8 ms` -> **`PASS`**           |
 
-**Measurement note:** Measured locally via `npx playwright test e2e/start-time.spec.ts`
-against Playwright's Next.js server (`PHOMU_STRICT_PERF=1` also passes with `/` FCP
-`824 ms`, LCP `860 ms` and `/lobby` FCP `148 ms`, LCP `192 ms`). Simulated mobile
-Lighthouse throttling against the static export `out/` is not automated in CI yet.
+**Measurement note:** Measured on 2026-12-31 in the main checkout of the repository at
+commit `8ff9759` with
+`PHOMU_STRICT_PERF=1 npx @playwright/test test e2e/start-time.spec.ts --retries=0`,
+run against Playwright's Next.js server. This strict run supersedes the earlier
+non-strict measurement (`/` FCP `816 ms`, LCP `860 ms`; `/lobby` FCP `176 ms`,
+LCP `216 ms`); both budgets still pass, the headroom on `/` FCP is now `108 ms`
+(`1500 ms` − `1392 ms`). Simulated mobile Lighthouse throttling against the static
+export `out/` is not automated in CI yet.
 
 ---
 
 ## 2. Round transition latency
 
-|                        |                                                                                                                                                                                                                                                             |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Target value**       | The switch from "draw card" to "question visible" `<= 500 ms`; the switch from "reveal" to the next round `<= 300 ms`                                                                                                                                       |
-| **Measurement method** | Timestamps in `performance.now()` around `advancePhase()`, median over 50 rounds of a test game with 6 players (`PHOMU_STRICT_PERF=1 PHOMU_PERF_ROUNDS=50 npx playwright test e2e/round-latency.spec.ts`)                                                   |
-| **Current state**      | **Draw -> Question (p50):** `<= 500 ms` \| **`354.22 ms` (`p95 369 ms`, `min 138.11 ms`, `max 370.42 ms`)** -> **`PASS`**; **Reveal -> Next Draw (p50):** `<= 300 ms` \| **`273.88 ms` (`p95 281.41 ms`, `min 249.86 ms`, `max 4155.57 ms`)** -> **`PASS`** |
+|                        |                                                                                                                                                                                                                                                                |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Target value**       | The switch from "draw card" to "question visible" `<= 500 ms`; the switch from "reveal" to the next round `<= 300 ms`                                                                                                                                          |
+| **Measurement method** | Timestamps in `performance.now()` around `advancePhase()`, median over 50 rounds of a test game with 6 players (survivor) (`PHOMU_STRICT_PERF=1 PHOMU_PERF_ROUNDS=50 npx @playwright/test test e2e/round-latency.spec.ts --retries=0`)                         |
+| **Current state**      | **Draw -> Question (p50):** `<= 500 ms` \| **`351.98 ms` (`p95 365.96 ms`, `min 139.95 ms`, `max 366.66 ms`)** -> **`PASS`**; **Reveal -> Next Draw (p50):** `<= 300 ms` \| **`266.66 ms` (`p95 282.52 ms`, `min 253.74 ms`, `max 4127.13 ms`)** -> **`PASS`** |
+
+**Measurement note:** Measured on 2026-12-31 in the main checkout of the repository at
+commit `8ff9759` with
+`PHOMU_STRICT_PERF=1 PHOMU_PERF_ROUNDS=50 npx @playwright/test test e2e/round-latency.spec.ts --retries=0`.
+This run supersedes the earlier measurement (Draw -> Question `p50 354.22 ms`,
+Reveal -> Next Draw `p50 273.88 ms`); both budgets still pass. The budget applies to
+the median: the largest single Reveal -> Next Draw transition was `4127.13 ms`
+(earlier run: `4155.57 ms`), so the maximum of that transition stays above `300 ms`
+while median and `p95` (`282.52 ms`) remain within budget.
 
 **How the budget was met:** Reducing `DRAW_TRANSITION_MS` (`600 -> 50 ms`) and
 removing stagger delays in `src/components/game/DrawingPhase.tsx`, together with
