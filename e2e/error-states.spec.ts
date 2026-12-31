@@ -59,6 +59,16 @@ interface CatalogueSong {
  */
 const ERA_PACK = '90s Unplugged';
 
+/**
+ * The marker of the seed of the state of the game.
+ *
+ * WHY a marker: the script of the initialisation runs again with every
+ * document of the page. A development server that compiles a route reloads
+ * the open pages — and a seed that runs again would throw the state of the
+ * running game away. The marker keeps the seed to the first document.
+ */
+const SEED_MARKER = 'phomu-e2e-projector-seeded';
+
 /** The players of the fixture of the projector — names and points. */
 const PROJECTOR_PLAYERS = [
   { id: 'projector-alex', name: 'Alex', score: 420, color: '#FF6B35' },
@@ -207,13 +217,39 @@ function pickProjectorSong(): CatalogueSong {
 }
 
 /**
+ * The routes the file walks through.
+ *
+ * WHY the list: the development server compiles a route the first time it is
+ * asked for it. The compilation happens while the test waits for an element —
+ * and a cold server needs longer than the fifteen seconds of an expectation.
+ * The warm-up in `beforeAll` asks for every route before the first test starts,
+ * so that the compilation is behind the tests and not inside them.
+ */
+const ROUTES_OF_THE_FILE = ['/lobby', '/browse', '/game', '/projector'];
+
+/**
  * The address of the product.
+ *
+ * WHY the address of Playwright and not a constant: the address of the
+ * product carries the port of the server and — with a deployment that lives
+ * under a prefix — the base path (`/Phomu`). A constant in the test would
+ * point at a server that does not answer, and the test would fail with a
+ * timeout instead of a finding.
+ *
+ * WHY no fallback: a fallback would hide the missing address behind a
+ * default that answers on another port. The address of Playwright is the
+ * single source of truth — the same one the other files of the suite use.
  *
  * @param baseURL - The address the test runs against
  * @returns The address without a trailing slash
  */
 function productUrl(baseURL: string | undefined): string {
-  return (baseURL ?? 'http://127.0.0.1:3000').replace(/\/$/, '');
+  if (!baseURL) {
+    throw new Error(
+      'the Playwright configuration holds no baseURL — the test cannot address the product'
+    );
+  }
+  return baseURL.replace(/\/$/, '');
 }
 
 /**
@@ -243,12 +279,58 @@ async function accessibleNamesOf(page: Page): Promise<string[]> {
   );
 }
 
+/**
+ * The bounds of the actions of the file.
+ *
+ * WHY the bounds: Playwright waits for an action **without** a limit of its
+ * own — a click on an element that never appears waits until the timeout of
+ * the test is over. A test of four minutes that says nothing is worse than a
+ * test of ten seconds that names the step that failed. Every action of this
+ * file therefore has a limit of its own, and the failure comes with the
+ * locator that did not arrive.
+ */
+test.use({
+  actionTimeout: 10_000,
+  navigationTimeout: 20_000,
+});
+
+/**
+ * Asks the server for every route of the file before the first test starts.
+ *
+ * WHY the warm-up: the development server compiles a route the first time it
+ * is asked for it — the compilation of the server and the compilation of the
+ * bundle of the browser. A test that meets a cold server waits for the
+ * compilation inside its own budget, and a budget of thirty seconds is not
+ * enough for it. The warm-up spends the time where it does not hurt: in the
+ * hook, which has its own budget, and it leaves the tests with a server that
+ * answers at once.
+ *
+ * WHY a context of its own: the warm-up must not write the state of a game
+ * into the storage of the test — the test seeds its own state.
+ */
+test.beforeAll(async ({ browser, baseURL }) => {
+  const warm = await browser.newContext();
+  const page = await warm.newPage();
+  const url = productUrl(baseURL);
+  for (const route of ROUTES_OF_THE_FILE) {
+    await page.goto(`${url}${route}`);
+    // The bundle of the browser is only compiled when it is loaded — the
+    // text of the page proves that it arrived.
+    await page.waitForFunction(
+      () => document.body.innerText.trim().length > 0,
+      undefined,
+      { timeout: 60_000 }
+    );
+  }
+  await warm.close();
+});
+
 test('a song that cannot be played shows the error state — and the skip brings the round back', async ({
   page,
   baseURL,
   browser,
 }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(30_000);
 
   // The errors of the page are the evidence: a failure that tears the page
   // down is a silent crash, and the test must not accept one.
@@ -302,7 +384,10 @@ test('a song that cannot be played shows the error state — and the skip brings
     .poll(
       async () =>
         page.evaluate(() => window.__phomuYouTubeStub.videoIds.length),
-      { timeout: 30_000 }
+      // WHY eight seconds: the new song is drawn within a second. A poll that
+      // waits longer than the test itself would turn a fast failure into a
+      // timeout of the test.
+      { timeout: 8_000 }
     )
     .toBeGreaterThan(playersBefore);
   await expect(page).toHaveURL(/\/game/);
@@ -360,15 +445,24 @@ test('the projector shows the live scoreboard — and never the song of the roun
   context,
   baseURL,
 }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(30_000);
 
   const song = pickProjectorSong();
 
   // The session of the game lives in the local storage — the projector reads
   // the same state as the phone of the table.
+  //
+  // WHY the seed runs only once: the script of the initialisation runs again
+  // with every document of the page. A development server that compiles a
+  // route reloads the open pages — and a seed that runs again would throw the
+  // state of the running game away and put the round back to zero. The
+  // marker tells the seed that it has done its work; the language stays set
+  // with every document, because it belongs to the page and not to the game.
   await page.addInitScript(
     ({ config, players }) => {
       localStorage.setItem('i18nextLng', 'en');
+      if (localStorage.getItem(SEED_MARKER)) return;
+      localStorage.setItem(SEED_MARKER, 'true');
       localStorage.setItem(
         'phomu-game-state',
         JSON.stringify({
@@ -415,6 +509,26 @@ test('the projector shows the live scoreboard — and never the song of the roun
   await page.locator('[data-testid="draw-card"]').click();
   await expect(page.locator('.question-phase')).toBeVisible();
 
+  // The projector reads the **saved** state of the shell: it hydrates once,
+  // when it opens, and it never reads the storage again. A projector that
+  // opens before the round is saved shows a game that has not started yet —
+  // and it keeps showing it. The test therefore waits until the round is in
+  // the storage, before the second screen opens.
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(() => {
+          const raw = localStorage.getItem('phomu-game-state');
+          if (!raw) return 0;
+          const saved = JSON.parse(raw) as {
+            state?: { currentRound?: number };
+          };
+          return saved.state?.currentRound ?? 0;
+        }),
+      { timeout: 8_000 }
+    )
+    .toBeGreaterThan(0);
+
   // The projector is the second screen of the party — it opens in a second
   // tab of the same browser and reads the same state.
   const projector = await context.newPage();
@@ -424,6 +538,19 @@ test('the projector shows the live scoreboard — and never the song of the roun
   const scoreboard = projector.locator('section', {
     hasText: en.projector.playerScoreboard,
   });
+
+  // The projector reads the state once, when it opens. A second screen that
+  // opens in the wrong moment shows the game that has not started yet — and
+  // it keeps showing it. The projector therefore reads the storage again when
+  // it is reloaded, and it reloads itself until the scoreboard of the running
+  // game is on the screen. The number of attempts is small: a projector that
+  // never shows the scoreboard is a failure of the product, not a slow
+  // machine.
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    if (await scoreboard.isVisible().catch(() => false)) break;
+    await projector.reload();
+    await projector.waitForLoadState('domcontentloaded');
+  }
   await expect(scoreboard).toBeVisible();
 
   // The names and the points of the players are on the screen — sorted by
