@@ -44,7 +44,8 @@ class PhomuStrings(context: Context, language: String) {
     fun text(key: String, vararg args: Any): String {
         val entry = GeneratedStrings.resources[key] ?: return key
         if (entry.isPlural) {
-            return plural(key, args.firstOrNull() as? Int ?: 0, *args.copyOfRange(1, args.size))
+            val remainingArgs = if (args.size > 1) args.copyOfRange(1, args.size) else emptyArray()
+            return plural(key, args.firstOrNull() as? Int ?: 0, *remainingArgs)
         }
         return format(entry.id, args.copyOf())
     }
