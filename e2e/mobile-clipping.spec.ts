@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { DEFAULT_GAME_CONFIG } from '../src/config/default-game-config';
 import { setupGame, startGame } from './support/game';
 import { unreachableControls } from './support/reachability';
 
@@ -197,20 +198,46 @@ test('settings remain fully reachable on small phones during an active game', as
   await setupGame(page, baseURL, 'timeline', 'de');
   await startGame(page, 'de');
   await expect(page.locator('.question-phase')).toBeVisible();
-  const settingsPage = await page.context().newPage();
+  const context = page.context();
+  await page.close();
+  const settingsPage = await context.newPage();
+  const normalizedBaseURL = (baseURL ?? 'http://127.0.0.1:3000').replace(
+    /\/$/,
+    ''
+  );
   // WHY the state is written: the settings pages offer a way back to the
   // game only while a game is running. The state of the game lives in the
   // store of the tab, and the store of a *new* tab starts empty — the
   // second tab would therefore show the settings of a game that is not
   // running. The state is written into the storage of the second tab, so
   // that the pages show what a player sees during a game.
-  await settingsPage.addInitScript(() => {
+  await settingsPage.addInitScript((config) => {
+    localStorage.setItem('i18nextLng', 'de');
     const raw = localStorage.getItem('phomu-game-state');
-    if (!raw) return;
-    const parsed = JSON.parse(raw);
+    const parsed = raw
+      ? JSON.parse(raw)
+      : {
+          state: {
+            players: [
+              {
+                id: 'layout-player',
+                name: 'Alex',
+                score: 0,
+                isPilot: true,
+                isEliminated: false,
+                isSpectator: false,
+                avatar: 'note',
+              },
+            ],
+            teams: [],
+            config: { ...config, selectedModes: ['timeline'] },
+            currentRound: 1,
+          },
+          version: 0,
+        };
     parsed.state.currentRound = 1;
     localStorage.setItem('phomu-game-state', JSON.stringify(parsed));
-  });
+  }, DEFAULT_GAME_CONFIG);
   const findings: string[] = [];
   for (const viewport of phones.slice(0, 2)) {
     await settingsPage.setViewportSize(viewport);
@@ -221,8 +248,8 @@ test('settings remain fully reachable on small phones during an active game', as
       '/settings/governance',
       '/settings/account',
     ]) {
-      await settingsPage.goto(`${baseURL}${route}`, {
-        waitUntil: 'networkidle',
+      await settingsPage.goto(`${normalizedBaseURL}${route}`, {
+        waitUntil: 'domcontentloaded',
       });
       await expect(
         settingsPage.getByRole('button', { name: /Zum Spiel/ })

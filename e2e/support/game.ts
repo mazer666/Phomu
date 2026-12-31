@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import en from '../../src/i18n/locales/en.json';
 import de from '../../src/i18n/locales/de.json';
 import { DEFAULT_GAME_CONFIG } from '../../src/config/default-game-config';
@@ -51,4 +51,5 @@ export async function startGame(page: Page, language: 'de' | 'en' = 'en') {
   await page.getByRole('button', { name: copy.lobby.quickSetup }).click();
   await page.getByRole('button', { name: copy.lobby.startNow }).click();
   await page.locator('[data-testid="draw-card"]').click();
+  await expect(page.locator('.question-phase')).toBeVisible();
 }

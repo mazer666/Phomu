@@ -74,6 +74,7 @@ export function useCoreRound(): CoreRound {
   const clearError = useGameStore((state) => state.clearError);
   const skipBrokenSongInShell = useGameStore((state) => state.skipBrokenSong);
   const started = useRef(false);
+  const sessionReadyPromiseRef = useRef<Promise<void> | null>(null);
 
   // The core prepares a pack-aware timeline before drawing. The shell reads
   // its public anchor years from the question, just like the native shell.
@@ -109,9 +110,20 @@ export function useCoreRound(): CoreRound {
       } catch (failure) {
         console.error('the core could not be started', failure);
         setError(GAME_ERROR_KEYS.coreUnavailable);
+      } finally {
+        if (sessionReadyPromiseRef.current === readyPromise) {
+          sessionReadyPromiseRef.current = null;
+        }
       }
     };
-    void start();
+    const readyPromise = start();
+    sessionReadyPromiseRef.current = readyPromise;
+
+    return () => {
+      if (sessionReadyPromiseRef.current === readyPromise) {
+        sessionReadyPromiseRef.current = null;
+      }
+    };
   }, [
     config,
     players,
@@ -124,6 +136,9 @@ export function useCoreRound(): CoreRound {
 
   const drawCard = useCallback(async () => {
     try {
+      if (sessionReadyPromiseRef.current) {
+        await sessionReadyPromiseRef.current;
+      }
       const state = useGameStore.getState();
       let question: RoundQuestion;
       if (state.quickSongId) {
@@ -212,6 +227,9 @@ export function useCoreRound(): CoreRound {
   // with an error on the screen (GAME-013).
   const skipBrokenSong = useCallback(async () => {
     try {
+      if (sessionReadyPromiseRef.current) {
+        await sessionReadyPromiseRef.current;
+      }
       const view = await skipBrokenSongInBase();
       if (view.mode) {
         setCurrentMode(view.mode);
