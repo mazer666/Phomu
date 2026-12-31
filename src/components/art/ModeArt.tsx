@@ -83,6 +83,7 @@ export function ModeArt({
   return (
     // WHY the empty text: the picture stands next to the name of the mode —
     // it repeats what the text already says.
+    // eslint-disable-next-line @next/next/no-img-element -- static export uses unoptimized pre-rendered WebP assets with explicit basePath
     <img
       src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? '/Phomu'}/art/modes/${mode}-${variant}.webp`}
       alt=""

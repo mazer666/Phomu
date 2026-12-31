@@ -126,7 +126,10 @@ function findWasmBindgen(version) {
   if (fs.existsSync(cached)) {
     return cached;
   }
-  const archive = path.join(CACHE_DIR, `wasm-bindgen-${version}.tar.gz`);
+  const archive = path.join(
+    CACHE_DIR,
+    `wasm-bindgen-${version}-${hostTriple()}.tar.gz`
+  );
   const base = `https://github.com/rustwasm/wasm-bindgen/releases/download/${version}/wasm-bindgen-${version}-${hostTriple()}.tar.gz`;
   console.log(`downloading ${base}`);
   fs.mkdirSync(CACHE_DIR, { recursive: true });
@@ -218,10 +221,14 @@ function main() {
   // linters have to know that they must not be maintained by hand.
   for (const name of ['phomu_wasm.js', 'phomu_wasm.d.ts']) {
     const file = path.join(GENERATED_DIR, name);
-    const content = fs.readFileSync(file, 'utf8');
+    let content = fs.readFileSync(file, 'utf8');
+    // wasm-bindgen emits `/* eslint-disable */` in `.d.ts`, which ESLint 9
+    // flags as an unused directive because the generated file has no lint issues.
+    content = content.replace(/^\/\* eslint-disable \*\/\r?\n/m, '');
     if (!content.startsWith(HEADER)) {
-      fs.writeFileSync(file, `${HEADER}${content}`);
+      content = `${HEADER}${content}`;
     }
+    fs.writeFileSync(file, content);
   }
 
   // The glue loads the module with `new URL('phomu_wasm_bg.wasm',

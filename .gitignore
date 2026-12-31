@@ -84,3 +84,4 @@ apps/android/bindings/
 # rebuilt by `npm run build:wasm` before every Next.js build.
 public/wasm/
 src/core/generated/phomu_wasm_bg.wasm
+tools/.cache/
