@@ -13,7 +13,7 @@
 'use client';
 
 import { Icon } from '@/components/art/Icon';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -27,9 +27,9 @@ import { ModeArt } from '@/components/art/ModeArt';
 
 // ─── Design constants (colours, no text) ─────────────────────────
 
-const MOOD_IDLE_BG = 'rgba(255,255,255,0.03)';
-const MOOD_IDLE_BORDER = 'rgba(255,255,255,0.1)';
-const MOOD_IDLE_TEXT = 'rgba(255,255,255,0.6)';
+const MOOD_IDLE_BG = 'var(--color-bg-card)';
+const MOOD_IDLE_BORDER = 'var(--color-border)';
+const MOOD_IDLE_TEXT = 'var(--color-text)';
 const MOOD_CORRECT_BG = 'rgba(34,197,94,0.2)';
 const MOOD_CORRECT_BORDER = '#22c55e';
 const MOOD_CORRECT_SHADOW = '0 0 20px rgba(34,197,94,0.3)';
@@ -104,25 +104,47 @@ export function VibeCheckMode({ question, onAnswer }: VibeCheckModeProps) {
     setCheatedOptions(outcome.options);
   }
 
-  async function handleSelect(mood: string) {
-    if (answered) return;
-    const result = await submit({ kind: 'vibe-check', mood, cheatUsed });
-    setSelected(mood);
-    setAnswered(true);
-    setIsCorrect(result.score.isCorrect);
-    setCorrectMood(result.feedback.detail.correctMood ?? '');
-    onAnswer(result.score.isCorrect, result.score.pointsAwarded);
-  }
+  const handleSelect = useCallback(
+    async (mood: string) => {
+      if (answered) return;
+      const result = await submit({ kind: 'vibe-check', mood, cheatUsed });
+      setSelected(mood);
+      setAnswered(true);
+      setIsCorrect(result.score.isCorrect);
+      setCorrectMood(result.feedback.detail.correctMood ?? '');
+      onAnswer(result.score.isCorrect, result.score.pointsAwarded);
+    },
+    [answered, cheatUsed, onAnswer]
+  );
 
   // The options come from the core — the core knows the correct mood.
-  const options = cheatUsed && cheatedOptions.length > 0
-    ? cheatedOptions
-    : question.options;
+  const options =
+    cheatUsed && cheatedOptions.length > 0 ? cheatedOptions : question.options;
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (answered || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (
+        e.target instanceof HTMLElement &&
+        e.target.closest('input,textarea,select,[contenteditable="true"]')
+      ) {
+        return;
+      }
+      if (e.key >= '1' && e.key <= '6') {
+        const index = Number(e.key) - 1;
+        if (index < options.length) {
+          void handleSelect(options[index]);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [answered, options, handleSelect]);
 
   return (
     // WHY the height: the mode fills the phase of the round and never
     // scrolls the page — the player is bounded, the moods take the rest.
-    <div className="vibe-check-mode flex flex-col items-center justify-start shrink-0 min-h-min px-6 py-3 gap-4 pb-24 w-full">
+    <div className="vibe-check-mode flex flex-col items-center justify-start shrink-0 min-h-min px-6 py-3 gap-4 pb-6 w-full">
       {/* Mode banner */}
       <div className="shrink-0 w-full max-w-sm flex items-center justify-between bg-teal-500/10 border border-teal-500/20 rounded-2xl px-4 py-2">
         <span className="text-[10px] font-black uppercase tracking-widest text-teal-400">
@@ -147,7 +169,7 @@ export function VibeCheckMode({ question, onAnswer }: VibeCheckModeProps) {
             amazonPrimePreview={question.media.amazonPrimePreview ?? undefined}
             startSeconds={question.media.startSeconds}
             blurred={false}
-          className="max-h-[170px]"
+            className="max-h-[170px]"
           />
         </div>
       )}
@@ -241,13 +263,13 @@ export function VibeCheckMode({ question, onAnswer }: VibeCheckModeProps) {
             if (isCorrectMood) {
               bgColor = MOOD_CORRECT_BG;
               borderColor = MOOD_CORRECT_BORDER;
-              textColor = '#fff';
+              textColor = 'var(--color-text)';
               scale = 1;
               shadow = MOOD_CORRECT_SHADOW;
             } else if (isSelected) {
               bgColor = MOOD_WRONG_BG;
               borderColor = '#ef4444';
-              textColor = '#fff';
+              textColor = 'var(--color-text)';
               scale = 0.95;
             } else {
               // Fades out the others
@@ -258,6 +280,7 @@ export function VibeCheckMode({ question, onAnswer }: VibeCheckModeProps) {
             <motion.button
               key={mood}
               data-mood={mood}
+              aria-pressed={isSelected}
               onClick={() => handleSelect(mood)}
               disabled={answered}
               animate={{
@@ -330,13 +353,17 @@ export function VibeCheckMode({ question, onAnswer }: VibeCheckModeProps) {
               youtubeLink={question.media.youtube}
               youtubeAlternatives={question.media.youtubeAlternatives}
               spotifyLink={question.media.spotify ?? undefined}
-              spotifyFreePreview={question.media.spotifyFreePreview ?? undefined}
+              spotifyFreePreview={
+                question.media.spotifyFreePreview ?? undefined
+              }
               amazonMusicLink={question.media.amazonMusic ?? undefined}
-              amazonPrimePreview={question.media.amazonPrimePreview ?? undefined}
+              amazonPrimePreview={
+                question.media.amazonPrimePreview ?? undefined
+              }
               startSeconds={question.media.startSeconds}
               endSeconds={question.media.startSeconds + 120}
               blurred={false}
-            className="max-h-[170px]"
+              className="max-h-[170px]"
             />
           </div>
 

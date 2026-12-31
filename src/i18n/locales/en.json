@@ -1209,7 +1209,8 @@
     "summary_other": "{{count}} rounds rocked • {{xp}} XP earned",
     "level": "Level {{level}}",
     "xpGained": "+{{xp}} XP",
-    "levelUp": "LEVEL UP! NEW PACKS UNLOCKED!",
+    "levelUp": "LEVEL UP! NEW XP MILESTONE REACHED!",
+    "standings": "Standings",
     "playAgain": "PLAY AGAIN",
     "newLobby": "START A NEW LOBBY",
     "backToMenu": "Back to the main menu"

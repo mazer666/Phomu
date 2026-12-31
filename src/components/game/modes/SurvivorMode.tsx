@@ -10,7 +10,7 @@
 'use client';
 
 import { Icon } from '@/components/art/Icon';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useGameStore } from '@/stores/game-store';
@@ -50,19 +50,38 @@ export function SurvivorMode({ question, onAnswer }: SurvivorModeProps) {
     [i18n.language]
   );
 
-  async function handleChoice(guessedOneHit: boolean) {
-    if (answered) return;
-    // The core evaluates the answer: the shell does not know whether the
-    // artist is a one-hit wonder.
-    const result = await submit({ kind: 'survivor', guessedOneHit });
-    setChoice(guessedOneHit);
-    setAnswered(true);
-    setIsCorrect(result.score.isCorrect);
-    setIsOneHitWonder(result.feedback.detail.isOneHitWonder ?? false);
-    setIdentity(result.feedback.identity);
-    // Survivor: 3 points base score (cheats were already deducted)
-    onAnswer(result.score.isCorrect, result.score.pointsAwarded);
-  }
+  const handleChoice = useCallback(
+    async (guessedOneHit: boolean) => {
+      if (answered) return;
+      // The core evaluates the answer: the shell does not know whether the
+      // artist is a one-hit wonder.
+      const result = await submit({ kind: 'survivor', guessedOneHit });
+      setChoice(guessedOneHit);
+      setAnswered(true);
+      setIsCorrect(result.score.isCorrect);
+      setIsOneHitWonder(result.feedback.detail.isOneHitWonder ?? false);
+      setIdentity(result.feedback.identity);
+      // Survivor: 3 points base score (cheats were already deducted)
+      onAnswer(result.score.isCorrect, result.score.pointsAwarded);
+    },
+    [answered, onAnswer]
+  );
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (answered || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (
+        e.target instanceof HTMLElement &&
+        e.target.closest('input,textarea,select,[contenteditable="true"]')
+      ) {
+        return;
+      }
+      if (e.key === '1') void handleChoice(true);
+      else if (e.key === '2') void handleChoice(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [answered, handleChoice]);
 
   async function handleCheat() {
     if (cheatUsed || answered || !currentPlayerId) return;
@@ -78,7 +97,7 @@ export function SurvivorMode({ question, onAnswer }: SurvivorModeProps) {
   return (
     // WHY the height: the mode fills the phase of the round and never
     // scrolls the page — the player is bounded, the answers take the rest.
-    <div className="flex flex-col items-center justify-center flex-1 min-h-0 px-6 py-3 gap-4 pb-24 w-full">
+    <div className="flex flex-col items-center justify-center flex-1 min-h-0 px-6 py-3 gap-4 pb-6 w-full">
       {/* Mode banner */}
       <div className="shrink-0 w-full max-w-sm flex items-center justify-between bg-red-500/10 border border-red-500/20 rounded-2xl px-4 py-2">
         <span className="text-[10px] font-black uppercase tracking-widest text-red-400">
@@ -102,7 +121,7 @@ export function SurvivorMode({ question, onAnswer }: SurvivorModeProps) {
           amazonPrimePreview={question.media.amazonPrimePreview ?? undefined}
           startSeconds={question.media.startSeconds}
           blurred={!answered && !cheatUsed}
-        className="max-h-[170px]"
+          className="max-h-[170px]"
         />
       </div>
 
@@ -185,6 +204,7 @@ export function SurvivorMode({ question, onAnswer }: SurvivorModeProps) {
             transition={{ delay: 0.3 }}
           >
             <button
+              aria-pressed={choice === true}
               onClick={() => handleChoice(true)}
               className="flex-1 py-5 rounded-2xl text-lg font-black transition-colors hover:opacity-90 shadow-lg shadow-red-500/20"
               style={{ backgroundColor: 'var(--color-error)' }}
@@ -192,6 +212,7 @@ export function SurvivorMode({ question, onAnswer }: SurvivorModeProps) {
               {t('modes.survivor.yes')}
             </button>
             <button
+              aria-pressed={choice === false}
               onClick={() => handleChoice(false)}
               className="flex-1 py-5 rounded-2xl text-lg font-black transition-colors hover:opacity-90 shadow-lg shadow-green-500/20"
               style={{ backgroundColor: 'var(--color-success)' }}

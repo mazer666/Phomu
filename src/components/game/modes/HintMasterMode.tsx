@@ -68,11 +68,17 @@ export function HintMasterMode({ question, onAnswer }: HintMasterModeProps) {
     }
   }, [shownHints, maxHints]);
 
-  const handleFinalDecision = async (knew: 'both' | 'artist' | 'title' | 'none') => {
+  const handleFinalDecision = async (
+    knew: 'both' | 'artist' | 'title' | 'none'
+  ) => {
     if (done) return;
     // The core evaluates the answer: the shell does not know the points of
     // the mode and does not have to keep the rules a second time.
-    const result = await submit({ kind: 'hint-master', level: shownHints, knew });
+    const result = await submit({
+      kind: 'hint-master',
+      level: shownHints,
+      knew,
+    });
     setWasCorrect(result.score.isCorrect);
     setKnewWhat(knew);
     setDone(true);
@@ -98,7 +104,7 @@ export function HintMasterMode({ question, onAnswer }: HintMasterModeProps) {
     // WHY the height: the mode fills the phase of the round and never
     // scrolls the page — the list of the hints is the part that grows, and
     // it scrolls on its own.
-    <div className="flex flex-col px-6 gap-4 pt-3 pb-24 max-w-lg mx-auto flex-1 min-h-0">
+    <div className="flex flex-col px-6 gap-4 pt-3 pb-6 max-w-lg mx-auto flex-1 min-h-0">
       {/* Task display */}
       {!isRevealed && !done && (
         <div className="shrink-0 text-center py-3 px-4 rounded-2xl bg-[var(--color-accent)]/5 border border-[var(--color-accent)]/20">
@@ -174,9 +180,13 @@ export function HintMasterMode({ question, onAnswer }: HintMasterModeProps) {
                 youtubeLink={question.media.youtube}
                 youtubeAlternatives={question.media.youtubeAlternatives}
                 spotifyLink={question.media.spotify ?? undefined}
-                spotifyFreePreview={question.media.spotifyFreePreview ?? undefined}
+                spotifyFreePreview={
+                  question.media.spotifyFreePreview ?? undefined
+                }
                 amazonMusicLink={question.media.amazonMusic ?? undefined}
-                amazonPrimePreview={question.media.amazonPrimePreview ?? undefined}
+                amazonPrimePreview={
+                  question.media.amazonPrimePreview ?? undefined
+                }
                 startSeconds={startSecs}
                 endSeconds={
                   isRevealed || shownHints === 5
@@ -218,13 +228,13 @@ export function HintMasterMode({ question, onAnswer }: HintMasterModeProps) {
       </div>
 
       {/* Navigation & actions */}
-      <div className="mt-auto space-y-4 pb-10">
+      <div className="mt-auto space-y-4 pb-2">
         {!isRevealed && (
           <div className="grid grid-cols-1 gap-3">
             {shownHints < maxHints && (
               <button
                 onClick={handleNextHint}
-                className="w-full py-4 rounded-2xl border-2 border-white/10 font-black uppercase text-xs tracking-widest hover:bg-white/5 transition-all outline-none"
+                className="w-full py-4 rounded-2xl border-2 border-white/10 font-black uppercase text-xs tracking-widest hover:bg-white/5 transition-all"
               >
                 {t('modes.hint-master.nextHint', {
                   points: numberFormat.format(
@@ -247,6 +257,7 @@ export function HintMasterMode({ question, onAnswer }: HintMasterModeProps) {
             <button
               onClick={handleShowSolution}
               className="w-full py-5 rounded-3xl bg-[var(--color-accent)] font-black text-lg shadow-xl shadow-[var(--color-accent)]/20 hover:scale-[1.02] active:scale-95 transition-all"
+              style={{ color: 'var(--color-on-primary)' }}
             >
               {t('modes.hint-master.showSolution')}
             </button>
@@ -274,11 +285,13 @@ export function HintMasterMode({ question, onAnswer }: HintMasterModeProps) {
               <div className="grid grid-cols-2 gap-3">
                 <button
                   onClick={() => handleFinalDecision('both')}
-                  className="py-4 px-3 bg-green-500 rounded-2xl font-black text-white text-xs shadow-lg shadow-green-500/20 active:scale-95 transition-all flex flex-col items-center gap-1"
+                  className="py-4 px-3 bg-green-500 rounded-2xl font-black text-slate-950 text-xs shadow-lg shadow-green-500/20 active:scale-95 transition-all flex flex-col items-center gap-1"
                 >
-                  <span className="text-lg"><Icon name="check" size={20} /></span>
+                  <span className="text-lg">
+                    <Icon name="check" size={20} />
+                  </span>
                   <span>{t('modes.hint-master.knewBoth')}</span>
-                  <span className="text-[10px] opacity-70">
+                  <span className="text-[10px] opacity-80">
                     {t('modes.hint-master.pointsShort', {
                       points: numberFormat.format(points),
                     })}
@@ -286,11 +299,11 @@ export function HintMasterMode({ question, onAnswer }: HintMasterModeProps) {
                 </button>
                 <button
                   onClick={() => handleFinalDecision('artist')}
-                  className="py-4 px-3 bg-yellow-500/80 rounded-2xl font-black text-white text-xs shadow-lg shadow-yellow-500/20 active:scale-95 transition-all flex flex-col items-center gap-1"
+                  className="py-4 px-3 bg-amber-400 rounded-2xl font-black text-slate-950 text-xs shadow-lg shadow-amber-400/20 active:scale-95 transition-all flex flex-col items-center gap-1"
                 >
                   <Icon name="person" size={18} />
                   <span>{t('modes.hint-master.knewArtist')}</span>
-                  <span className="text-[10px] opacity-70">
+                  <span className="text-[10px] opacity-80">
                     {t('modes.hint-master.pointsShort', {
                       points: numberFormat.format(Math.ceil(points / 2)),
                     })}
@@ -298,11 +311,11 @@ export function HintMasterMode({ question, onAnswer }: HintMasterModeProps) {
                 </button>
                 <button
                   onClick={() => handleFinalDecision('title')}
-                  className="py-4 px-3 bg-yellow-500/80 rounded-2xl font-black text-white text-xs shadow-lg shadow-yellow-500/20 active:scale-95 transition-all flex flex-col items-center gap-1"
+                  className="py-4 px-3 bg-amber-400 rounded-2xl font-black text-slate-950 text-xs shadow-lg shadow-amber-400/20 active:scale-95 transition-all flex flex-col items-center gap-1"
                 >
                   <Icon name="note" size={18} />
                   <span>{t('modes.hint-master.knewTitle')}</span>
-                  <span className="text-[10px] opacity-70">
+                  <span className="text-[10px] opacity-80">
                     {t('modes.hint-master.pointsShort', {
                       points: numberFormat.format(Math.ceil(points / 2)),
                     })}
@@ -310,11 +323,13 @@ export function HintMasterMode({ question, onAnswer }: HintMasterModeProps) {
                 </button>
                 <button
                   onClick={() => handleFinalDecision('none')}
-                  className="py-4 px-3 bg-red-500 rounded-2xl font-black text-white text-xs shadow-lg shadow-red-500/20 active:scale-95 transition-all flex flex-col items-center gap-1"
+                  className="py-4 px-3 bg-red-600 rounded-2xl font-black text-white text-xs shadow-lg shadow-red-600/20 active:scale-95 transition-all flex flex-col items-center gap-1"
                 >
-                  <span className="text-lg"><Icon name="close" size={20} /></span>
+                  <span className="text-lg">
+                    <Icon name="close" size={20} />
+                  </span>
                   <span>{t('modes.hint-master.knewNothing')}</span>
-                  <span className="text-[10px] opacity-70">
+                  <span className="text-[10px] opacity-80">
                     {t('modes.hint-master.zeroPoints')}
                   </span>
                 </button>

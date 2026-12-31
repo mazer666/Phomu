@@ -18,7 +18,7 @@
 
 import { GameAction } from '../GameAction';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { getSpicyColor } from '@/utils/feedback-messages';
@@ -48,7 +48,9 @@ export function LyricsMode({ question, onAnswer, onReveal }: LyricsModeProps) {
 
   // Fallback when the song has no lyric lines
   if (options.length === 0) {
-    return <BonusRound question={question} onAnswer={onAnswer} onReveal={onReveal} />;
+    return (
+      <BonusRound question={question} onAnswer={onAnswer} onReveal={onReveal} />
+    );
   }
 
   return (
@@ -90,6 +92,26 @@ function LyricsQuestion({
     setSelected(index);
   }
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isRevealing || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (
+        e.target instanceof HTMLElement &&
+        e.target.closest('input,textarea,select,[contenteditable="true"]')
+      ) {
+        return;
+      }
+      if (e.key >= '1' && e.key <= '4') {
+        const idx = Number(e.key) - 1;
+        if (idx < options.length) {
+          setSelected(idx);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isRevealing, options.length]);
+
   async function handleConfirm() {
     if (selected === null || isRevealing) return;
     setIsRevealing(true);
@@ -110,7 +132,7 @@ function LyricsQuestion({
     // WHY the height: the mode fills the phase of the round and never
     // scrolls the page — the player is bounded, the lines of the lyrics
     // take the rest.
-    <div className="flex flex-col px-4 py-3 gap-3 pb-24 max-w-lg mx-auto flex-1 min-h-0">
+    <div className="flex flex-col px-4 py-3 gap-3 pb-6 max-w-lg mx-auto flex-1 min-h-0">
       {/* Mode banner */}
       <div className="shrink-0 flex items-center justify-between bg-orange-500/10 border border-orange-500/20 rounded-2xl px-4 py-2">
         <span className="text-[10px] font-black uppercase tracking-widest text-orange-400">
@@ -169,6 +191,7 @@ function LyricsQuestion({
           return (
             <motion.button
               key={i}
+              aria-pressed={isSelected}
               initial={{ opacity: 0, x: -15 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: i * 0.08 }}
@@ -206,14 +229,20 @@ function LyricsQuestion({
           animate={{ opacity: 1, y: 0 }}
           className="mt-4 flex justify-center"
         >
-          <GameAction phase="question" compactLabel={t('game.page.revealButton')}>
-          <button
-            onClick={handleConfirm}
-            className="px-8 py-4 w-full rounded-2xl text-xl font-black shadow-lg hover:opacity-90 transition-opacity"
-            style={{ backgroundColor: 'var(--color-accent)', color: '#000' }}
+          <GameAction
+            phase="question"
+            compactLabel={t('game.page.revealButton')}
           >
-            {t('modes.lyrics.confirm')}
-          </button>
+            <button
+              onClick={handleConfirm}
+              className="px-8 py-4 w-full rounded-2xl text-xl font-black shadow-lg hover:opacity-90 transition-opacity"
+              style={{
+                backgroundColor: 'var(--color-accent)',
+                color: 'var(--color-on-primary)',
+              }}
+            >
+              {t('modes.lyrics.confirm')}
+            </button>
           </GameAction>
         </motion.div>
       )}
@@ -265,7 +294,9 @@ function BonusRound({
           {t('modes.lyrics.bonusTitle')}
         </h3>
         <p className="opacity-60 text-sm max-w-xs leading-relaxed">
-          {t('modes.lyrics.bonusText', { artist: question.identity?.artist ?? '' })}
+          {t('modes.lyrics.bonusText', {
+            artist: question.identity?.artist ?? '',
+          })}
           <br className="my-1" />
           {t('modes.lyrics.bonusReward')}
         </p>
@@ -275,7 +306,10 @@ function BonusRound({
           <button
             onClick={async () => {
               setClaimed(true);
-              const result = await submit({ kind: 'lyrics-bonus', claimed: true });
+              const result = await submit({
+                kind: 'lyrics-bonus',
+                claimed: true,
+              });
               onAnswer(result.score.isCorrect, result.score.pointsAwarded);
               onReveal();
             }}
@@ -287,7 +321,10 @@ function BonusRound({
           <button
             onClick={async () => {
               setClaimed(true);
-              const result = await submit({ kind: 'lyrics-bonus', claimed: false });
+              const result = await submit({
+                kind: 'lyrics-bonus',
+                claimed: false,
+              });
               onAnswer(result.score.isCorrect, result.score.pointsAwarded);
               onReveal();
             }}

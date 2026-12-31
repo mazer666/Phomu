@@ -1209,7 +1209,8 @@
     "summary_other": "{{count}} Runden gerockt • {{xp}} XP verdient",
     "level": "Level {{level}}",
     "xpGained": "+{{xp}} XP",
-    "levelUp": "LEVEL UP! NEUE PACKS FREIGESCHALTET!",
+    "levelUp": "LEVEL UP! NEUER XP-MEILENSTEIN ERREICHT!",
+    "standings": "Weitere Platzierungen",
     "playAgain": "NOCHMAL SPIELEN",
     "newLobby": "NEUE LOBBY STARTEN",
     "backToMenu": "Zurück zum Hauptmenü"

@@ -17,7 +17,7 @@
 
 import { GameAction } from '../GameAction';
 
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { getSpicyColor } from '@/utils/feedback-messages';
@@ -57,7 +57,10 @@ export function CoverConfusionMode({
     Math.random() > 0.5 ? 'who-is-it' : 'original-or-cover'
   );
 
-  const points = Math.min(coverConfusionPoints(hintsUsed), question.pointsPossible);
+  const points = Math.min(
+    coverConfusionPoints(hintsUsed),
+    question.pointsPossible
+  );
   const playLink = question.media.coverLink || question.media.youtube;
   const spicyMessage = useSpicyMessage(wasCorrect!, question.songId);
 
@@ -81,56 +84,70 @@ export function CoverConfusionMode({
     }
   }
 
-  async function handleSelfAssess(correct: boolean) {
-    setWasCorrect(correct);
-    // The core evaluates the answer — the shell does not know the rules of
-    // the mode a second time.
-    const result = await submit({
-      kind: 'cover-confusion',
-      hintsUsed,
-      selfAssess: correct,
-    });
-    setIdentity(result.feedback.identity);
-    setAwardedPoints(result.score.pointsAwarded);
-    onAnswer(result.score.isCorrect, result.score.pointsAwarded);
-    setPhase('done');
-  }
+  const submitCover = useCallback(
+    async (
+      payload: Parameters<typeof submit>[0],
+      overrideCorrect?: boolean
+    ) => {
+      const result = await submit(payload);
+      setWasCorrect(overrideCorrect ?? result.score.isCorrect);
+      setIdentity(result.feedback.identity);
+      setAwardedPoints(result.score.pointsAwarded);
+      onAnswer(result.score.isCorrect, result.score.pointsAwarded);
+      setPhase('done');
+    },
+    [onAnswer]
+  );
 
-  async function handleChoice(artist: string) {
-    // The core compares the picked artist with the original one.
-    const result = await submit({
+  const pickArtist = (artist: string) =>
+    void submitCover({
       kind: 'cover-confusion',
       hintsUsed,
       pickedArtist: artist,
     });
-    setWasCorrect(result.score.isCorrect);
-    setIdentity(result.feedback.identity);
-    setAwardedPoints(result.score.pointsAwarded);
-    onAnswer(result.score.isCorrect, result.score.pointsAwarded);
-    setPhase('done');
-  }
+  const selfAssess = (correct: boolean) =>
+    void submitCover(
+      { kind: 'cover-confusion', hintsUsed, selfAssess: correct },
+      correct
+    );
+  const pickVariation = (guessCover: boolean) =>
+    void submitCover({ kind: 'cover-confusion-variation', guessCover });
 
-  async function handleChoiceVariation(guessCover: boolean) {
-    const result = await submit({
-      kind: 'cover-confusion-variation',
-      guessCover,
-    });
-    setWasCorrect(result.score.isCorrect);
-    setIdentity(result.feedback.identity);
-    setAwardedPoints(result.score.pointsAwarded);
-    onAnswer(result.score.isCorrect, result.score.pointsAwarded); // 3 pts for the variation
-    setPhase('done');
-  }
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (phase === 'done' || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (
+        e.target instanceof HTMLElement &&
+        e.target.closest('input,textarea,select,[contenteditable="true"]')
+      )
+        return;
+      if (phase === 'choice' && e.key >= '1' && e.key <= '4') {
+        const idx = Number(e.key) - 1;
+        if (idx < choiceOptions.length) pickArtist(choiceOptions[idx]);
+      } else if (phase === 'self-assess' && (e.key === '1' || e.key === '2')) {
+        selfAssess(e.key === '1');
+      } else if (
+        phase === 'listening' &&
+        variation === 'original-or-cover' &&
+        (e.key === '1' || e.key === '2')
+      ) {
+        pickVariation(e.key === '1');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
 
   return (
     // WHY the height: the mode fills the phase of the round and never
     // scrolls the page — the player is bounded, the cover and the answers
     // take the rest.
-    <div className="flex flex-col px-4 py-3 gap-3 max-w-xl mx-auto pb-24 flex-1 min-h-0">
+    <div className="flex flex-col px-4 py-3 gap-3 max-w-xl mx-auto pb-6 flex-1 min-h-0">
       {/* Modus-Banner mit Variante */}
       <div className="shrink-0 w-full flex items-center justify-between bg-purple-500/10 border border-purple-500/20 rounded-2xl px-4 py-2">
         <span className="text-[10px] font-black uppercase tracking-widest text-purple-400">
-          <ModeArt mode="cover-confusion" size={22} /> {t('modes.cover-confusion.banner')}
+          <ModeArt mode="cover-confusion" size={22} />{' '}
+          {t('modes.cover-confusion.banner')}
         </span>
         <span className="text-[10px] font-black uppercase tracking-widest text-purple-400/80">
           {variation === 'who-is-it'
@@ -145,7 +162,9 @@ export function CoverConfusionMode({
         songPack={question.context.pack ?? undefined}
         youtubeLink={playLink}
         youtubeAlternatives={
-          question.media.coverLink ? undefined : question.media.youtubeAlternatives
+          question.media.coverLink
+            ? undefined
+            : question.media.youtubeAlternatives
         }
         spotifyLink={question.media.spotify ?? undefined}
         spotifyFreePreview={question.media.spotifyFreePreview ?? undefined}
@@ -153,7 +172,7 @@ export function CoverConfusionMode({
         amazonPrimePreview={question.media.amazonPrimePreview ?? undefined}
         startSeconds={question.media.startSeconds}
         blurred={phase !== 'done'}
-      className="max-h-[170px]"
+        className="max-h-[170px]"
       />
       {question.media.coverLink && (
         <p className="text-[10px] text-center -mt-2 font-black uppercase text-[var(--color-accent)] animate-pulse">
@@ -194,7 +213,8 @@ export function CoverConfusionMode({
             <>
               <button
                 onClick={() => setPhase('self-assess')}
-                className="w-full py-5 rounded-3xl bg-[var(--color-accent)] font-black text-lg text-white shadow-xl shadow-[var(--color-accent)]/20 hover:scale-[1.02] active:scale-95 transition-all"
+                className="w-full py-5 rounded-3xl bg-[var(--color-accent)] font-black text-lg shadow-xl shadow-[var(--color-accent)]/20 hover:scale-[1.02] active:scale-95 transition-all"
+                style={{ color: 'var(--color-on-primary)' }}
               >
                 {t('modes.cover-confusion.knowIt', {
                   points: numberFormat.format(points),
@@ -208,11 +228,19 @@ export function CoverConfusionMode({
                 {hintsUsed < 2
                   ? t('modes.cover-confusion.getHint', {
                       points: numberFormat.format(
-                        Math.min(coverConfusionPoints(hintsUsed + 1), question.pointsPossible)
+                        Math.min(
+                          coverConfusionPoints(hintsUsed + 1),
+                          question.pointsPossible
+                        )
                       ),
                     })
                   : t('modes.cover-confusion.lastHint', {
-                      points: numberFormat.format(Math.min(coverConfusionPoints(3), question.pointsPossible)),
+                      points: numberFormat.format(
+                        Math.min(
+                          coverConfusionPoints(3),
+                          question.pointsPossible
+                        )
+                      ),
                     })}
               </button>
             </>
@@ -226,13 +254,15 @@ export function CoverConfusionMode({
               </h3>
               <div className="grid grid-cols-2 gap-4">
                 <button
-                  onClick={() => handleChoiceVariation(true)}
+                  aria-pressed={false}
+                  onClick={() => pickVariation(true)}
                   className="py-6 bg-blue-500 rounded-3xl font-black text-white shadow-lg active:scale-95 transition-all"
                 >
                   {t('modes.cover-confusion.coverButton')}
                 </button>
                 <button
-                  onClick={() => handleChoiceVariation(false)}
+                  aria-pressed={false}
+                  onClick={() => pickVariation(false)}
                   className="py-6 bg-purple-500 rounded-3xl font-black text-white shadow-lg active:scale-95 transition-all"
                 >
                   {t('modes.cover-confusion.originalButton')}
@@ -269,13 +299,13 @@ export function CoverConfusionMode({
             </p>
             <div className="flex gap-4">
               <button
-                onClick={() => handleSelfAssess(true)}
+                onClick={() => selfAssess(true)}
                 className="flex-1 py-4 bg-green-500 rounded-2xl font-black text-white shadow-lg shadow-green-500/20 active:scale-95 transition-all"
               >
                 {t('modes.cover-confusion.yes')}
               </button>
               <button
-                onClick={() => handleSelfAssess(false)}
+                onClick={() => selfAssess(false)}
                 className="flex-1 py-4 bg-red-500 rounded-2xl font-black text-white shadow-lg shadow-red-500/20 active:scale-95 transition-all"
               >
                 {t('modes.cover-confusion.no')}
@@ -298,7 +328,8 @@ export function CoverConfusionMode({
           {choiceOptions.map((artist) => (
             <button
               key={artist}
-              onClick={() => handleChoice(artist)}
+              aria-pressed={false}
+              onClick={() => pickArtist(artist)}
               className="w-full py-4 px-6 rounded-2xl border-2 border-white/10 bg-white/5 font-black text-sm hover:border-[var(--color-accent)] hover:bg-[var(--color-accent)]/10 transition-all active:scale-95"
             >
               {artist}
@@ -346,13 +377,17 @@ export function CoverConfusionMode({
 
       {/* ── Footer: WEITER after done ─────────────────────────────── */}
       {phase === 'done' && onReveal && (
-        <GameAction phase="question" compactLabel={t('game.page.continueButton')}>
-            <button
-              onClick={onReveal}
-              className="w-full py-5 rounded-3xl font-black text-lg bg-[var(--color-accent)] text-white shadow-2xl active:scale-95 transition-all"
-            >
-              {t('modes.continue')}
-            </button>
+        <GameAction
+          phase="question"
+          compactLabel={t('game.page.continueButton')}
+        >
+          <button
+            onClick={onReveal}
+            className="w-full py-5 rounded-3xl font-black text-lg bg-[var(--color-accent)] shadow-2xl active:scale-95 transition-all"
+            style={{ color: 'var(--color-on-primary)' }}
+          >
+            {t('modes.continue')}
+          </button>
         </GameAction>
       )}
     </div>

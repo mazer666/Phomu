@@ -138,15 +138,18 @@ export function QuestionPhase({
           animate={{ opacity: 1 }}
           transition={{ delay: 0.5 }}
         >
-          <GameAction phase="question" compactLabel={t('game.page.revealButton')}>
-          <button
-            onClick={onReveal}
-            className="px-8 py-3 rounded-xl font-bold border opacity-70 hover:opacity-100
-                       transition-opacity text-sm"
-            style={{ borderColor: 'var(--color-border)' }}
+          <GameAction
+            phase="question"
+            compactLabel={t('game.page.revealButton')}
           >
-            {t('game.question.allDoneReveal')}
-          </button>
+            <button
+              onClick={onReveal}
+              className="px-8 py-3 rounded-xl font-bold border opacity-70 hover:opacity-100
+                       transition-opacity text-sm"
+              style={{ borderColor: 'var(--color-border)' }}
+            >
+              {t('game.question.allDoneReveal')}
+            </button>
           </GameAction>
         </motion.div>
       )}
@@ -155,7 +158,7 @@ export function QuestionPhase({
       {onReroll && currentMode !== 'timeline' && (
         <button
           onClick={onReroll}
-          className="mt-3 mb-2 px-5 py-3 rounded-xl border border-white/10 text-[10px] font-black uppercase tracking-widest text-white/40 hover:text-white/80 hover:bg-white/5 hover:border-white/20 transition-all min-h-[44px]"
+          className="mt-3 mb-2 px-5 py-3 rounded-xl border border-[var(--color-border)] text-[10px] font-black uppercase tracking-widest text-[var(--color-text-secondary)] hover:text-[var(--color-text)] hover:bg-[var(--color-bg-card)] transition-all min-h-[44px]"
         >
           {t('game.question.reroll')}
         </button>

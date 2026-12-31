@@ -8,13 +8,38 @@
  * and the two main entry points: Quick Start and Customize.
  */
 import { useTranslation } from 'react-i18next';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useGameStore } from '@/stores/game-store';
+import { DEFAULT_GAME_CONFIG } from '@/config/default-game-config';
+import { PHOMU_CONFIG } from '@/config/game-config';
+import {
+  PLAYER_COLORS,
+  PLAYER_STICKERS,
+} from '@/components/lobby/lobby-options';
 
 export default function HomePage() {
   const { t } = useTranslation();
   const router = useRouter();
+  const prefersReducedMotion = useReducedMotion();
+  const { players, setConfig, addPlayer } = useGameStore();
+
+  const handleQuickStart = () => {
+    setConfig(DEFAULT_GAME_CONFIG);
+    for (
+      let index = players.length;
+      index < PHOMU_CONFIG.MIN_PLAYERS;
+      index += 1
+    ) {
+      addPlayer(
+        t('lobby.defaultPlayerName', { count: index + 1 }),
+        PLAYER_STICKERS[index % PLAYER_STICKERS.length],
+        PLAYER_COLORS[index % PLAYER_COLORS.length]
+      );
+    }
+    router.push('/lobby?quick=1');
+  };
 
   return (
     <main
@@ -24,9 +49,13 @@ export default function HomePage() {
       {/* Hero section with animated entrance */}
       <motion.div
         className="flex flex-col items-center text-center"
-        initial={{ opacity: 0, y: 30 }}
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, ease: 'easeOut' }}
+        transition={
+          prefersReducedMotion
+            ? { duration: 0 }
+            : { duration: 0.6, ease: 'easeOut' }
+        }
       >
         {/* Logo / Title */}
         <h1
@@ -46,18 +75,25 @@ export default function HomePage() {
       {/* Action buttons */}
       <motion.div
         className="mt-12 flex flex-col gap-4 sm:flex-row sm:gap-6"
-        initial={{ opacity: 0, y: 20 }}
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, delay: 0.3, ease: 'easeOut' }}
+        transition={
+          prefersReducedMotion
+            ? { duration: 0 }
+            : { duration: 0.6, delay: 0.3, ease: 'easeOut' }
+        }
       >
         {/* Quick Start button */}
         <button
-          onClick={() => router.push('/lobby')}
-          className="group relative min-w-[220px] cursor-pointer rounded-xl px-8 py-4 text-lg font-bold text-white shadow-lg transition-transform hover:scale-105 active:scale-95"
-          style={{ backgroundColor: 'var(--color-primary)' }}
+          onClick={handleQuickStart}
+          className="group relative min-w-[220px] min-h-[44px] cursor-pointer rounded-xl px-8 py-4 text-lg font-bold shadow-lg transition-transform hover:scale-105 active:scale-95"
+          style={{
+            backgroundColor: 'var(--color-primary)',
+            color: 'var(--color-on-primary)',
+          }}
         >
           <span className="block text-xl">{t('landing.quickStart')}</span>
-          <span className="block text-sm font-normal opacity-80">
+          <span className="block text-sm font-normal opacity-90">
             {t('landing.quickStartDesc')}
           </span>
         </button>
@@ -65,7 +101,7 @@ export default function HomePage() {
         {/* Customize button */}
         <button
           onClick={() => router.push('/lobby')}
-          className="group relative min-w-[220px] cursor-pointer rounded-xl px-8 py-4 text-lg font-bold shadow-lg transition-transform hover:scale-105 active:scale-95"
+          className="group relative min-w-[220px] min-h-[44px] cursor-pointer rounded-xl px-8 py-4 text-lg font-bold shadow-lg transition-transform hover:scale-105 active:scale-95"
           style={{
             backgroundColor: 'var(--color-bg-card)',
             color: 'var(--color-text)',
@@ -86,29 +122,31 @@ export default function HomePage() {
       <motion.div
         className="mt-16 max-w-full text-sm text-center space-y-2"
         style={{ color: 'var(--color-text-secondary)' }}
-        initial={{ opacity: 0 }}
+        initial={prefersReducedMotion ? false : { opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ duration: 0.6, delay: 0.6 }}
+        transition={
+          prefersReducedMotion ? { duration: 0 } : { duration: 0.6, delay: 0.6 }
+        }
       >
         <p>{t('landing.footerTagline')}</p>
-        <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-xs">
+        <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs">
           <Link
             href="/guide"
-            className="underline hover:opacity-100 opacity-80"
+            className="min-h-[44px] inline-flex items-center px-2 underline hover:opacity-100"
           >
             {t('landing.footerGuide')}
           </Link>
-          <span>&middot;</span>
+          <span aria-hidden="true">&middot;</span>
           <Link
             href="/privacy"
-            className="underline hover:opacity-100 opacity-80"
+            className="min-h-[44px] inline-flex items-center px-2 underline hover:opacity-100"
           >
             {t('common.privacyNotice')}
           </Link>
-          <span>&middot;</span>
+          <span aria-hidden="true">&middot;</span>
           <Link
             href="/terms"
-            className="underline hover:opacity-100 opacity-80"
+            className="min-h-[44px] inline-flex items-center px-2 underline hover:opacity-100"
           >
             {t('landing.footerTerms')}
           </Link>

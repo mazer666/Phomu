@@ -11,7 +11,7 @@
 'use client';
 
 import { Icon } from '@/components/art/Icon';
-import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
@@ -73,15 +73,20 @@ interface TimerCountdownProps {
 function TimerCountdown({ initialSeconds, onTimeUp }: TimerCountdownProps) {
   const { t } = useTranslation();
   const [secondsLeft, setSecondsLeft] = useState(initialSeconds);
+  const onTimeUpRef = useRef(onTimeUp);
+
+  useEffect(() => {
+    onTimeUpRef.current = onTimeUp;
+  }, [onTimeUp]);
 
   useEffect(() => {
     if (secondsLeft <= 0) {
-      onTimeUp?.();
+      onTimeUpRef.current?.();
       return;
     }
     const timer = setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
     return () => clearTimeout(timer);
-  }, [secondsLeft, onTimeUp]);
+  }, [secondsLeft]);
 
   const timerColor =
     secondsLeft > 20
@@ -92,6 +97,7 @@ function TimerCountdown({ initialSeconds, onTimeUp }: TimerCountdownProps) {
 
   return (
     <div
+      role="timer"
       className="text-3xl font-black tabular-nums min-w-[2.5ch] text-right"
       style={{
         color: timerColor,
@@ -141,6 +147,8 @@ export function GameHeader({
     });
   }, [roundNumber, targetLabel, t]);
 
+  const clampedProgress = Math.min(100, Math.max(0, progressPercentage));
+
   return (
     <header
       className="flex flex-col sticky top-0 z-40 backdrop-blur-md pt-safe"
@@ -150,11 +158,22 @@ export function GameHeader({
       }}
     >
       {/* Subtle Progress Bar */}
-      <div className="w-full h-[3px] bg-white/10 overflow-hidden">
+      <div
+        role="progressbar"
+        aria-valuenow={clampedProgress}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-label={t('game.header.progress')}
+        className="w-full h-[3px] overflow-hidden"
+        style={{
+          backgroundColor: 'var(--color-bg-card)',
+          borderBottom: '1px solid var(--color-border)',
+        }}
+      >
         <motion.div
           initial={{ width: 0 }}
           animate={{
-            width: `${Math.min(100, Math.max(0, progressPercentage))}%`,
+            width: `${clampedProgress}%`,
           }}
           transition={{ duration: 0.8, ease: 'easeOut' }}
           className="h-full"
@@ -202,17 +221,27 @@ export function GameHeader({
                   color: '#fff',
                 }}
               >
-                <PlayerSticker kind={pilotAvatar} size={28} />
+                <PlayerSticker
+                  kind={pilotAvatar}
+                  color={pilotColor}
+                  size={24}
+                />
               </div>
               <div className="flex flex-col min-w-0">
-                <span className="text-[11px] font-black uppercase tracking-widest text-white/40 leading-none mb-0.5">
+                <span
+                  className="text-[11px] font-black uppercase tracking-widest leading-none mb-0.5"
+                  style={{ color: 'var(--color-text-secondary)' }}
+                >
                   {t('game.header.pilotLabel')}
                 </span>
                 <span className="text-xs font-black truncate">{pilotName}</span>
               </div>
             </div>
           ) : (
-            <div className="text-xs font-black uppercase tracking-widest opacity-20">
+            <div
+              className="text-xs font-black uppercase tracking-widest"
+              style={{ color: 'var(--color-text-secondary)' }}
+            >
               {t('game.header.waiting')}
             </div>
           )}
