@@ -32,15 +32,15 @@ export default defineConfig({
         'src/i18n/locales/**',
         'src/i18n/variant-keys.ts',
       ],
-      // Measured with Node 26 + localStorage polyfill:
-      //   thresholds ratcheted to 55 / 50 / 49 / 55.
+      // Measured: 79.76 % | 74.02 % | 76.10 % | 80.72 %:
+      //   thresholds ratcheted to 75 / 70 / 72 / 77.
       // Thresholds sit safely below the measured values so ordinary
       // development does not trip the gate while preventing regression.
       thresholds: {
-        statements: 55,
-        branches: 50,
-        functions: 49,
-        lines: 55,
+        statements: 75,
+        branches: 70,
+        functions: 72,
+        lines: 77,
       },
     },
   },
