@@ -22,7 +22,7 @@
 | Command | Result | Source |
 | --- | --- | --- |
 | `npm run typecheck` | green (exit 0) | `tsc --noEmit` |
-| `npm run lint` | 0 errors, 2 warnings (exit 0) | `eslint .` |
+| `npm run lint` | 0 errors, 0 warnings (exit 0) | `eslint .` |
 | `npx vitest run` | 118 test files / 725 tests passed | `vitest.config.ts` |
 | `npm run validate-catalog` | 135 pack files, 1,615 songs, 0 schema errors, 126 warnings, 0 duplicate groups, 4 permitted duplicates, 0 missing years (1950-2026) | `src/utils/validate-song-catalog.ts` |
 | `node scripts/check-i18n-completeness.mjs --count` | 0 literal texts across 89 files (exit 0) | `scripts/check-i18n-completeness.mjs` |
