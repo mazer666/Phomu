@@ -1,5 +1,6 @@
 package de.phomu
 
+import de.phomu.browse.BrowseFilters
 import de.phomu.browse.BrowseViewModel
 import de.phomu.catalogue.AssetReader
 import de.phomu.catalogue.CatalogueRepository
@@ -146,5 +147,62 @@ class BrowseViewModelTest {
         assertFalse(state.isLoading)
         assertNotNull(state.failure)
         assertTrue(state.songs.isEmpty())
+    }
+
+    @Test
+    fun load_sets_failure_when_catalogue_open_throws() = runTest {
+        bridge.openCatalogueFailure = PhomuException.InvalidConfiguration(
+            code = 1001.toUShort(),
+            messageKey = "errors.invalidConfig",
+            context = emptyMap(),
+        )
+
+        viewModel.load()
+
+        val state = viewModel.state.value
+        assertFalse(state.isLoading)
+        assertEquals("errors.invalidConfig", state.failure?.messageKey)
+        assertTrue(state.songs.isEmpty())
+    }
+
+    @Test
+    fun togglePack_removes_pack_when_toggled_off() = runTest {
+        viewModel.load()
+
+        viewModel.togglePack("pack-pop")
+        assertEquals(setOf("pack-pop"), viewModel.state.value.selectedPackIds)
+        assertEquals(listOf("song-thriller"), viewModel.state.value.songs.map { it.id })
+
+        viewModel.togglePack("pack-pop")
+        assertTrue(viewModel.state.value.selectedPackIds.isEmpty())
+        assertEquals(listOf("song-bohemian", "song-thriller"), viewModel.state.value.songs.map { it.id })
+    }
+
+    @Test
+    fun setQuery_matches_id_and_supportedModes_case_insensitively() = runTest {
+        viewModel.load()
+
+        viewModel.setQuery("  SONG-BOHEMIAN  ")
+        assertEquals(listOf("song-bohemian"), viewModel.state.value.songs.map { it.id })
+
+        viewModel.setQuery("VIBE-CHECK")
+        assertEquals(listOf("song-thriller"), viewModel.state.value.songs.map { it.id })
+    }
+
+    @Test
+    fun browseFilters_matches_requires_all_active_filters_to_hold() {
+        val filters = BrowseFilters(
+            query = "bohemian",
+            packIds = setOf("pack-rock"),
+            difficulty = "easy",
+            onlyQrCompatible = true,
+            onlyWithLyrics = true,
+        )
+
+        assertTrue(filters.matches(sampleEntries[0]))
+        assertFalse(filters.matches(sampleEntries[1]))
+        assertFalse(filters.copy(difficulty = "hard").matches(sampleEntries[0]))
+        assertFalse(filters.copy(packIds = setOf("pack-pop")).matches(sampleEntries[0]))
+        assertFalse(filters.copy(query = "thriller").matches(sampleEntries[0]))
     }
 }

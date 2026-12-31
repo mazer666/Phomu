@@ -4,9 +4,13 @@ import de.phomu.bridge.BridgeVocabulary
 import de.phomu.catalogue.AssetReader
 import de.phomu.catalogue.CatalogueRepository
 import de.phomu.game.GameController
+import de.phomu.lobby.LobbyPlayer
+import de.phomu.lobby.LobbyTeam
+import de.phomu.lobby.LobbyUiState
 import de.phomu.lobby.LobbyViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -192,5 +196,73 @@ class LobbyViewModelTest {
         assertEquals(PhomuQrIntent.Unknown("not-a-phomu-qr"), unknownIntent)
         assertEquals("errors.invalidDraw", viewModel.state.value.failure?.messageKey)
         assertEquals("not-a-phomu-qr", viewModel.state.value.failure?.context?.get("raw"))
+    }
+
+    @Test
+    fun loadCatalogue_sets_failure_when_openCatalogue_throws() = runTest {
+        bridge.openCatalogueFailure = PhomuException.InvalidConfiguration(
+            code = 1001.toUShort(),
+            messageKey = "errors.invalidConfig",
+            context = emptyMap(),
+        )
+
+        viewModel.loadCatalogue()
+
+        val state = viewModel.state.value
+        assertFalse(state.isLoading)
+        assertEquals("errors.invalidConfig", state.failure?.messageKey)
+        assertTrue(state.packs.isEmpty())
+    }
+
+    @Test
+    fun selection_setters_update_teamMode_endingCondition_difficulty_and_targetPoints() {
+        viewModel.selectTeamMode(BridgeVocabulary.TEAM_MODE_FIXED)
+        viewModel.selectEndingCondition(BridgeVocabulary.ENDING_CONDITION_ROUNDS)
+        viewModel.selectDifficulty(BridgeVocabulary.DIFFICULTY_HARD)
+        viewModel.selectTargetPoints(25L)
+
+        val state = viewModel.state.value
+        assertEquals(BridgeVocabulary.TEAM_MODE_FIXED, state.teamMode)
+        assertEquals(BridgeVocabulary.ENDING_CONDITION_ROUNDS, state.endingCondition)
+        assertEquals(BridgeVocabulary.DIFFICULTY_HARD, state.difficulty)
+        assertEquals(25L, state.targetPoints)
+    }
+
+    @Test
+    fun removePlayer_removes_player_from_all_team_memberships() {
+        @Suppress("UNCHECKED_CAST")
+        val stateField = LobbyViewModel::class.java.getDeclaredField("mutableState").apply {
+            isAccessible = true
+        }
+        val mutableState = stateField.get(viewModel) as MutableStateFlow<LobbyUiState>
+        mutableState.value = mutableState.value.copy(
+            players = listOf(
+                LobbyPlayer(id = "player-1", name = "Alex", teamId = "team-a"),
+                LobbyPlayer(id = "player-2", name = "Sam", teamId = "team-a"),
+            ),
+            teams = listOf(
+                LobbyTeam(id = "team-a", name = "Team A", playerIds = listOf("player-1", "player-2")),
+            ),
+        )
+
+        viewModel.removePlayer("player-1")
+
+        assertEquals(listOf("player-2"), viewModel.state.value.players.map { it.id })
+        assertEquals(listOf("player-2"), viewModel.state.value.teams.single().playerIds)
+    }
+
+    @Test
+    fun handleScannedQr_returns_null_and_sets_failure_when_bridge_throws_PhomuException() {
+        bridge.qrIntentFailure = PhomuException.InvalidDraw(
+            code = 1010.toUShort(),
+            messageKey = "errors.invalidDraw",
+            context = mapOf("raw" to "bad-qr"),
+        )
+
+        val intent = viewModel.handleScannedQr("bad-qr")
+
+        assertNull(intent)
+        assertEquals("errors.invalidDraw", viewModel.state.value.failure?.messageKey)
+        assertEquals("bad-qr", viewModel.state.value.failure?.context?.get("raw"))
     }
 }

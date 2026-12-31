@@ -1,5 +1,7 @@
 package de.phomu
 
+import de.phomu.bridge.BridgeVocabulary
+import de.phomu.bridge.GameBridge
 import de.phomu.config.GameConfigFactory
 import de.phomu.game.GameController
 import de.phomu.game.GamePhase
@@ -15,11 +17,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.phomu.bridge.PhomuException
+import org.phomu.bridge.PhomuMediaOutcomeDecision
 import org.phomu.bridge.PhomuPlayerScore
 import org.phomu.bridge.PhomuRoundView
+import org.phomu.bridge.PhomuSessionHandle
 import org.phomu.bridge.PhomuSessionSnapshot
 
 /**
@@ -429,6 +434,83 @@ class RoundJourneyTest {
 
         assertFalse("restore fails on corrupted state", restoringController.restore(null))
         assertNull("corrupted state is cleared", persistence.load())
+    }
+
+    @Test
+    fun drawById_opens_question_phase_for_specific_song() {
+        controller.start(GameConfigFactory.create(listOf("timeline"), listOf("pack-one")), emptyList(), emptyList(), null)
+        assertNull(controller.drawById("song-one"))
+        assertEquals(GamePhase.Question, controller.state.value.phase)
+        assertTrue(bridge.commands.contains("drawById:song-one"))
+    }
+
+    @Test
+    fun addTimelineYear_and_removeTimelineYear_update_state_timeline() {
+        controller.start(GameConfigFactory.create(listOf("timeline"), listOf("pack-one")), emptyList(), emptyList(), null)
+        assertNull(controller.addTimelineYear(1995))
+        assertTrue(bridge.commands.contains("addTimelineYear:1995"))
+        assertEquals(listOf(1970, 1980, 1995), controller.state.value.timelineYears)
+
+        assertNull(controller.removeTimelineYear(1980))
+        assertTrue(bridge.commands.contains("removeTimelineYear:1980"))
+        assertEquals(listOf(1970, 1995), controller.state.value.timelineYears)
+    }
+
+    @Test
+    fun useCheat_and_decadeHint_forward_to_bridge_when_started() {
+        assertNull(controller.decadeHint())
+        controller.start(GameConfigFactory.create(listOf("timeline"), listOf("pack-one")), emptyList(), emptyList(), null)
+        assertNull(controller.useCheat("decade-hint"))
+        assertTrue(bridge.commands.contains("cheat:decade-hint"))
+        assertEquals(1980, controller.decadeHint())
+        assertTrue(bridge.commands.contains("decadeHint"))
+    }
+
+    @Test
+    fun end_transitions_to_finished_and_clearPersistedSession_wipes_storage() = runTest {
+        val persistence = InMemorySessionPersistence(initial = """{"version":1}""")
+        val managed = GameController(bridge = bridge, now = { 1_000L }, seed = { 42L }, persistence = persistence)
+        managed.start(GameConfigFactory.create(listOf("timeline"), listOf("pack-one")), emptyList(), emptyList(), null)
+
+        assertNull(managed.end())
+        assertTrue(bridge.commands.contains("end"))
+        assertEquals(GamePhase.Finished, managed.state.value.phase)
+        assertTrue(managed.state.value.isGameOver)
+
+        managed.clearPersistedSession()
+        assertNull(persistence.load())
+    }
+
+    @Test
+    fun commands_requiring_session_throw_IllegalStateException_before_start() {
+        assertThrows(IllegalStateException::class.java) { controller.draw() }
+        assertThrows(IllegalStateException::class.java) { controller.drawById("song-one") }
+        assertThrows(IllegalStateException::class.java) { controller.end() }
+    }
+
+    @Test
+    fun reportMediaOutcome_handles_null_handle_and_PhomuException() {
+        assertNull(controller.reportMediaOutcome(0, BridgeVocabulary.MEDIA_OUTCOME_UNAVAILABLE))
+        assertFalse(bridge.commands.any { it.startsWith("reportMediaOutcome:") })
+
+        val failingBridge = object : GameBridge by bridge {
+            override fun reportMediaOutcome(
+                handle: PhomuSessionHandle,
+                candidateIndex: Int,
+                outcome: String,
+            ): PhomuMediaOutcomeDecision {
+                throw PhomuException.MediaFailed(
+                    code = 1303.toUShort(),
+                    messageKey = "errors.mediaFailed",
+                    context = emptyMap(),
+                )
+            }
+        }
+        val failingController = GameController(bridge = failingBridge, now = { 1_000L }, seed = { 42L })
+        failingController.start(GameConfigFactory.create(listOf("timeline"), listOf("pack-one")), emptyList(), emptyList(), null)
+
+        assertNull(failingController.reportMediaOutcome(0, BridgeVocabulary.MEDIA_OUTCOME_FAILED))
+        assertEquals("errors.mediaFailed", failingController.state.value.failure?.messageKey)
     }
 
     private class InMemorySessionPersistence(initial: String? = null) : SessionPersistence {
