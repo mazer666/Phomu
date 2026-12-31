@@ -182,6 +182,24 @@ describe('the session of the core', () => {
     expect(useGameStore.getState().error).toBeNull();
   });
 
+  it('keeps the failure of the core when a draw fails after it', async () => {
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    core.openSession.mockRejectedValue(new Error('CoreError: session refused'));
+    core.drawRandom.mockRejectedValue(
+      new Error('CoreError: no game is running')
+    );
+
+    await mountHook(root);
+    await run(() => commandsOf().drawCard());
+
+    // WHY: the session is missing — the draw cannot work. The player sees
+    // the cause of the failure and not the symptom of the draw.
+    expect(useGameStore.getState().error).toBe('game.error.coreUnavailable');
+    consoleError.mockRestore();
+  });
+
   it('does not persist the failure of the session', async () => {
     core.openSession.mockRejectedValue(new Error('CoreError: session refused'));
 

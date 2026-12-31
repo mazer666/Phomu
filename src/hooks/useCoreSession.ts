@@ -89,8 +89,11 @@ export function useCoreRound(): CoreRound {
   // when the session finally opens. The round then stands in the drawing
   // phase without a visible reason.
   const sessionReadyPromiseRef = useRef<Promise<void> | null>(null);
-  // WHY the flag: a session that could not be opened must not be reported a
-  // second time as a failed draw — the player sees the failure of the core.
+  // WHY the flag is not a lock: a failure belongs to the step that failed.
+  // A later step may work again — the base may have recovered — and its
+  // success clears the message. The flag therefore decides only which
+  // failure the player sees: the failure of the core, and not the secondary
+  // failure of a draw that the missing session caused.
   const sessionFailedRef = useRef(false);
 
   // The core prepares a pack-aware timeline before drawing. The shell reads
@@ -151,7 +154,6 @@ export function useCoreRound(): CoreRound {
       if (sessionReadyPromiseRef.current) {
         await sessionReadyPromiseRef.current;
       }
-      if (sessionFailedRef.current) return;
       const state = useGameStore.getState();
       let question: RoundQuestion;
       if (state.quickSongId) {
@@ -175,10 +177,20 @@ export function useCoreRound(): CoreRound {
         setQuestion(question, 'random');
       }
       useGameStore.getState().initTimeline(question.context.timelineYears);
+      // WHY the flag is cleared: the base answered — it is there. A later
+      // failure is a failure of its own, and not of the session.
+      sessionFailedRef.current = false;
       clearError();
     } catch (failure) {
       console.error('the song could not be drawn', failure);
-      setError(GAME_ERROR_KEYS.drawFailed);
+      // WHY the failure of the core: a session that could not be opened
+      // makes every draw of the base fail. The player sees the cause — the
+      // game could not be started — and not the symptom of the draw.
+      setError(
+        sessionFailedRef.current
+          ? GAME_ERROR_KEYS.coreUnavailable
+          : GAME_ERROR_KEYS.drawFailed
+      );
     }
   }, [setQuestion, setError, clearError]);
 
@@ -243,16 +255,20 @@ export function useCoreRound(): CoreRound {
       if (sessionReadyPromiseRef.current) {
         await sessionReadyPromiseRef.current;
       }
-      if (sessionFailedRef.current) return;
       const view = await skipBrokenSongInBase();
       if (view.mode) {
         setCurrentMode(view.mode);
       }
       skipBrokenSongInShell();
+      sessionFailedRef.current = false;
       clearError();
     } catch (failure) {
       console.error('the broken song could not be skipped', failure);
-      setError(GAME_ERROR_KEYS.drawFailed);
+      setError(
+        sessionFailedRef.current
+          ? GAME_ERROR_KEYS.coreUnavailable
+          : GAME_ERROR_KEYS.drawFailed
+      );
     }
   }, [setCurrentMode, setError, clearError, skipBrokenSongInShell]);
 

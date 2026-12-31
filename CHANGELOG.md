@@ -64,6 +64,14 @@ document state, not as a version history.
   `text-transform` to the `innerText` of the page. A leak that is set in
   capitals is a leak.
 
+### Fixed — The failure of the session does not block the game any longer
+
+- A session of the core that could not be opened no longer locks the round:
+  the commands of the round run again, a step that works clears the message of
+  the failure, and a step that fails names the cause — the game could not be
+  started — instead of the symptom of the draw that the missing session
+  caused (`src/hooks/useCoreSession.ts`).
+
 ### Fixed — The projector spec measures the session it claims to measure
 
 - The seed of `e2e/error-states.spec.ts` read the marker of the seed from the
