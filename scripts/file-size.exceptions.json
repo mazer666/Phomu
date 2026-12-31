@@ -10,11 +10,5 @@
   "schemaVersion": 1,
   "softLimit": 400,
   "hardLimit": 550,
-  "exceptions": {
-    "src/components/game/MusicPlayer.tsx": {
-      "lines": 515,
-      "reason": "MusicPlayer (GAP-007, QA-09 item 2.2): extract one provider adapter per provider.",
-      "history": "The exception was introduced with 630 lines; the file grew by 153 lines before the gate was able to fail (QA-ARC-001)."
-    }
-  }
+  "exceptions": {}
 }

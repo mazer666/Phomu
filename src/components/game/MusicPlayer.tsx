@@ -2,7 +2,6 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useGameStore } from '@/stores/game-store';
 import { skipBrokenSong as skipBrokenSongInCore } from './music/skip-song';
@@ -15,17 +14,8 @@ import {
   extractYouTubeId,
   providerTrackUrl,
 } from './music/media-links';
-import {
-  EMPTY_REPORT_STORAGE,
-  HOUR_MS,
-  MAX_REPORTS_PER_HOUR,
-  buildMissingReportPayload,
-  evaluateMissingReport,
-  missingReportBody,
-  missingReportTitle,
-  type ReportStatus,
-} from './music/missing-report';
-import { Icon } from '@/components/art/Icon';
+import { useMissingReport } from './music/use-missing-report';
+import { MusicPlayerErrorView } from './music/MusicPlayerErrorView';
 import { SwipeToShow } from './music/SwipeToShow';
 import { MusicPlayerDialog } from './music/MusicPlayerDialog';
 import { TapToPlayOverlay } from './music/TapToPlayOverlay';
@@ -124,7 +114,18 @@ export function MusicPlayer({
   const [videoIndex, setVideoIndex] = useState(0);
   const videoId = fallbackQueue[videoIndex] ?? null;
 
-  const [reportStatus, setReportStatus] = useState<ReportStatus>('idle');
+  const { reportStatus, handleReportMissing } = useMissingReport({
+    songId,
+    songTitle,
+    songArtist,
+    songPack,
+    preferredMusicProvider,
+    youtubeLink,
+    spotifyLink,
+    spotifyFreePreview,
+    amazonMusicLink,
+    amazonPrimePreview,
+  });
   const spotifyFreeAudioRef = useRef<HTMLAudioElement | null>(null);
   const amazonPrimeAudioRef = useRef<HTMLAudioElement | null>(null);
   const spotifyTrackId = useMemo(
@@ -147,88 +148,6 @@ export function MusicPlayer({
     (preferredMusicProvider === 'amazon-music' ||
       preferredMusicProvider === 'amazon-music-premium') &&
     !!amazonTrackId;
-
-  const handleReportMissing = useCallback(() => {
-    if (typeof window === 'undefined' || !songId) return;
-    const DEVICE_KEY = 'phomu-device-id';
-    const REPORT_KEY = 'phomu-missing-report-state-v1';
-
-    const deviceId = localStorage.getItem(DEVICE_KEY) ?? crypto.randomUUID();
-    localStorage.setItem(DEVICE_KEY, deviceId);
-
-    const now = Date.now();
-    const raw = localStorage.getItem(REPORT_KEY);
-    const parsed = raw
-      ? (JSON.parse(raw) as {
-          timestamps: number[];
-          songs: Record<string, number>;
-        })
-      : EMPTY_REPORT_STORAGE;
-
-    const decision = evaluateMissingReport(parsed, songId, now);
-    if (decision.kind === 'duplicate') {
-      setReportStatus('duplicate');
-      return;
-    }
-    if (decision.kind === 'rate-limited') {
-      setReportStatus('rate-limited');
-      return;
-    }
-
-    const region = (
-      navigator.language.split('-')[1] ?? 'unknown'
-    ).toUpperCase();
-    const issuePayload = buildMissingReportPayload({
-      songId,
-      songTitle,
-      songArtist,
-      songPack,
-      preferredMusicProvider,
-      hasYoutube: !!youtubeLink,
-      hasSpotify: !!spotifyLink,
-      hasSpotifyFreePreview: !!spotifyFreePreview,
-      hasAmazonMusic: !!amazonMusicLink,
-      hasAmazonPrimePreview: !!amazonPrimePreview,
-      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      locale: navigator.language,
-      region,
-      deviceId,
-      now,
-    });
-
-    const issueUrlBase = process.env.NEXT_PUBLIC_GITHUB_ISSUE_URL;
-    if (issueUrlBase) {
-      const issueUrl = new URL(issueUrlBase);
-      issueUrl.searchParams.set('title', missingReportTitle(issuePayload));
-      issueUrl.searchParams.set('body', missingReportBody(issuePayload));
-      window.open(issueUrl.toString(), '_blank', 'noopener,noreferrer');
-    } else {
-      void navigator.clipboard?.writeText(
-        JSON.stringify(issuePayload, null, 2)
-      );
-    }
-
-    const recent = parsed.timestamps.filter((ts) => now - ts < HOUR_MS);
-    localStorage.setItem(
-      REPORT_KEY,
-      JSON.stringify({
-        timestamps: [...recent, now],
-        songs: { ...parsed.songs, [songId]: now },
-      })
-    );
-    setReportStatus('sent');
-  }, [
-    amazonMusicLink,
-    amazonPrimePreview,
-    preferredMusicProvider,
-    songArtist,
-    songId,
-    songPack,
-    songTitle,
-    spotifyFreePreview,
-    spotifyLink,
-    youtubeLink,
-  ]);
 
   // WHY the core is asked first: the core holds the phase of the round. The
   // helper does both — the core moves the round, the shell follows.
@@ -393,73 +312,17 @@ export function MusicPlayer({
         </div>
 
         {/* Error / Region Lock Overlay */}
-        <AnimatePresence>
-          {playerState === 'error' && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#121215] p-6 text-center"
-            >
-              <div className="w-16 h-16 bg-red-500/20 rounded-3xl flex items-center justify-center mb-4 border border-red-500/30">
-                <span className="text-3xl text-red-500">
-                  <Icon name="warning" size={20} />
-                </span>
-              </div>
-
-              <h2 className="text-xl font-black uppercase tracking-tight mb-1 text-red-500">
-                {t('game.music.lockedOrError')}
-              </h2>
-              <p className="text-xs text-white/40 max-w-sm mb-6 leading-relaxed">
-                {t('game.music.videoUnavailable')}
-              </p>
-
-              {fallbackQueue.length > 1 && (
-                <p className="text-[10px] text-white/30 mb-3 uppercase tracking-widest">
-                  {t('game.music.fallbacksTested', {
-                    current: Math.min(videoIndex + 1, fallbackQueue.length),
-                    total: fallbackQueue.length,
-                  })}
-                </p>
-              )}
-
-              {autoSkipCountdown !== null && (
-                <div className="mb-6 px-4 py-1.5 bg-red-500/20 text-red-400 text-[10px] font-black uppercase tracking-[0.2em] rounded-full animate-pulse border border-red-400/20">
-                  {t('game.music.skipIn', { seconds: autoSkipCountdown })}
-                </div>
-              )}
-
-              <div className="flex flex-col gap-3 w-full max-w-xs">
-                <button
-                  onClick={() => void skipTheSong()}
-                  className="w-full bg-[var(--color-accent)] text-white h-14 rounded-2xl font-black text-xs uppercase tracking-widest hover:scale-105 active:scale-95 transition-all shadow-xl shadow-[var(--color-accent)]/20"
-                >
-                  {t('game.music.skipNow')}
-                </button>
-
-                <button
-                  onClick={toggleDomain}
-                  className="w-full py-3 text-[10px] font-black uppercase tracking-widest text-white/30 hover:text-white transition-colors"
-                >
-                  {t('game.music.alternativePlayer', {
-                    variant: t(
-                      activeDomain === 'www.youtube.com'
-                        ? 'game.music.playerVariantMusic'
-                        : 'game.music.playerVariantStandard'
-                    ),
-                  })}
-                </button>
-
-                <button
-                  onClick={handleReportMissing}
-                  disabled={!songId}
-                  className="w-full py-2.5 rounded-xl border border-white/20 text-[10px] font-black uppercase tracking-widest text-white/70 disabled:opacity-30 hover:bg-white/10 transition-colors min-h-[44px]"
-                >
-                  {t('game.music.reportMissing')}
-                </button>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        <MusicPlayerErrorView
+          visible={playerState === 'error'}
+          fallbackCount={fallbackQueue.length}
+          videoIndex={videoIndex}
+          autoSkipCountdown={autoSkipCountdown}
+          isStandardYouTubeDomain={activeDomain === 'www.youtube.com'}
+          canReportMissing={!!songId}
+          onSkip={() => void skipTheSong()}
+          onToggleDomain={toggleDomain}
+          onReportMissing={handleReportMissing}
+        />
 
         {(preferredMusicProvider === 'spotify-free' ||
           preferredMusicProvider === 'spotify-premium' ||
