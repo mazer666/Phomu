@@ -64,6 +64,19 @@ document state, not as a version history.
   `text-transform` to the `innerText` of the page. A leak that is set in
   capitals is a leak.
 
+### Fixed — The projector spec measures the session it claims to measure
+
+- The seed of `e2e/error-states.spec.ts` read the marker of the seed from the
+  scope of the test file, but the script of the initialisation runs in the
+  browser and cannot see it: the reference threw a `ReferenceError`, the seed
+  never ran, and the quick game of the library started with the single default
+  player. The scoreboard of the projector therefore showed one player instead
+  of the three of the party. The marker now travels with the argument of the
+  script.
+- The spec now proves the session it reads: before the projector opens, the
+  saved session must carry the three players with their points and a running
+  round.
+
 ### Added — The web shell persists a session
 
 - Export `phomu_session_to_state` and `phomu_session_from_state` in the

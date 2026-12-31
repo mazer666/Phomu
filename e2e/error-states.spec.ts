@@ -458,11 +458,16 @@ test('the projector shows the live scoreboard — and never the song of the roun
   // state of the running game away and put the round back to zero. The
   // marker tells the seed that it has done its work; the language stays set
   // with every document, because it belongs to the page and not to the game.
+  //
+  // WHY the marker travels with the argument: the script of the
+  // initialisation runs in the browser, and it cannot see the constants of
+  // the test file — a reference to one throws a ReferenceError, and the seed
+  // never happens.
   await page.addInitScript(
-    ({ config, players }) => {
+    ({ config, players, marker }) => {
       localStorage.setItem('i18nextLng', 'en');
-      if (localStorage.getItem(SEED_MARKER)) return;
-      localStorage.setItem(SEED_MARKER, 'true');
+      if (localStorage.getItem(marker)) return;
+      localStorage.setItem(marker, 'true');
       localStorage.setItem(
         'phomu-game-state',
         JSON.stringify({
@@ -477,6 +482,7 @@ test('the projector shows the live scoreboard — and never the song of the roun
       );
     },
     {
+      marker: SEED_MARKER,
       config: {
         ...DEFAULT_GAME_CONFIG,
         selectedModes: ['timeline'],
@@ -514,20 +520,65 @@ test('the projector shows the live scoreboard — and never the song of the roun
   // opens before the round is saved shows a game that has not started yet —
   // and it keeps showing it. The test therefore waits until the round is in
   // the storage, before the second screen opens.
-  await expect
-    .poll(
-      async () =>
-        page.evaluate(() => {
-          const raw = localStorage.getItem('phomu-game-state');
-          if (!raw) return 0;
-          const saved = JSON.parse(raw) as {
-            state?: { currentRound?: number };
+  //
+  // WHY the players are checked as well: a session that runs without the
+  // three players of the party would still carry a round number — and the
+  // scoreboard of the second screen would show one player instead of three.
+  // The saved session must hold the players and their points, and the round
+  // must run.
+  const expectedPlayers = PROJECTOR_PLAYERS.map((player) => ({
+    id: player.id,
+    score: player.score,
+  }));
+  await page.waitForFunction(
+    (expected) => {
+      const raw = localStorage.getItem('phomu-game-state');
+      if (!raw) return false;
+      const saved = JSON.parse(raw) as {
+        state?: {
+          currentRound?: number;
+          players?: { id: string; score: number }[];
+        };
+      };
+      const state = saved.state;
+      if (!state) return false;
+      if ((state.currentRound ?? 0) <= 0) return false;
+      const players = (state.players ?? []).map((player) => ({
+        id: player.id,
+        score: player.score,
+      }));
+      return JSON.stringify(players) === JSON.stringify(expected);
+    },
+    expectedPlayers,
+    { timeout: 8_000 }
+  );
+
+  // The session that the projector will read is the session of the party:
+  // three players, three scores, a running round.
+  const savedSession = await page.evaluate(() => {
+    const raw = localStorage.getItem('phomu-game-state');
+    const saved = raw
+      ? (JSON.parse(raw) as {
+          state?: {
+            currentRound?: number;
+            players?: { id: string; name: string; score: number }[];
           };
-          return saved.state?.currentRound ?? 0;
-        }),
-      { timeout: 8_000 }
-    )
-    .toBeGreaterThan(0);
+        })
+      : null;
+    return {
+      currentRound: saved?.state?.currentRound ?? 0,
+      players: saved?.state?.players ?? [],
+    };
+  });
+  expect(savedSession.currentRound).toBeGreaterThan(0);
+  // The saved players carry more than the name and the points — the colour
+  // and the flags of the shell belong to them as well.
+  expect(savedSession.players).toMatchObject(
+    expectedPlayers.map((player) => ({
+      ...player,
+      name: PROJECTOR_PLAYERS.find((entry) => entry.id === player.id)!.name,
+    }))
+  );
 
   // The projector is the second screen of the party — it opens in a second
   // tab of the same browser and reads the same state.
