@@ -23,108 +23,21 @@
  * stayed silent is the round of the song of the fixture. Without the
  * reveal, a silently wrong song would pass the test.
  *
- * EXAMPLE: the Timeline mode draws "Back to the Future Theme" — the
+ * EXAMPLE: the Timeline mode draws "We Don't Talk About Bruno" — the
  * question phase names neither the title, nor the artist, nor the year
- * 1985, and the reveal names all three.
+ * 2021, and the reveal names all three.
  */
 import { test, expect, type Page } from '@playwright/test';
-import fs from 'node:fs';
-import path from 'node:path';
-import zlib from 'node:zlib';
 
 import { DEFAULT_GAME_CONFIG } from '../src/config/default-game-config';
+import en from '../src/i18n/locales/en.json';
+import {
+  ERA_PACK,
+  pickTimelineFixtureSong,
+  type CatalogueSong,
+} from './support/catalogue';
 import { setupGame, startGame } from './support/game';
-
-/** A song of the catalogue, as the built catalogue holds it. */
-interface CatalogueSong {
-  id: string;
-  title: string;
-  artist: string;
-  year: number;
-  packs: string[];
-  supportedModes: string[];
-}
-
-/**
- * The pack that provides the eras of the timeline.
- *
- * WHY a narrow pack: the eras of the timeline are the years of the songs
- * of the pack — a pack of the nineties carries no song of 1985.
- */
-const ERA_PACK = '90s Unplugged';
-
-/**
- * Reads the catalogue the core plays with — the built file, not the source
- * of the data.
- *
- * WHY the built file: it is the catalogue the core draws from, so the song
- * of the test is a song the core can draw.
- *
- * @returns The songs of the catalogue
- */
-function readCatalogue(): CatalogueSong[] {
-  const file = path.resolve(
-    __dirname,
-    '..',
-    'public',
-    'data',
-    'catalogue.json.gz'
-  );
-  const raw = zlib.gunzipSync(fs.readFileSync(file)).toString('utf8');
-  return (JSON.parse(raw) as { songs: CatalogueSong[] }).songs;
-}
-
-/**
- * The text of the interface of the product.
- *
- * WHY the text matters: a title that is a word of the interface would be
- * found on the screen for a reason that has nothing to do with the song —
- * the test would report a leak that is not one.
- *
- * @returns The translated texts of the product
- */
-function readInterfaceText(): string {
-  const locales = path.resolve(__dirname, '..', 'src', 'i18n', 'locales');
-  return ['en.json', 'de.json']
-    .map((file) => fs.readFileSync(path.join(locales, file), 'utf8'))
-    .join('\n');
-}
-
-/**
- * The song of the round — the song the test knows and the core draws.
- *
- * WHY the rules: the song has to support the Timeline mode, and its year
- * must not be one of the eras of the pack. The title and the artist have
- * to be long enough to be distinctive and must not be a word of the
- * interface.
- *
- * @returns The song of the fixture
- */
-function pickAntiSpoilerSong(): CatalogueSong {
-  const catalogue = readCatalogue();
-  const eraYears = new Set(
-    catalogue
-      .filter((song) => song.packs.includes(ERA_PACK))
-      .map((song) => song.year)
-  );
-  const interfaceText = readInterfaceText();
-  const song = catalogue.find(
-    (candidate) =>
-      !eraYears.has(candidate.year) &&
-      candidate.supportedModes.includes('timeline') &&
-      candidate.title.length >= 9 &&
-      candidate.artist.length >= 9 &&
-      !interfaceText.includes(candidate.title) &&
-      !interfaceText.includes(candidate.artist) &&
-      !interfaceText.includes(String(candidate.year))
-  );
-  if (!song) {
-    throw new Error(
-      'the catalogue holds no song that fits the anti-spoiler fixture'
-    );
-  }
-  return song;
-}
+import { accessibleNamesOf, productUrl, visibleTextOf } from './support/page';
 
 /**
  * Plays the song of the fixture: the library starts the round with it.
@@ -173,36 +86,19 @@ async function playSongOfFixture(
       language: 'en',
     }
   );
-  await page.goto(
-    `${(baseURL ?? 'http://127.0.0.1:3000').replace(/\/$/, '')}/browse`
-  );
+  await page.goto(`${productUrl(baseURL)}/browse`);
   // The development toolbar is not part of the product under test.
   await page.addStyleTag({
     content: 'nextjs-portal { display:none !important; }',
   });
+  await page.getByPlaceholder(en.browse.searchPlaceholder).fill(song.title);
   await page
-    .getByPlaceholder('Search for title, artist or genre …')
-    .fill(song.title);
-  await page
-    .getByRole('button', { name: 'Play now', exact: true })
+    .getByRole('button', { name: en.browse.playNowTitle, exact: true })
     .first()
     .click();
   await expect(page).toHaveURL(/\/game/);
   await page.locator('[data-testid="draw-card"]').click();
   await expect(page.locator('.question-phase')).toBeVisible();
-}
-
-/**
- * The visible text of the page.
- *
- * WHY `innerText`: it holds the text the player reads — the text of an
- * element that is not on the screen is not part of the promise.
- *
- * @param page - The page of the test
- * @returns The visible text of the page
- */
-async function visibleTextOf(page: Page): Promise<string> {
-  return page.evaluate(() => document.body.innerText);
 }
 
 /**
@@ -238,28 +134,11 @@ function namesSong(text: string, song: CatalogueSong): boolean {
   );
 }
 
-/**
- * The accessible names of the page.
- *
- * WHY the names: a screen reader reads the name of an element — a title in
- * an aria-label is a leak for every player who cannot see the screen.
- *
- * @param page - The page of the test
- * @returns The accessible names of the page
- */
-async function accessibleNamesOf(page: Page): Promise<string[]> {
-  return page.evaluate(() =>
-    Array.from(document.querySelectorAll('[aria-label]')).map(
-      (element) => element.getAttribute('aria-label') ?? ''
-    )
-  );
-}
-
 test('the question phase of the round does not name the song that is on the table', async ({
   page,
   baseURL,
 }) => {
-  const song = pickAntiSpoilerSong();
+  const song = pickTimelineFixtureSong();
   await playSongOfFixture(page, baseURL, song);
 
   const visibleText = await visibleTextOf(page);
