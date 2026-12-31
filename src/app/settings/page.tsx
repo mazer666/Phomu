@@ -51,14 +51,21 @@ export default function SettingsHubPage() {
 
   return (
     <main className="flex-1 min-h-0 overflow-y-auto max-w-5xl mx-auto p-4 md:p-10 space-y-8">
-      <header className="rounded-3xl border border-white/10 bg-white/5 p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <header className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black"><Icon name="settings" size={20} /> {t('common.settings')}</h1>
-          <p className="text-xs uppercase tracking-widest opacity-60 font-bold mt-1">
+          <h1 className="text-3xl font-black flex items-center gap-2">
+            <Icon
+              name="settings"
+              size={20}
+              className="text-[var(--color-accent)]"
+            />
+            {t('common.settings')}
+          </h1>
+          <p className="text-xs uppercase tracking-widest text-[var(--color-text-secondary)] font-bold mt-1">
             {t('settings.subtitle')}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {gameIsActive && (
             <button
               onClick={() => router.push('/game')}
@@ -69,7 +76,7 @@ export default function SettingsHubPage() {
           )}
           <button
             onClick={() => router.back()}
-            className="px-6 py-3 rounded-2xl border border-white/15 text-white font-black text-sm hover:bg-white/5"
+            className="px-6 py-3 rounded-2xl border border-[var(--color-border)] text-[var(--color-text)] font-black text-sm hover:bg-[var(--color-bg-secondary)]"
           >
             {t('common.back')}
           </button>
@@ -96,11 +103,15 @@ export default function SettingsHubPage() {
           <Link
             key={section.href}
             href={section.href}
-            className="rounded-3xl border border-white/10 bg-white/5 p-5 hover:bg-white/10 transition-colors"
+            className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-5 hover:border-[var(--color-accent)]/50 transition-colors"
           >
-            <Icon name={section.icon} size={26} className="mb-3 opacity-90" />
+            <Icon
+              name={section.icon}
+              size={26}
+              className="mb-3 text-[var(--color-accent)]"
+            />
             <h2 className="text-lg font-black">{t(section.titleKey)}</h2>
-            <p className="text-sm opacity-70 mt-1">
+            <p className="text-sm text-[var(--color-text-secondary)] mt-1">
               {t(section.descriptionKey)}
             </p>
           </Link>
@@ -112,8 +123,8 @@ export default function SettingsHubPage() {
 
 function StatCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-      <p className="text-[10px] uppercase tracking-widest font-black opacity-50">
+    <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-4">
+      <p className="text-xs uppercase tracking-widest font-black text-[var(--color-text-secondary)]">
         {label}
       </p>
       <p className="text-2xl font-black mt-1">{value}</p>

@@ -25,7 +25,7 @@ export default function SettingsGovernancePage() {
         onBackToGame={() => router.push('/game')}
       />
 
-      <section className="rounded-3xl border border-white/10 bg-white/5 p-5 space-y-4">
+      <section className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-5 space-y-4">
         <SelectRow
           label={t('settings.governance.overrideLabel')}
           value={config.overrideGovernance}
@@ -77,8 +77,8 @@ export default function SettingsGovernancePage() {
         />
       </section>
 
-      <section className="rounded-3xl border border-white/10 bg-white/5 p-5 space-y-4">
-        <h2 className="text-sm font-black uppercase tracking-widest opacity-60">
+      <section className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-5 space-y-4">
+        <h2 className="text-sm font-black uppercase tracking-widest text-[var(--color-text-secondary)] flex items-center gap-2">
           <Icon name="brain" size={20} className="text-[var(--color-accent)]" />
           {t('settings.governance.gameRules')}
         </h2>
@@ -107,9 +107,9 @@ function Header({
   const { t } = useTranslation();
 
   return (
-    <header className="rounded-3xl border border-white/10 bg-white/5 p-5 flex items-center justify-between gap-3">
+    <header className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
       <h1 className="text-2xl font-black">{title}</h1>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {gameIsActive && onBackToGame && (
           <button
             onClick={onBackToGame}
@@ -120,7 +120,7 @@ function Header({
         )}
         <button
           onClick={onBack}
-          className="px-4 py-2 rounded-xl border border-white/15 text-white text-sm font-black hover:bg-white/5"
+          className="px-4 py-2 rounded-xl border border-[var(--color-border)] text-[var(--color-text)] text-sm font-black hover:bg-[var(--color-bg-secondary)]"
         >
           {t('settings.backToOverview')}
         </button>
@@ -146,11 +146,13 @@ function ToggleRow({
     <div className="flex items-center justify-between gap-4">
       <div>
         <p className="text-sm font-black">{label}</p>
-        <p className="text-xs opacity-50 mt-0.5">{description}</p>
+        <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">
+          {description}
+        </p>
       </div>
       <button
         onClick={() => onChange(!value)}
-        className={`px-4 py-2 rounded-xl text-xs font-black shrink-0 ${value ? 'bg-red-500/20 text-red-300 border border-red-400/30' : 'bg-white/10 text-white/70 border border-white/15'}`}
+        className={`px-4 py-2 rounded-xl text-xs font-black shrink-0 ${value ? 'bg-[var(--color-error)]/15 text-[var(--color-error)] border border-[var(--color-error)]/30' : 'bg-[var(--color-bg)] text-[var(--color-text-secondary)] border border-[var(--color-border)]'}`}
       >
         {value ? t('settings.on') : t('settings.off')}
       </button>
@@ -171,13 +173,13 @@ function SelectRow({
 }) {
   return (
     <div>
-      <p className="text-xs uppercase tracking-widest font-black opacity-60 mb-2">
+      <p className="text-xs uppercase tracking-widest font-black text-[var(--color-text-secondary)] mb-2">
         {label}
       </p>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full bg-black/20 border border-white/10 rounded-xl p-3 text-sm"
+        className="w-full bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-text)] rounded-xl p-3 text-sm"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>

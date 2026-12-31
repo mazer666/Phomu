@@ -4,7 +4,10 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { useGameStore } from '@/stores/game-store';
-import { PlayerSticker, PLAYER_STICKER_KINDS } from '@/components/art/PlayerSticker';
+import {
+  PlayerSticker,
+  PLAYER_STICKER_KINDS,
+} from '@/components/art/PlayerSticker';
 import { Icon } from '@/components/art/Icon';
 
 /**
@@ -43,24 +46,30 @@ export default function SettingsProfilePage() {
       />
 
       {players.length === 0 ? (
-        <div className="rounded-3xl border border-white/10 bg-white/5 p-8 text-center">
-          <p className="opacity-60">{t('settings.profile.empty')}</p>
+        <div className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-8 text-center">
+          <p className="text-[var(--color-text-secondary)]">
+            {t('settings.profile.empty')}
+          </p>
         </div>
       ) : (
         <div className="grid gap-4">
           {players.map((player) => (
             <div
               key={player.id}
-              className="rounded-2xl border border-white/10 bg-white/5 p-4"
+              className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-4"
             >
               <div className="flex items-center gap-4">
                 <div
-                  className="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl border-4 border-black/20"
+                  className="w-14 h-14 shrink-0 rounded-2xl flex items-center justify-center text-3xl border-4 border-[var(--color-border)]"
                   style={{ backgroundColor: player.color }}
                 >
-                  <PlayerSticker kind={player.avatar} color={player.color} size={28} />
+                  <PlayerSticker
+                    kind={player.avatar}
+                    color={player.color}
+                    size={28}
+                  />
                 </div>
-                <div className="flex-1">
+                <div className="flex-1 min-w-0">
                   <input
                     type="text"
                     value={player.name}
@@ -76,7 +85,7 @@ export default function SettingsProfilePage() {
                       prev === player.id ? null : player.id
                     )
                   }
-                  className="px-3 py-2 rounded-xl bg-white/10 text-xs font-black"
+                  className="shrink-0 px-3 py-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)] text-xs font-black"
                 >
                   {editingPlayerId === player.id
                     ? t('settings.profile.done')
@@ -87,7 +96,7 @@ export default function SettingsProfilePage() {
               {editingPlayerId === player.id && (
                 <div className="mt-4 space-y-4">
                   <div>
-                    <p className="text-[10px] uppercase font-black tracking-widest opacity-50 mb-2">
+                    <p className="text-xs uppercase font-black tracking-widest text-[var(--color-text-secondary)] mb-2">
                       {t('settings.profile.avatarLabel')}
                     </p>
                     <div className="flex flex-wrap gap-2">
@@ -97,7 +106,7 @@ export default function SettingsProfilePage() {
                           onClick={() =>
                             updatePlayer(player.id, { avatar: kind })
                           }
-                          className="w-9 h-9 rounded-lg flex items-center justify-center bg-white/10 hover:bg-white/20 transition-colors"
+                          className="w-9 h-9 rounded-lg flex items-center justify-center bg-[var(--color-bg)] border border-[var(--color-border)] hover:border-[var(--color-accent)]/50 transition-colors"
                           aria-label={kind}
                         >
                           <PlayerSticker
@@ -111,7 +120,7 @@ export default function SettingsProfilePage() {
                   </div>
 
                   <div>
-                    <p className="text-[10px] uppercase font-black tracking-widest opacity-50 mb-2">
+                    <p className="text-xs uppercase font-black tracking-widest text-[var(--color-text-secondary)] mb-2">
                       {t('settings.profile.colorLabel')}
                     </p>
                     <div className="flex flex-wrap gap-2">
@@ -119,7 +128,7 @@ export default function SettingsProfilePage() {
                         <button
                           key={color}
                           onClick={() => updatePlayer(player.id, { color })}
-                          className={`w-8 h-8 rounded-lg border-2 border-black/20 ${player.color === color ? 'ring-2 ring-white' : ''}`}
+                          className={`w-8 h-8 rounded-lg border-2 border-[var(--color-border)] ${player.color === color ? 'ring-2 ring-[var(--color-accent)] ring-offset-2 ring-offset-[var(--color-bg-card)]' : ''}`}
                           style={{ backgroundColor: color }}
                         />
                       ))}
@@ -149,9 +158,9 @@ function Header({
   const { t } = useTranslation();
 
   return (
-    <header className="rounded-3xl border border-white/10 bg-white/5 p-5 flex items-center justify-between gap-3">
+    <header className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
       <h1 className="text-2xl font-black">{title}</h1>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {gameIsActive && onBackToGame && (
           <button
             onClick={onBackToGame}
@@ -162,7 +171,7 @@ function Header({
         )}
         <button
           onClick={onBack}
-          className="px-4 py-2 rounded-xl border border-white/15 text-white text-sm font-black hover:bg-white/5"
+          className="px-4 py-2 rounded-xl border border-[var(--color-border)] text-[var(--color-text)] text-sm font-black hover:bg-[var(--color-bg-secondary)]"
         >
           {t('settings.backToOverview')}
         </button>

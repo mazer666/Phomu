@@ -72,8 +72,8 @@ export default function SettingsAudioPage() {
         onBackToGame={() => router.push('/game')}
       />
 
-      <section className="rounded-3xl border border-white/10 bg-white/5 p-5 space-y-4">
-        <p className="text-xs uppercase tracking-widest font-black opacity-60">
+      <section className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-5 space-y-4">
+        <p className="text-xs uppercase tracking-widest font-black text-[var(--color-text-secondary)]">
           {t('settings.musicProvider')}
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -81,36 +81,38 @@ export default function SettingsAudioPage() {
             <button
               key={p.value}
               onClick={() => setPreferredMusicProvider(p.value)}
-              className={`text-left rounded-xl border p-3 transition-colors ${preferredMusicProvider === p.value ? 'border-[var(--color-accent)] bg-[var(--color-accent)]/10' : 'border-white/10 bg-black/20'}`}
+              className={`text-left rounded-xl border p-3 transition-colors ${preferredMusicProvider === p.value ? 'border-[var(--color-accent)] bg-[var(--color-accent)]/10' : 'border-[var(--color-border)] bg-[var(--color-bg)]'}`}
             >
               <p className="font-black text-sm">{t(p.labelKey)}</p>
-              <p className="text-xs opacity-65">{t(p.noteKey)}</p>
+              <p className="text-xs text-[var(--color-text-secondary)]">
+                {t(p.noteKey)}
+              </p>
             </button>
           ))}
         </div>
       </section>
 
-      <section className="rounded-3xl border border-white/10 bg-white/5 p-5 space-y-4">
-        <p className="text-xs uppercase tracking-widest font-black opacity-60">
+      <section className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-5 space-y-4">
+        <p className="text-xs uppercase tracking-widest font-black text-[var(--color-text-secondary)]">
           {t('settings.audio.playerModeSection')}
         </p>
-        <div className="flex bg-black/20 p-1 rounded-xl">
+        <div className="flex bg-[var(--color-bg)] border border-[var(--color-border)] p-1 rounded-xl">
           <button
             onClick={() => setPreferredPlayer('standard')}
-            className={`flex-1 py-2 rounded-lg text-xs font-black ${preferredPlayer === 'standard' ? 'bg-[var(--color-accent)] text-white' : 'opacity-60'}`}
+            className={`flex-1 py-2 rounded-lg text-xs font-black ${preferredPlayer === 'standard' ? 'bg-[var(--color-accent)] text-white' : 'text-[var(--color-text-secondary)]'}`}
           >
             {t('settings.audio.playerStandard')}
           </button>
           <button
             onClick={() => setPreferredPlayer('music')}
-            className={`flex-1 py-2 rounded-lg text-xs font-black ${preferredPlayer === 'music' ? 'bg-[var(--color-accent)] text-white' : 'opacity-60'}`}
+            className={`flex-1 py-2 rounded-lg text-xs font-black ${preferredPlayer === 'music' ? 'bg-[var(--color-accent)] text-white' : 'text-[var(--color-text-secondary)]'}`}
           >
             {t('settings.audio.playerMusic')}
           </button>
         </div>
       </section>
 
-      <section className="rounded-3xl border border-white/10 bg-white/5 p-5 space-y-4">
+      <section className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-5 space-y-4">
         <ToggleRow
           label={t('settings.audio.backgroundMusic')}
           enabled={musicEnabled}
@@ -167,9 +169,9 @@ function Header({
   const { t } = useTranslation();
 
   return (
-    <header className="rounded-3xl border border-white/10 bg-white/5 p-5 flex items-center justify-between gap-3">
+    <header className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
       <h1 className="text-2xl font-black">{title}</h1>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {gameIsActive && onBackToGame && (
           <button
             onClick={onBackToGame}
@@ -180,7 +182,7 @@ function Header({
         )}
         <button
           onClick={onBack}
-          className="px-4 py-2 rounded-xl border border-white/15 text-white text-sm font-black hover:bg-white/5"
+          className="px-4 py-2 rounded-xl border border-[var(--color-border)] text-[var(--color-text)] text-sm font-black hover:bg-[var(--color-bg-secondary)]"
         >
           {backLabel}
         </button>
@@ -201,13 +203,13 @@ function ToggleRow({
   const { t } = useTranslation();
 
   return (
-    <div className="flex items-center justify-between">
-      <p className="text-sm font-black uppercase tracking-wider opacity-80">
+    <div className="flex items-center justify-between gap-3">
+      <p className="text-sm font-black uppercase tracking-wider text-[var(--color-text)]">
         {label}
       </p>
       <button
         onClick={onToggle}
-        className={`px-3 py-1 rounded-lg text-xs font-black ${enabled ? 'bg-green-500/20 text-green-300' : 'bg-white/10 text-white/70'}`}
+        className={`px-3 py-1 rounded-lg text-xs font-black shrink-0 ${enabled ? 'bg-[var(--color-success)]/15 text-[var(--color-success)] border border-[var(--color-success)]/30' : 'bg-[var(--color-bg)] text-[var(--color-text-secondary)] border border-[var(--color-border)]'}`}
       >
         {enabled ? t('settings.on') : t('settings.off')}
       </button>
