@@ -277,10 +277,7 @@ export function MusicPlayer({
 
   useYouTubePlayer({
     disabled:
-      useSpotifyPremium ||
-      useSpotifyFree ||
-      useAmazonPreview ||
-      useAmazonEmbed,
+      useSpotifyPremium || useSpotifyFree || useAmazonPreview || useAmazonEmbed,
     videoId,
     activeDomain,
     startSeconds,

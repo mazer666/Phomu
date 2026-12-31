@@ -63,14 +63,34 @@ export function useYouTubePlayer({
 }: UseYouTubePlayerParams): void {
   const endCheckRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const isBufferingRef = useRef(false);
+  const autoplayBlockedRef = useRef(autoplayBlocked);
+  const callbacksRef = useRef({
+    clearAutoplayTimer,
+    setPlayerState,
+    setAutoplayBlocked,
+    onError,
+  });
+
+  useEffect(() => {
+    autoplayBlockedRef.current = autoplayBlocked;
+  }, [autoplayBlocked]);
+
+  useEffect(() => {
+    callbacksRef.current = {
+      clearAutoplayTimer,
+      setPlayerState,
+      setAutoplayBlocked,
+      onError,
+    };
+  }, [clearAutoplayTimer, setPlayerState, setAutoplayBlocked, onError]);
 
   useEffect(() => {
     if (disabled || !videoId || typeof window === 'undefined') return;
 
     const host = containerRef.current;
-    clearAutoplayTimer();
+    callbacksRef.current.clearAutoplayTimer();
     isBufferingRef.current = false;
-    setAutoplayBlocked(false);
+    callbacksRef.current.setAutoplayBlocked(false);
 
     const initPlayer = () => {
       if (!host) return;
@@ -96,14 +116,14 @@ export function useYouTubePlayer({
             if (!settings.current.musicEnabled) {
               event.target.mute();
               event.target.pauseVideo();
-              setAutoplayBlocked(false);
-              setPlayerState('paused');
+              callbacksRef.current.setAutoplayBlocked(false);
+              callbacksRef.current.setPlayerState('paused');
               return;
             }
             event.target.unMute();
             event.target.playVideo();
 
-            clearAutoplayTimer();
+            callbacksRef.current.clearAutoplayTimer();
             autoplayTimerRef.current = setTimeout(() => {
               autoplayTimerRef.current = null;
               const ytState = playerRef.current?.getPlayerState?.();
@@ -115,8 +135,8 @@ export function useYouTubePlayer({
                   isBuffering: isBufferingRef.current,
                 })
               ) {
-                setAutoplayBlocked(true);
-                setPlayerState('paused');
+                callbacksRef.current.setAutoplayBlocked(true);
+                callbacksRef.current.setPlayerState('paused');
               }
             }, AUTOPLAY_DETECT_DELAY_MS);
 
@@ -126,7 +146,7 @@ export function useYouTubePlayer({
                 const currentTime = event.target.getCurrentTime();
                 if (currentTime >= endSeconds) {
                   event.target.pauseVideo();
-                  setPlayerState('paused');
+                  callbacksRef.current.setPlayerState('paused');
                   if (endCheckRef.current) {
                     clearInterval(endCheckRef.current);
                     endCheckRef.current = null;
@@ -137,21 +157,27 @@ export function useYouTubePlayer({
           },
           onError: (event: YTPlayerEvent) => {
             console.warn('❌ YouTube IFrame Error:', event.data);
-            clearAutoplayTimer();
-            setAutoplayBlocked(false);
+            callbacksRef.current.clearAutoplayTimer();
+            callbacksRef.current.setAutoplayBlocked(false);
             if (endCheckRef.current) {
               clearInterval(endCheckRef.current);
               endCheckRef.current = null;
             }
-            onError();
+            callbacksRef.current.onError();
           },
           onStateChange: (event: YTPlayerEvent) => {
             const transition = evaluateYouTubeStateChange(event.data);
             isBufferingRef.current = transition.isBuffering;
-            if (transition.clearDetectionTimer) clearAutoplayTimer();
-            if (transition.playerState) setPlayerState(transition.playerState);
+            if (transition.clearDetectionTimer) {
+              callbacksRef.current.clearAutoplayTimer();
+            }
+            if (transition.playerState) {
+              callbacksRef.current.setPlayerState(transition.playerState);
+            }
             if (transition.autoplayBlocked !== undefined) {
-              setAutoplayBlocked(transition.autoplayBlocked);
+              callbacksRef.current.setAutoplayBlocked(
+                transition.autoplayBlocked
+              );
             }
 
             const unstarted =
@@ -162,7 +188,7 @@ export function useYouTubePlayer({
                   settings.current.playerState === 'loading' &&
                   playerRef.current?.getPlayerState() === unstarted
                 ) {
-                  onError();
+                  callbacksRef.current.onError();
                 }
               }, 6000);
             }
@@ -174,7 +200,7 @@ export function useYouTubePlayer({
     loadYouTubeApi(initPlayer);
 
     return () => {
-      clearAutoplayTimer();
+      callbacksRef.current.clearAutoplayTimer();
       isBufferingRef.current = false;
       if (endCheckRef.current) {
         clearInterval(endCheckRef.current);
@@ -196,14 +222,10 @@ export function useYouTubePlayer({
     activeDomain,
     startSeconds,
     endSeconds,
-    onError,
-    clearAutoplayTimer,
     autoplayTimerRef,
     containerRef,
     playerRef,
     settings,
-    setAutoplayBlocked,
-    setPlayerState,
   ]);
 
   useEffect(() => {
@@ -214,26 +236,20 @@ export function useYouTubePlayer({
       );
       if (musicEnabled) {
         playerRef.current.unMute();
-        if (!autoplayBlocked && playerState !== 'playing') {
+        if (
+          !autoplayBlockedRef.current &&
+          settings.current.playerState !== 'playing'
+        ) {
           playerRef.current.playVideo();
         }
       } else {
-        clearAutoplayTimer();
-        setAutoplayBlocked(false);
+        callbacksRef.current.clearAutoplayTimer();
+        callbacksRef.current.setAutoplayBlocked(false);
         playerRef.current.mute();
         playerRef.current.pauseVideo();
       }
     } catch {
       // noop (e.g. player not ready)
     }
-  }, [
-    disabled,
-    autoplayBlocked,
-    clearAutoplayTimer,
-    musicEnabled,
-    musicVolume,
-    playerRef,
-    playerState,
-    setAutoplayBlocked,
-  ]);
+  }, [disabled, musicEnabled, musicVolume, playerRef, settings]);
 }

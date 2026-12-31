@@ -28,6 +28,11 @@ export function useAutoSkip(onSkip: () => void): {
 } {
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const onSkipRef = useRef(onSkip);
+
+  useEffect(() => {
+    onSkipRef.current = onSkip;
+  }, [onSkip]);
 
   const stopCountdown = useCallback(() => {
     if (timerRef.current) clearInterval(timerRef.current);
@@ -42,13 +47,13 @@ export function useAutoSkip(onSkip: () => void): {
       setSecondsLeft((prev) => {
         if (prev === null || prev <= 1) {
           if (timerRef.current) clearInterval(timerRef.current);
-          onSkip();
+          onSkipRef.current();
           return 0;
         }
         return prev - 1;
       });
     }, 1000);
-  }, [onSkip]);
+  }, []);
 
   // WHY the timer is cleared when the component goes: a countdown that runs
   // on a page that is no longer there skips a song in a game that is over.
