@@ -217,14 +217,46 @@ export function evaluateSurface(declaration, session, symbols, called, declarati
   let readOnly = 0;
   let withBridge = 0;
   let withExemption = 0;
+  const declaredBridgeSymbols = [];
+  const seenDeclaredBridgeSymbols = new Set();
   for (const entry of declared.values()) {
     if (entry.state_changing === true) stateChanging += 1;
     else readOnly += 1;
     const bridge = entry.bridge ?? null;
     const exemption = entry.exemption ?? null;
-    if (typeof bridge === 'string' && bridge.length > 0) withBridge += 1;
+    if (typeof bridge === 'string' && bridge.length > 0) {
+      withBridge += 1;
+      if (!seenDeclaredBridgeSymbols.has(bridge)) {
+        seenDeclaredBridgeSymbols.add(bridge);
+        declaredBridgeSymbols.push(bridge);
+      }
+    }
     if (typeof exemption === 'string' && exemption.length > 0) withExemption += 1;
   }
+
+  const bridgeExports = new Map();
+  for (const [symbol, exporters] of symbols) {
+    for (const exporter of exporters) {
+      if (!bridgeExports.has(exporter.bridge)) {
+        bridgeExports.set(exporter.bridge, new Set());
+      }
+      bridgeExports.get(exporter.bridge).add(symbol);
+    }
+  }
+
+  const bridgeParity = [...bridgeExports.keys()]
+    .sort()
+    .map((bridge) => {
+      const exported = bridgeExports.get(bridge);
+      const missingDeclared = declaredBridgeSymbols.filter((symbol) => !exported.has(symbol));
+      return {
+        bridge,
+        exportedSymbols: exported.size,
+        declaredCovered: declaredBridgeSymbols.length - missingDeclared.length,
+        declaredTotal: declaredBridgeSymbols.length,
+        missingDeclared,
+      };
+    });
 
   return {
     findings,
@@ -236,6 +268,7 @@ export function evaluateSurface(declaration, session, symbols, called, declarati
       readOnly,
       withBridge,
       withExemption,
+      bridgeParity,
     },
   };
 }

@@ -240,6 +240,18 @@ jobs:
       - name: Gate — catalogue link matcher (self-test)
         if: always()
         run: npm run check:link-match:test
+      - name: Gate — bridge surface
+        if: always()
+        run: npm run check:bridge-surface
+      - name: Gate — bridge surface (self-test)
+        if: always()
+        run: npm run check:bridge-surface:test
+      - name: Gate — module boundaries
+        if: always()
+        run: npm run check:module-boundaries
+      - name: Gate — module boundaries (self-test)
+        if: always()
+        run: npm run check:module-boundaries:test
 
   rust-core:
     name: Rust Core

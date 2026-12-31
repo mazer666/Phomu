@@ -48,6 +48,7 @@
 
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -131,6 +132,17 @@ function main() {
   say(`  read-only:         ${stats.readOnly}`);
   say(`  with a bridge:     ${stats.withBridge}`);
   say(`  with an exemption: ${stats.withExemption}`);
+  if (Array.isArray(stats.bridgeParity) && stats.bridgeParity.length > 0) {
+    say('bridge parity:');
+    for (const entry of stats.bridgeParity) {
+      const summary = `${entry.declaredCovered}/${entry.declaredTotal} declared (${entry.exportedSymbols} exported)`;
+      const gap =
+        entry.missingDeclared.length === 0
+          ? 'full parity'
+          : `missing: ${entry.missingDeclared.join(', ')}`;
+      say(`  ${entry.bridge.padEnd(12)} ${summary} — ${gap}`);
+    }
+  }
   say('');
 
   if (warnings.length > 0) {
@@ -183,10 +195,13 @@ function assert(name, ok, detail) {
  * Run the gate and capture its output.
  *
  * @param {string} tree the tree to check
+ * @param {string} [declaration] optional declaration path override
  * @returns {{status: number, output: string}} the exit code and the output
  */
-function runGate(tree) {
-  const result = spawnSync(process.execPath, [path.join(SCRIPT_DIR, 'check-bridge-surface.mjs'), `--root=${tree}`], {
+function runGate(tree, declaration) {
+  const args = [path.join(SCRIPT_DIR, 'check-bridge-surface.mjs'), `--root=${tree}`];
+  if (declaration) args.push(`--declaration=${declaration}`);
+  const result = spawnSync(process.execPath, args, {
     encoding: 'utf8',
     cwd: REPO_ROOT,
   });
@@ -279,11 +294,10 @@ function selfTest() {
     );
   }
 
-  // 4. The temporary violations inside the repository.
+  // 4. The temporary violations using an isolated temporary declaration copy.
   const declarationFile = path.join(REPO_ROOT, 'platform', 'bridge-surface.json');
   const original = fs.readFileSync(declarationFile, 'utf8');
   const originalHash = crypto.createHash('sha256').update(original).digest('hex');
-  const parsed = JSON.parse(original);
 
   const violations = [
     {
@@ -308,16 +322,18 @@ function selfTest() {
     },
   ];
 
-  for (const violation of violations) {
-    const declaration = JSON.parse(original);
-    violation.mutate(declaration);
-    console.log('');
-    console.log(`--- temporary violation: ${violation.title} ---`);
-    console.log('');
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'phomu-bridge-surface-test-'));
+  const tempDeclarationFile = path.join(tempDir, 'bridge-surface.json');
+  try {
+    for (const violation of violations) {
+      const declaration = JSON.parse(original);
+      violation.mutate(declaration);
+      console.log('');
+      console.log(`--- temporary violation: ${violation.title} ---`);
+      console.log('');
 
-    try {
-      fs.writeFileSync(declarationFile, `${JSON.stringify(declaration, null, 2)}\n`, 'utf8');
-      const red = runGate(REPO_ROOT);
+      fs.writeFileSync(tempDeclarationFile, `${JSON.stringify(declaration, null, 2)}\n`, 'utf8');
+      const red = runGate(REPO_ROOT, tempDeclarationFile);
       console.log('--- the gate, with the violation (must be red) -------------');
       console.log(red.output.trimEnd());
       console.log(`--- exit code: ${red.status} -------------------------------`);
@@ -327,9 +343,9 @@ function selfTest() {
         red.status !== 0 && red.output.includes(violation.expected),
         `exit code ${red.status}, the output does not name "${violation.expected}"\n${red.output}`,
       );
-    } finally {
-      fs.writeFileSync(declarationFile, original, 'utf8');
     }
+  } finally {
+    fs.rmSync(tempDir, { recursive: true, force: true });
   }
 
   const green = runGate(REPO_ROOT);

@@ -233,12 +233,24 @@ export function collectSessionOperations(root) {
  * The bridges
  * ------------------------------------------------------------------ */
 
+const EXPORT_ATTRIBUTE_RE =
+  /#\[(?:wasm_bindgen(?:\s*\([^)]*\))?|uniffi::export(?:\s*\([^)]*\))?|(?:unsafe\s*\(\s*)?no_mangle(?:\s*\))?)\]/;
+
+const EXPORTED_SIGNATURE_RE =
+  /(#\[(?:wasm_bindgen(?:\s*\([^)]*\))?|uniffi::export(?:\s*\([^)]*\))?|(?:unsafe\s*\(\s*)?no_mangle(?:\s*\))?)\](?:\s*#\[[^\]]*\])*\s*)\bpub\s+(?:unsafe\s+)?(?:extern\s+"[^"]*"\s+)?fn\s+(phomu_[A-Za-z0-9_]+)/g;
+
+const BARE_SIGNATURE_RE =
+  /\bpub\s+(?:unsafe\s+)?(?:extern\s+"[^"]*"\s+)?fn\s+(phomu_[A-Za-z0-9_]+)/g;
+
 /**
  * The exported symbols of the bridges.
  *
  * WHY THE SCOPE: every `.rs` file of `platform/<bridge>/src/**` is read, so that a
  * symbol that is exported from a new module of a bridge is seen without a
- * change of the gate.
+ * change of the gate. When a bridge uses export attributes (`#[wasm_bindgen]`,
+ * `#[uniffi::export]`, `#[no_mangle]`, `#[unsafe(no_mangle)]`), only functions
+ * carrying one of those attributes are counted so internal `pub fn` helpers
+ * are not miscounted.
  *
  * @param {string} root the root of the repository
  * @returns {Map<string, Array<{bridge: string, file: string, line: number}>>} the symbols
@@ -250,18 +262,28 @@ export function collectBridgeSymbols(root) {
   for (const bridge of fs.readdirSync(platforms, { withFileTypes: true })) {
     if (!bridge.isDirectory()) continue;
     const name = bridge.name;
-    for (const path of rustFiles(`${platforms}/${name}/src`)) {
-      const text = fs.readFileSync(path, 'utf8');
-      const stripped = stripRust(text, { keepStrings: true });
-      const signature = /\bpub\s+(?:unsafe\s+)?(?:extern\s+"[^"]*"\s+)?fn\s+(phomu_[A-Za-z0-9_]+)/g;
+    const files = rustFiles(`${platforms}/${name}/src`).map((filePath) => {
+      const text = fs.readFileSync(filePath, 'utf8');
+      return {
+        filePath,
+        text,
+        stripped: stripRust(text, { keepStrings: true }),
+      };
+    });
+    const hasExportAttributes = files.some(({ stripped }) => EXPORT_ATTRIBUTE_RE.test(stripped));
+    for (const { filePath, text, stripped } of files) {
+      const signature = hasExportAttributes
+        ? new RegExp(EXPORTED_SIGNATURE_RE.source, 'g')
+        : new RegExp(BARE_SIGNATURE_RE.source, 'g');
       let match = signature.exec(stripped);
       while (match !== null) {
-        const symbol = match[1];
+        const symbol = hasExportAttributes ? match[2] : match[1];
+        const fnOffset = hasExportAttributes ? match.index + match[1].length : match.index;
         const entries = symbols.get(symbol) ?? [];
         entries.push({
           bridge: name,
-          file: path.slice(root.length + 1),
-          line: lineOf(text, match.index),
+          file: filePath.slice(root.length + 1),
+          line: lineOf(text, fnOffset),
         });
         symbols.set(symbol, entries);
         match = signature.exec(stripped);
