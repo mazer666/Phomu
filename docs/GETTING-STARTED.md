@@ -179,7 +179,7 @@ E2E_BASE_URL=http://127.0.0.1:3000/Phomu npm run test:e2e:smoke
 ### Structure gates
 
 ```bash
-npm run check:all          # i18n completeness, doc link check, file size
+npm run check:all          # 28 quality gates, each with a negative self-test
 npm run check:i18n         # DE/EN in parallel, no literal text in the JSX
 npm run check:doc-links    # every relative markdown link resolves
 npm run check:file-size    # no source file over 550 lines

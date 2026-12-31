@@ -65,7 +65,7 @@ Fill in before the first line of the list is ticked.
 - [ ] Type check green: `npm run typecheck` → exit code 0
 - [ ] Lint green: `npm run lint` → exit code 0, warning count written into the record
 - [ ] Unit tests green: `npm run test` → exit code 0, test count and coverage written into the record
-- [ ] Quality gates green: `npm run check:all` → three gates PASS (`check:i18n`, `check:doc-links`, `check:file-size`)
+- [ ] Quality gates green: `npm run check:all` → 28 gates PASS — the summary of the run lists every gate with `[PASS]`
 - [ ] Production build green: `npm run build` → exit code 0, the generated route count written into the record
 - [ ] The CI workflow run for the release commit is green in every job (`typecheck`, `lint`, `unit-tests`, `catalog-validation`, `quality-gates`, `build`) — the run URL is in the record
 - [ ] The local gate runner agrees with CI: `npm run local-ci` → exit code 0
