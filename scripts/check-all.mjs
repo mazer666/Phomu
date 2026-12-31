@@ -39,6 +39,8 @@ const GATES = [
   { name: 'GitHub workflows', script: 'check-workflows.mjs' },
   { name: 'Catalogue artefact', script: 'build-catalogue.mjs', args: ['--check'] },
   { name: 'Configuration names', script: 'check-config-vocabulary.mjs' },
+  { name: 'Gate evidence', script: 'generate-gate-evidence.mjs', args: ['--check'] },
+  { name: 'Gate evidence (self-test)', script: 'generate-gate-evidence.mjs', args: ['--self-test'] },
 ];
 
 const results = [];
