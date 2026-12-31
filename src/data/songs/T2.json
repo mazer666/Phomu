@@ -564,7 +564,8 @@
         "hint-master",
         "survivor",
         "timeline",
-        "vibe-check"
+        "vibe-check",
+        "lyrics"
       ],
       "isQRCompatible": true,
       "packs": [
