@@ -91,7 +91,7 @@ Arrows point **downwards**. A module may only import layers that lie
 ┌────────────────────────────────────────────────────────────────────────────────┐
 │ L4  config/ + types/ + utils/                                                 │
 │     Constants · data contracts · pure logic (no React, no store)               │
-│     src/config/{game-config,spoiler-config,song-year-range}.ts                 │
+│     src/config/{game-config,spoiler-config,song-year-range,security-limits}.ts │
 │     src/types/{game-state,player,song,session,music-provider}.ts               │
 │     src/utils/{song-picker,censor-utils,feedback-messages,last-round-messages} │
 └────────────────────────────────────────────────────────────────────────────────┘
@@ -572,9 +572,10 @@ enforced.
    request limits and asset paths belong in `src/config/`.
 2. **`PHOMU_CONFIG` is the only aggregate entry point** for
    game constants (`src/config/game-config.ts:52-326`). Besides it there are
-   exactly two further, thematically separate configuration modules:
-   `SPOILER_CONFIG` (`src/config/spoiler-config.ts`) and the year range values
-   (`src/config/song-year-range.ts`).
+   exactly three further, thematically separate configuration modules:
+   `SPOILER_CONFIG` (`src/config/spoiler-config.ts`), the year range values
+   (`src/config/song-year-range.ts`) and the limits of the untrusted inputs
+   (`src/config/security-limits.ts`).
 3. **No import from `config` to `types`.** The direction is `types` → nothing,
    `config` → `types` (see A2).
 4. **Configuration is read-only.** `PHOMU_CONFIG` is `as const`; the

@@ -86,6 +86,29 @@ export function extractAmazonTrackId(url?: string): string | null {
   return null;
 }
 
+/**
+ * Whether a link may be rendered as a link that opens in a new tab.
+ *
+ * WHY the strictness: the link comes from the catalogue, and the catalogue
+ * is editable in the admin interface. A link with a scheme other than
+ * `https:` — `javascript:`, `data:`, `file:` — would run in the page of
+ * the game as soon as somebody clicks it. Such a link is not rendered at
+ * all (SEC-005).
+ *
+ * @param link The link of the catalogue, possibly empty.
+ * @returns `true` when the link is an absolute HTTPS link.
+ */
+export function isSafeExternalLink(link?: string): boolean {
+  if (!link) {
+    return false;
+  }
+  try {
+    return new URL(link).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 /** Official track links for the provider dialog's account/playback fallback. */
 export function providerTrackUrl(
   provider:

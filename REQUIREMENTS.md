@@ -655,9 +655,9 @@
 ### LOBBY-018 — QR cards deliver three intent types
 
 **Preset:** Preset
-**Requirement:** A scanned QR code can have three meanings: `@Name` adds a player, a URL with `?pack=` activates a pack, a URL with `?session=` is provided as a session intent. Old `?id=` links are marked as unsupported.
-**Rationale:** The physical card should carry several functions in one code, without the user needing an app for every function.
-**Acceptance:** `parseQrIntent` (`src/utils/qr-intent.ts:16-43`), classification in `src/app/lobby/page.tsx:676-692`; test `src/utils/qr-intent.test.ts`.
+**Requirement:** A scanned QR code can have three meanings: `@Name` adds a player, a URL with `?pack=` activates a pack, a URL with `?session=` is provided as a session intent. Old `?id=` links are marked as unsupported. A scan that carries no usable intent is discarded: a name that is empty (`@`), a URL whose scheme is not `https:` or `phomu:` (`javascript:`, `data:`, `file:`, `http:`), and a payload longer than 512 characters.
+**Rationale:** The physical card should carry several functions in one code, without the user needing an app for every function. The content of a code is an untrusted input: a scheme that runs in the page, a name without a name and an oversized payload carry no intent of the product and must not reach the lobby.
+**Acceptance:** `parseQrIntent` (`src/utils/qr-intent.ts:52-91`), the limits in `src/config/security-limits.ts`, classification in `src/app/lobby/page.tsx:305-330`; test `src/utils/qr-intent.test.ts`.
 **Verification:** `npm run test -- qr-intent`.
 
 ### LOBBY-019 — A pack intent for an unknown pack is rejected
@@ -673,7 +673,7 @@
 **Preset:** Later
 **Requirement:** A QR code with `?session=` is recognised as a session intent and parsed; the actual session lookup and join are not implemented.
 **Rationale:** The multi-device mode is intended for a later expansion stage; the recognition creates the connection point without pretending that it already exists.
-**Acceptance:** `src/utils/qr-intent.ts:28-31` (parsing), test in `src/utils/qr-intent.test.ts`; in the lobby the intent is deliberately not handled (`src/app/lobby/page.tsx:676-692` handles only `player` and `pack`).
+**Acceptance:** `src/utils/qr-intent.ts:75-78` (parsing), test in `src/utils/qr-intent.test.ts`; in the lobby the intent is deliberately not handled (`src/app/lobby/page.tsx:305-330` handles only `player` and `pack`).
 **Verification:** `npm run test -- qr-intent`; the gap is tracked as [GAP-016](#open-gaps).
 
 ### LOBBY-021 — The session is client-side and survives a reload

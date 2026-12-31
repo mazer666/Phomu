@@ -60,10 +60,12 @@ export function ScoreboardList({
       {isTeamMode
         ? // ── Team-Modus ──────────────────────────────
           sortedTeams.map((team, index) => {
-            const progressPct = Math.min(
-              (team.score / winCondition) * 100,
-              100
-            );
+            // WHY the guard: a win condition of zero would divide by zero
+            // and the progress bar would show "NaN %" or jump to 100 %.
+            const progressPct =
+              winCondition > 0
+                ? Math.min((team.score / winCondition) * 100, 100)
+                : 0;
             const isLeading = index === 0 && team.score > 0;
             const memberNames = players
               .filter((p) => p.teamId === team.id)
@@ -122,10 +124,12 @@ export function ScoreboardList({
           })
         : // ── Einzelspieler-Modus ─────────────────────
           sorted.map((player, index) => {
-            const progressPct = Math.min(
-              (player.score / winCondition) * 100,
-              100
-            );
+            // WHY the guard: a win condition of zero would divide by zero
+            // and the progress bar would show "NaN %" or jump to 100 %.
+            const progressPct =
+              winCondition > 0
+                ? Math.min((player.score / winCondition) * 100, 100)
+                : 0;
             const isLeading = index === 0 && player.score > 0;
 
             return (

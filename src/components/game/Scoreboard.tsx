@@ -12,6 +12,7 @@
 
 import { Icon } from '@/components/art/Icon';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Player, Team, TeamMode } from '@/types/player';
 import { ScoreboardList } from './ScoreboardList';
@@ -39,6 +40,42 @@ export function Scoreboard({
   onClose,
 }: ScoreboardProps) {
   const { t } = useTranslation();
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+
+  // WHY the ref: the parent hands the callback down as an inline arrow, so
+  // its identity changes with every render. The effect of the dialog must
+  // not run again because of that — otherwise the focus would jump back
+  // into the panel on every render of the game.
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  // Focus management and Escape key handling — the same pattern as the
+  // modal of the QR scanner (UI-013).
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    closeButtonRef.current?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onCloseRef.current();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      previousFocusRef.current?.focus?.();
+    };
+  }, [isOpen]);
 
   return (
     <AnimatePresence>
@@ -90,7 +127,9 @@ export function Scoreboard({
                 {t('game.scoreboard.title')}
               </h2>
               <button
+                ref={closeButtonRef}
                 onClick={onClose}
+                type="button"
                 className="opacity-60 hover:opacity-100 transition-opacity text-lg min-h-[44px] min-w-[44px]"
                 aria-label={t('game.scoreboard.closeAriaLabel')}
               >

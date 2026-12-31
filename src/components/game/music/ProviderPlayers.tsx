@@ -11,6 +11,7 @@
  * how that provider plays and nothing else.
  */
 import { useTranslation } from 'react-i18next';
+import { isSafeExternalLink } from './media-links';
 
 /** The props of the adapters of the providers. */
 export interface ProviderPlayersProps {
@@ -61,6 +62,14 @@ export function ProviderPlayers({
   useAmazonEmbed,
 }: ProviderPlayersProps) {
   const { t } = useTranslation();
+
+  // WHY the guard: the link of Amazon comes from the catalogue and is
+  // editable in the admin interface. Only an HTTPS link is rendered —
+  // a link with another scheme would run in the page of the game as
+  // soon as somebody clicks it (SEC-005).
+  const safeAmazonMusicLink = isSafeExternalLink(amazonMusicLink)
+    ? amazonMusicLink
+    : undefined;
 
   return (
     <>
@@ -121,11 +130,11 @@ export function ProviderPlayers({
             <p className="text-xs text-white/60 max-w-md">
               {t('game.music.amazonPrimePreviewHint')}
             </p>
-            {amazonMusicLink && (
+            {safeAmazonMusicLink && (
               <a
-                href={amazonMusicLink}
+                href={safeAmazonMusicLink}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="inline-block mt-1 rounded-xl border border-white/20 px-3 py-2 text-[10px] font-black uppercase tracking-widest text-white/80 hover:bg-white/10"
               >
                 {t('game.music.openAtAmazon')}

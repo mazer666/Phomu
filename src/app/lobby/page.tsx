@@ -303,6 +303,12 @@ export default function LobbyPage() {
           onClose={() => setIsScannerOpen(false)}
           onScan={(text) => {
             const intent = parseQrIntent(text);
+            // WHY the null: the parser refuses what carries no usable
+            // intent (an empty name, an unknown scheme, an oversized
+            // payload). A refused input changes nothing in the lobby.
+            if (!intent) {
+              return;
+            }
             if (intent.kind === 'player') {
               setNameInput(intent.name);
               handleAddPlayer();

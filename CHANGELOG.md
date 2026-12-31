@@ -14,6 +14,24 @@ document state, not as a version history.
 
 ## [Unreleased]
 
+### Security — Untrusted input of the browser
+
+- A scanned QR code is refused when it carries no usable intent: an empty
+  player name (`@`), a URL whose scheme is not `https:` or `phomu:`
+  (`javascript:`, `data:`, `file:`, `http:`) and a payload longer than 512
+  characters. The limits live in `src/config/security-limits.ts`.
+- The link to Amazon Music is only rendered as a link when it is an HTTPS
+  link, and it opens in a new tab without a reference back to the page
+  (`rel="noopener noreferrer"`).
+
+### Accessibility — Focus of the dialogs of the game
+
+- The scoreboard and the in-game settings close on the Escape key, put the
+  focus on their close button when they open, and restore the focus on the
+  element that opened them when they close.
+- The progress bar of the scoreboard no longer breaks when the win condition
+  is zero.
+
 ### Changed — Contextual game actions
 
 - Use the same compact bottom-row position for drawing, revealing, continuing
