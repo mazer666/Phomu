@@ -52,7 +52,9 @@ export function PlayersStep({
         <input
           value={nameInput}
           onChange={(e) => onNameInputChange(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && !isAtMaxPlayers && onAddPlayer()}
+          onKeyDown={(e) =>
+            e.key === 'Enter' && !isAtMaxPlayers && onAddPlayer()
+          }
           onFocus={(e) => e.target.select()}
           aria-label={t('lobby.step1.namePlaceholder')}
           placeholder={t('lobby.step1.namePlaceholder')}
@@ -65,8 +67,8 @@ export function PlayersStep({
             onClick={onAddPlayer}
             disabled={isAtMaxPlayers}
             aria-disabled={isAtMaxPlayers}
-            aria-label={t('lobby.step1.addPlayerTooltip')}
-            className={`min-w-[44px] min-h-[44px] px-6 py-4 rounded-2xl bg-[var(--color-accent)] font-black text-white transition-all ${
+            style={{ color: 'var(--color-on-primary)' }}
+            className={`min-w-[44px] min-h-[44px] px-6 py-4 rounded-2xl bg-[var(--color-accent)] font-black transition-all ${
               isAtMaxPlayers
                 ? 'opacity-40 cursor-not-allowed'
                 : 'shadow-lg hover:scale-105 active:scale-95'
