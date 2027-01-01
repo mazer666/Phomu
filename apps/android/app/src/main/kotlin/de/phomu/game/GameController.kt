@@ -18,12 +18,17 @@ import org.phomu.bridge.PhomuRevealView
 import org.phomu.bridge.PhomuTeam
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * The controller of a running game.
@@ -57,6 +62,20 @@ class GameController(
 
     /** The state of the interface, as a stream. */
     val state: StateFlow<GameUiState> = mutableState.asStateFlow()
+
+    /** The mutex that serializes the writes to the persistence. */
+    private val persistenceMutex = Mutex()
+
+    /**
+     * The generation of the persistence.
+     *
+     * WHY a generation: a write that was started before a clear must not
+     * write after the clear. Every clear raises the generation, and a write
+     * of an older generation is dropped instead of resurrecting the session.
+     */
+    private val persistenceGeneration = AtomicLong(0)
+    /** The jobs of the writes that are still in flight. */
+    private val persistJobs = mutableSetOf<Job>()
 
     /**
      * Creates the session and starts the game.
@@ -291,14 +310,15 @@ class GameController(
             }
             true
         } catch (_: PhomuException) {
-            target.clear()
+            clearPersistence(target)
             false
         }
     }
 
-    /** Clears any persisted session state. */
+    /** Clears any persisted session state and stops the writes in flight. */
     suspend fun clearPersistedSession() {
-        persistence?.clear()
+        val target = persistence ?: return
+        clearPersistence(target)
     }
 
     /**
@@ -470,10 +490,33 @@ class GameController(
         }
     }
 
+    /**
+     * Writes the state of the session to the persistence.
+     *
+     * WHY the mutex and the generation: a write of an older generation is
+     * dropped, so that it cannot land after a clear.
+     */
     private fun persistState(session: PhomuSessionHandle) {
         val target = persistence ?: return
         val stateJson = runCatching { bridge.toState(session) }.getOrNull() ?: return
-        persistenceScope.launch { target.save(stateJson) }
+        val generation = persistenceGeneration.get()
+        val job = persistenceScope.launch {
+            persistenceMutex.withLock {
+                if (generation != persistenceGeneration.get()) return@withLock
+                target.save(stateJson)
+            }
+        }
+        synchronized(persistJobs) { persistJobs += job }
+        job.invokeOnCompletion { synchronized(persistJobs) { persistJobs -= job } }
+    }
+
+    /** Removes the persisted session state and stops the writes in flight. */
+    private suspend fun clearPersistence(target: SessionPersistence) {
+        persistenceGeneration.incrementAndGet()
+        val jobs = synchronized(persistJobs) { persistJobs.toList() }
+        jobs.forEach { it.cancelAndJoin() }
+        synchronized(persistJobs) { persistJobs.clear() }
+        persistenceMutex.withLock { target.clear() }
     }
 
     /**

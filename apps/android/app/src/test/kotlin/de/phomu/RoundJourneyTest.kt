@@ -10,6 +10,7 @@ import de.phomu.game.SessionPersistence
 import de.phomu.game.modeId
 import de.phomu.game.toWire
 import de.phomu.ui.navigation.shouldFetchMediaPlan
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -481,6 +482,41 @@ class RoundJourneyTest {
         assertNull(persistence.load())
     }
 
+    /**
+     * A write that is still in flight must not overwrite a cleared session.
+     *
+     * WHY the test exists: the write of the session state runs in the
+     * background. A clear that ran while a write was in flight used to lose
+     * the race — the write landed after the clear and the deleted session
+     * came back.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun an_in_flight_write_does_not_overwrite_a_cleared_session() = runTest {
+        val persistence = InMemorySessionPersistence()
+        val gate = CompletableDeferred<Unit>()
+        persistence.saveGate = gate
+        val managed = GameController(
+            bridge = bridge,
+            now = { 1_000L },
+            seed = { 42L },
+            persistence = persistence,
+            persistenceScope = kotlinx.coroutines.CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
+        )
+
+        managed.start(GameConfigFactory.create(listOf("timeline"), listOf("pack-one")), emptyList(), emptyList(), null)
+        persistence.saveStarted.await()
+        assertTrue("the write of the session state is in flight", persistence.saveStarted.isCompleted)
+
+        managed.clearPersistedSession()
+        assertNull("the cleared session stays cleared", persistence.load())
+
+        // WHY the release: the write that was in flight is stopped by the
+        // clear. Releasing it afterwards must not bring the session back.
+        gate.complete(Unit)
+        assertNull("the stopped write does not bring the session back", persistence.load())
+    }
+
     @Test
     fun commands_requiring_session_throw_IllegalStateException_before_start() {
         assertThrows(IllegalStateException::class.java) { controller.draw() }
@@ -516,7 +552,20 @@ class RoundJourneyTest {
     private class InMemorySessionPersistence(initial: String? = null) : SessionPersistence {
         private var stored: String? = initial
 
+        /** The gate a write waits for — without a gate the write is direct. */
+        var saveGate: CompletableDeferred<Unit>? = null
+
+        /** Completes as soon as a write reached the gate. */
+        val saveStarted = CompletableDeferred<Unit>()
+
         override suspend fun save(stateJson: String) {
+            val gate = saveGate
+            if (gate == null) {
+                stored = stateJson
+                return
+            }
+            saveStarted.complete(Unit)
+            gate.await()
             stored = stateJson
         }
 
