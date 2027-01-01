@@ -385,7 +385,6 @@
       "banner": "Cover Confusion",
       "variationWhoIsIt": "Who is the original?",
       "variationCoverOrOriginal": "Cover or original?",
-      "coverActive": "COVER VERSION ACTIVE",
       "knowIt": "I know it! ({{points}} pts)",
       "getHint": "Get a hint → {{points}} pts",
       "lastHint": "Last hint: 3 artists to choose from → {{points}} pts",
@@ -1391,8 +1390,6 @@
       "difficultyLabel": "Difficulty",
       "timeLimitLabel": "Time limit per question",
       "extrasLabel": "Extras",
-      "qrModeTitle": "QR card mode",
-      "qrModeDescription": "Only songs that are printed on physical cards.",
       "timeDecayTitle": "Time decay",
       "timeDecayDescription": "Whoever dawdles loses points. No mercy.",
       "noCheatTitle": "No-cheat mode",
@@ -1545,7 +1542,6 @@
     "phase": {
       "drawing": "Drawing a song …",
       "question": "Question running",
-      "lockedIn": "Answers locked",
       "reveal": "Reveal",
       "scoring": "Scoring points",
       "gameover": "Game over"

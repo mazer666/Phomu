@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslation } from 'react-i18next';
+import { PHOMU_CONFIG } from '@/config/game-config';
 import type { GameConfig } from '@/types/game-state';
 
 interface EndingConditionStepProps {
@@ -9,8 +10,37 @@ interface EndingConditionStepProps {
 }
 
 const POINTS_PRESETS = [50, 100, 200, 500] as const;
-const ROUNDS_PRESETS = [5, 10, 15, 20] as const;
 const TIME_PRESETS = [30, 60, 90, 120, 150, 180, 210, 240] as const;
+
+/**
+ * The round presets of the lobby.
+ *
+ * WHY the filter: a preset outside the bounds of the rounds selection
+ * would offer a value the slider refuses (`GAP-026`).
+ */
+const ROUNDS_PRESETS = [5, 10, 15, 20].filter(
+  (preset) =>
+    preset >= PHOMU_CONFIG.MIN_ROUNDS_TO_PLAY &&
+    preset <= PHOMU_CONFIG.MAX_ROUNDS_TO_PLAY
+);
+
+/**
+ * Keeps a number of rounds inside the bounds of the selection.
+ *
+ * WHY the clamp: the bounds of the rounds live in the configuration
+ * (`PHOMU_CONFIG.MIN_ROUNDS_TO_PLAY` / `MAX_ROUNDS_TO_PLAY`) and have to
+ * hold for a preset, for the slider and for a value that a running
+ * session carries (`GAP-026`).
+ *
+ * @param value the number of rounds
+ * @returns the number of rounds inside the bounds
+ */
+function clampRounds(value: number): number {
+  return Math.min(
+    Math.max(value, PHOMU_CONFIG.MIN_ROUNDS_TO_PLAY),
+    PHOMU_CONFIG.MAX_ROUNDS_TO_PLAY
+  );
+}
 
 /**
  * Step 4 of the lobby wizard: configure when the game ends (points, rounds, or time).
@@ -137,7 +167,7 @@ export function EndingConditionStep({
                     })}
                   {config.endingCondition === 'rounds' &&
                     t('lobby.step4.roundsValue', {
-                      count: config.targetRounds,
+                      count: clampRounds(config.targetRounds),
                     })}
                   {config.endingCondition === 'time' &&
                     (config.targetTimeMinutes % 60 === 0
@@ -151,23 +181,39 @@ export function EndingConditionStep({
               </div>
               <input
                 type="range"
-                min={config.endingCondition === 'time' ? 30 : 5}
-                max={config.endingCondition === 'time' ? 240 : 500}
+                min={
+                  config.endingCondition === 'time'
+                    ? 30
+                    : config.endingCondition === 'rounds'
+                      ? PHOMU_CONFIG.MIN_ROUNDS_TO_PLAY
+                      : 5
+                }
+                max={
+                  config.endingCondition === 'time'
+                    ? 240
+                    : config.endingCondition === 'rounds'
+                      ? PHOMU_CONFIG.MAX_ROUNDS_TO_PLAY
+                      : 500
+                }
                 step={config.endingCondition === 'time' ? 30 : 5}
                 value={
                   config.endingCondition === 'points'
                     ? config.targetPoints
                     : config.endingCondition === 'rounds'
-                      ? config.targetRounds
+                      ? clampRounds(config.targetRounds)
                       : config.targetTimeMinutes
                 }
                 onChange={(e) => {
                   const val = Number(e.target.value);
                   if (config.endingCondition === 'points')
                     onUpdateConfig({ targetPoints: val, winCondition: val });
-                  else if (config.endingCondition === 'rounds')
-                    onUpdateConfig({ targetRounds: val, roundsToPlay: val });
-                  else onUpdateConfig({ targetTimeMinutes: val });
+                  else if (config.endingCondition === 'rounds') {
+                    const rounds = clampRounds(val);
+                    onUpdateConfig({
+                      targetRounds: rounds,
+                      roundsToPlay: rounds,
+                    });
+                  } else onUpdateConfig({ targetTimeMinutes: val });
                 }}
                 className="w-full h-1.5 accent-[var(--color-accent)] bg-white/10 rounded-full cursor-pointer appearance-none"
               />

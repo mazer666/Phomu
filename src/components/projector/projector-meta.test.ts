@@ -61,7 +61,6 @@ describe('projector-meta', () => {
   it.each([
     ['drawing', 'projector.phase.drawing'],
     ['question', 'projector.phase.question'],
-    ['locked-in', 'projector.phase.lockedIn'],
     ['reveal', 'projector.phase.reveal'],
     ['scoring', 'projector.phase.scoring'],
     ['gameover', 'projector.phase.gameover'],

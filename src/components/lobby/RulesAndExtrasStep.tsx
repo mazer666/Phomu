@@ -117,45 +117,6 @@ export function RulesAndExtrasStep({
             {t('lobby.step5.extrasLabel')}
           </p>
           <div className="grid grid-cols-1 gap-3">
-            {/* QR cards */}
-            <motion.button
-              type="button"
-              role="switch"
-              aria-checked={config.onlyQRCompatible ?? false}
-              whileTap={{ scale: 0.98 }}
-              onClick={() =>
-                onUpdateConfig({
-                  onlyQRCompatible: !(config.onlyQRCompatible ?? false),
-                })
-              }
-              className={`relative flex items-center gap-4 p-4 rounded-2xl border-2 text-left transition-all ${
-                config.onlyQRCompatible
-                  ? 'border-violet-500/60 bg-violet-500/10'
-                  : 'border-white/8 bg-white/5 opacity-60 hover:opacity-90'
-              }`}
-            >
-              <Icon name="qr" size={26} className="shrink-0" />
-              <div className="flex-1">
-                <p className="text-sm font-black">
-                  {t('lobby.step5.qrModeTitle')}
-                </p>
-                <p className="text-[10px] opacity-50 mt-0.5">
-                  {t('lobby.step5.qrModeDescription')}
-                </p>
-              </div>
-              <div
-                className={`w-11 h-6 rounded-full transition-all relative shrink-0 ${
-                  config.onlyQRCompatible ? 'bg-violet-500' : 'bg-white/10'
-                }`}
-              >
-                <motion.div
-                  animate={{ x: config.onlyQRCompatible ? 22 : 2 }}
-                  transition={{ type: 'spring', stiffness: 500, damping: 28 }}
-                  className="absolute top-1 w-4 h-4 rounded-full bg-white shadow"
-                />
-              </div>
-            </motion.button>
-
             {/* Time penalty */}
             <motion.button
               type="button"

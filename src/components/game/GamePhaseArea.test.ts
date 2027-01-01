@@ -196,7 +196,7 @@ describe('GamePhaseArea', () => {
     expect(container.textContent).toContain(i18n.t('game.page.redirecting'));
   });
 
-  it('renders QuestionPhase visibly during question and locked-in phases', () => {
+  it('renders QuestionPhase visibly during the question phase', () => {
     renderArea({
       roundPhase: 'question',
       currentMode: 'timeline',

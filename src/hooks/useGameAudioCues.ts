@@ -7,7 +7,7 @@ import { publicAssetPath } from '@/utils/public-asset-path';
 
 interface UseGameAudioCuesInput {
   currentMode: GameMode;
-  roundPhase: 'drawing' | 'question' | 'locked-in' | 'reveal' | 'scoring';
+  roundPhase: 'drawing' | 'question' | 'reveal' | 'scoring';
   answerCount: number;
   lastAnswerCorrect: boolean | null;
   isGameOver: boolean;
@@ -37,29 +37,32 @@ export function useGameAudioCues({
   const previousGameOverRef = useRef(isGameOver);
   const audioCacheRef = useRef<Map<string, HTMLAudioElement>>(new Map());
 
-  const playCue = useCallback((assetPath: string, volume = 0.28) => {
-    if (typeof window === 'undefined') return;
-    if (!sfxEnabled) return;
+  const playCue = useCallback(
+    (assetPath: string, volume = 0.28) => {
+      if (typeof window === 'undefined') return;
+      if (!sfxEnabled) return;
 
-    try {
-      let audio = audioCacheRef.current.get(assetPath);
-      if (!audio) {
-        audio = new Audio(publicAssetPath(assetPath));
-        audio.preload = 'auto';
-        audioCacheRef.current.set(assetPath, audio);
+      try {
+        let audio = audioCacheRef.current.get(assetPath);
+        if (!audio) {
+          audio = new Audio(publicAssetPath(assetPath));
+          audio.preload = 'auto';
+          audioCacheRef.current.set(assetPath, audio);
+        }
+
+        audio.pause();
+        audio.currentTime = 0;
+        audio.volume = Math.max(0, Math.min(1, volume * sfxVolume));
+
+        void audio.play().catch(() => {
+          // Silent fail by design (missing asset / blocked autoplay / decode error)
+        });
+      } catch {
+        // Silent fail by design
       }
-
-      audio.pause();
-      audio.currentTime = 0;
-      audio.volume = Math.max(0, Math.min(1, volume * sfxVolume));
-
-      void audio.play().catch(() => {
-        // Silent fail by design (missing asset / blocked autoplay / decode error)
-      });
-    } catch {
-      // Silent fail by design
-    }
-  }, [sfxEnabled, sfxVolume]);
+    },
+    [sfxEnabled, sfxVolume]
+  );
 
   useEffect(() => {
     const previousPhase = previousPhaseRef.current;

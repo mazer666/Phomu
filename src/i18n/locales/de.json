@@ -385,7 +385,6 @@
       "banner": "Cover Confusion",
       "variationWhoIsIt": "Wer ist das Original?",
       "variationCoverOrOriginal": "Cover oder Original?",
-      "coverActive": "COVER-VERSION AKTIV",
       "knowIt": "Ich kenne ihn! ({{points}} Pkt)",
       "getHint": "Hinweis holen → {{points}} Pkt",
       "lastHint": "Letzter Hinweis: 3 Künstler zur Wahl → {{points}} Pkt",
@@ -1391,8 +1390,6 @@
       "difficultyLabel": "Schwierigkeit",
       "timeLimitLabel": "Zeitlimit pro Frage",
       "extrasLabel": "Extras",
-      "qrModeTitle": "QR-Karten Modus",
-      "qrModeDescription": "Nur Songs, die auf physischen Karten stehen.",
       "timeDecayTitle": "Zeitabzug",
       "timeDecayDescription": "Wer trödelt, verliert Punkte. Kein Mitleid.",
       "noCheatTitle": "No-Cheat Modus",
@@ -1545,7 +1542,6 @@
     "phase": {
       "drawing": "Song wird gezogen …",
       "question": "Frage läuft",
-      "lockedIn": "Antworten gesperrt",
       "reveal": "Auflösung",
       "scoring": "Punkte werden vergeben",
       "gameover": "Spiel beendet"

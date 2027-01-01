@@ -343,8 +343,8 @@ describe('game-store round actions', () => {
 
   it('advancePhase and setCurrentMode update phase and mode directly', () => {
     const store = useGameStore.getState();
-    store.advancePhase('locked-in');
-    expect(useGameStore.getState().roundPhase).toBe('locked-in');
+    store.advancePhase('reveal');
+    expect(useGameStore.getState().roundPhase).toBe('reveal');
 
     store.setCurrentMode('vibe-check');
     expect(useGameStore.getState().currentMode).toBe('vibe-check');

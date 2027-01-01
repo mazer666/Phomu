@@ -10,34 +10,34 @@
 
 /** All available game modes */
 export type GameMode =
-  | 'mix-tape'       // Rotation of three independent rounds
-  | 'timeline'       // Mode 1: Chronological Timeline (drag & drop)
-  | 'hint-master'    // Mode 2: Hint-Master (5 levels, manual validation)
-  | 'lyrics'         // Mode 3: Lyrics Labyrinth (fake lyric detection)
-  | 'vibe-check'     // Mode 4: Vibe-Check (mood matching)
-  | 'survivor'       // Mode 5: Survivor (one-hit-wonder detection)
+  | 'mix-tape' // Rotation of three independent rounds
+  | 'timeline' // Mode 1: Chronological Timeline (drag & drop)
+  | 'hint-master' // Mode 2: Hint-Master (5 levels, manual validation)
+  | 'lyrics' // Mode 3: Lyrics Labyrinth (fake lyric detection)
+  | 'vibe-check' // Mode 4: Vibe-Check (mood matching)
+  | 'survivor' // Mode 5: Survivor (one-hit-wonder detection)
   | 'cover-confusion'; // Mode 6: Cover Confusion (original artist detection)
 
 export type MusicProvider =
-  | 'youtube'         // Primary, free, everyone has access
-  | 'spotify-free'    // 30-second preview via Web API
+  | 'youtube' // Primary, free, everyone has access
+  | 'spotify-free' // 30-second preview via Web API
   | 'spotify-premium' // Spotify provider embed; playback depends on account
-  | 'amazon-music'    // Amazon Music Prime embed, with preview fallback
+  | 'amazon-music' // Amazon Music Prime embed, with preview fallback
   | 'amazon-music-premium' // Amazon Music Unlimited provider embed
-  | 'apple-music';    // Future: requires Apple Developer Account
+  | 'apple-music'; // Future: requires Apple Developer Account
 
 /** Available UI themes */
 export type ThemeName =
-  | 'jackbox'     // Default: colorful, bold, party arcade
-  | 'spotify'     // Dark, minimal, clean
-  | 'youtube'     // Dark/red, modern
-  | 'musicwall';  // White, tiles, album covers dominant
+  | 'jackbox' // Default: colorful, bold, party arcade
+  | 'spotify' // Dark, minimal, clean
+  | 'youtube' // Dark/red, modern
+  | 'musicwall'; // White, tiles, album covers dominant
 
 /** Team configuration options */
 export type TeamMode =
-  | 'individual'  // Every player for themselves
-  | 'fixed'       // Fixed teams throughout the game
-  | 'shifting';   // Teams randomized every round
+  | 'individual' // Every player for themselves
+  | 'fixed' // Fixed teams throughout the game
+  | 'shifting'; // Teams randomized every round
 
 /** Anti-cheat reveal method for the Pilot */
 export type UnlockMethod = 'swipe' | 'blur' | 'none';
@@ -61,8 +61,22 @@ export const PHOMU_CONFIG = {
 
   // Rounds & Scoring Baseline (Phase 2)
   DEFAULT_ROUNDS_TO_PLAY: 10,
-  MIN_ROUNDS_TO_PLAY: 10,
-  MAX_ROUNDS_TO_PLAY: 30,
+  /**
+   * The lower bound of the rounds selection.
+   *
+   * WHY 5: the lobby offers a preset of five rounds, therefore the bound
+   * has to include it. The bound is enforced in the lobby
+   * (`src/components/lobby/EndingConditionStep.tsx`) — GAP-026.
+   */
+  MIN_ROUNDS_TO_PLAY: 5,
+  /**
+   * The upper bound of the rounds selection.
+   *
+   * WHY 500: the slider of the lobby reaches up to 500 rounds, therefore
+   * the bound has to include it. The bound is enforced in the lobby
+   * (`src/components/lobby/EndingConditionStep.tsx`) — GAP-026.
+   */
+  MAX_ROUNDS_TO_PLAY: 500,
   DEFAULT_TIMELINE_MAX_POINTS: 5,
   DEFAULT_TIME_DECAY_ENABLED: false,
   DEFAULT_TIME_DECAY_GRACE_SECONDS: 5,
@@ -74,19 +88,21 @@ export const PHOMU_CONFIG = {
   DEFAULT_AI_QUEUE_STRATEGY: 'queue-retry-pending',
   DEFAULT_NO_CHEAT_MODE: false,
 
-
   // Language
   SUPPORTED_LANGUAGES: ['de', 'en'] as Language[],
   DEFAULT_LANGUAGE: 'de' as Language,
 
   // Music
   DEFAULT_MUSIC_PROVIDER: 'youtube' as MusicProvider,
-  COUNTDOWN_SECONDS: 3,      // Countdown before music starts (autoplay workaround)
-  SPOTIFY_PREVIEW_DURATION: 30, // Spotify Free preview length in seconds
 
   // Themes
   DEFAULT_THEME: 'jackbox' as ThemeName,
-  AVAILABLE_THEMES: ['jackbox', 'spotify', 'youtube', 'musicwall'] as ThemeName[],
+  AVAILABLE_THEMES: [
+    'jackbox',
+    'spotify',
+    'youtube',
+    'musicwall',
+  ] as ThemeName[],
 
   // Content Packs (Structured for Progression)
   SONG_PACKS: [
@@ -300,6 +316,10 @@ export const PHOMU_CONFIG = {
   },
 
   // Game Modes
+  //
+  // WHY the list stays although the shell does not read it: the
+  // conformance harness validates a mode of a vector against this list
+  // (`tools/conformance/lib/loader.ts`), therefore it is not dead stock.
   ALL_GAME_MODES: [
     'mix-tape',
     'timeline',
@@ -314,10 +334,16 @@ export const PHOMU_CONFIG = {
   HINT_MASTER_POINTS: [5, 4, 3, 2, 1] as const,
 
   // Anti-Cheat Defaults
-  DEFAULT_UNLOCK_METHOD: 'swipe' as UnlockMethod,
+  //
+  // WHY the default of the unlock method is gone: the shell offers no
+  // unlock method any more, and the base carries the anti-cheat mechanic
+  // (`core/phomu-config/src/media.rs`) — GAP-022.
 
   // Timeline Mechanics
-  FORCE_REMOVE_DUPLICATE_YEARS: true,
+  //
+  // WHY the switch of the duplicate years is gone: the base removes the
+  // duplicates of the timeline itself, the shell has no choice to make
+  // — GAP-017.
 
   // Future Features (not in MVP)
   ENABLE_CHIPS_BETTING: false,
@@ -326,5 +352,4 @@ export const PHOMU_CONFIG = {
   CARD_WIDTH_MM: 59,
   CARD_HEIGHT_MM: 91,
   CARD_BLEED_MM: 3,
-  MAX_CARDS_PER_SET: 110,
 } as const;

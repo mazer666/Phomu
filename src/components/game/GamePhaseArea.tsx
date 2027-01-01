@@ -172,9 +172,7 @@ export function GamePhaseArea({
           switching to the RevealPhase.
           display:none keeps the iframe alive — the audio keeps playing. */}
       {currentQuestion !== null &&
-        (roundPhase === 'question' ||
-          roundPhase === 'locked-in' ||
-          roundPhase === 'reveal') && (
+        (roundPhase === 'question' || roundPhase === 'reveal') && (
           <motion.div
             variants={PHASE_VARIANTS}
             initial="initial"

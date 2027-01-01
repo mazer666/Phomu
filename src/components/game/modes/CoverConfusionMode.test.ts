@@ -233,6 +233,25 @@ describe('CoverConfusionMode', () => {
     expect(onAnswer).toHaveBeenCalledWith(true, 3);
   });
 
+  it('does not show the label of the cover version any more (GAP-011)', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.1); // original-or-cover
+
+    await act(async () => {
+      root.render(
+        createElement(CoverConfusionMode, {
+          question: baseQuestion,
+          onAnswer: vi.fn(),
+        })
+      );
+    });
+
+    // No song of the catalogue carries a cover link, therefore the label
+    // "COVER-VERSION AKTIV" was never shown and is gone with its key.
+    expect(i18n.exists('modes.cover-confusion.coverActive')).toBe(false);
+    expect(element.textContent).not.toContain('COVER-VERSION');
+    expect(element.textContent).not.toContain('COVER VERSION');
+  });
+
   it.each<string | null>([null, undefined as unknown as string | null, ''])(
     'never chooses original-or-cover when coverLink is %s',
     async (coverLink) => {

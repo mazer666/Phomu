@@ -9,7 +9,6 @@ import type { Player, Team, TeamMode } from './player';
 import type { RoundQuestion, RoundReveal, SongIdentity } from '@/core/types';
 import type { GameMode, MusicProvider, Difficulty } from '@/config/game-config';
 
-
 /** Who is allowed to perform override actions in the game */
 export type OverrideGovernance = 'host' | 'co-host' | 'majority';
 
@@ -21,16 +20,23 @@ export type AIQueueStrategy = 'queue-retry-pending' | 'fail-fast';
 
 /** How the game is currently being played */
 export type DeviceMode =
-  | 'pass-the-phone'  // Single device passed between players
-  | 'multi-device';   // Each player uses their own device (via session code)
+  | 'pass-the-phone' // Single device passed between players
+  | 'multi-device'; // Each player uses their own device (via session code)
 
-/** The current phase within a single round */
+/**
+ * The current phase within a single round.
+ *
+ * WHY four phases: the shell enters `drawing`, `question`, `reveal` and
+ * `scoring` — the phase `locked-in` was declared but never entered by any
+ * code path, therefore it was removed (GAP-010). The base keeps its own
+ * phase automaton (`core/phomu-core/src/rules/phase.rs`); the shell does not
+ * send its phase to the base.
+ */
 export type RoundPhase =
-  | 'drawing'     // Card is being drawn / revealed
-  | 'question'    // Question is shown, players are thinking
-  | 'locked-in'   // All answers submitted, waiting for reveal
-  | 'reveal'      // Answer revealed, music playing
-  | 'scoring';    // Points being awarded, next turn loading
+  | 'drawing' // Card is being drawn / revealed
+  | 'question' // Question is shown, players are thinking
+  | 'reveal' // Answer revealed, music playing
+  | 'scoring'; // Points being awarded, next turn loading
 
 export type GameEndingCondition = 'points' | 'rounds' | 'time';
 
@@ -104,7 +110,15 @@ export interface GameConfig {
   /** EXPERT: Disables all cheats/jokers */
   noCheatMode: boolean;
 
-  /** Whether to play only songs that have a physical QR card */
+  /**
+   * Whether to play only songs that have a physical QR card.
+   *
+   * WHY the field stays although the lobby offers no switch: the base
+   * filters the catalogue by it (`src/utils/song-picker.ts`), and the
+   * persisted state of a running session carries the field. The switch
+   * was removed because no song in the catalogue is excluded by the
+   * filter (GAP-014).
+   */
   onlyQRCompatible: boolean;
 }
 

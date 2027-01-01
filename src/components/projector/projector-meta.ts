@@ -65,8 +65,6 @@ export function getPhaseLabel(phase: string, t: TFunction): string {
       return t('projector.phase.drawing');
     case 'question':
       return t('projector.phase.question');
-    case 'locked-in':
-      return t('projector.phase.lockedIn');
     case 'reveal':
       return t('projector.phase.reveal');
     case 'scoring':

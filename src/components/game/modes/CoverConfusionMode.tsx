@@ -53,6 +53,12 @@ export function CoverConfusionMode({
   const [identity, setIdentity] = useState<SongIdentity | null>(null);
 
   // 50% chance for "Original or Cover" variation (only when a coverLink exists) - stabilized in state
+  //
+  // WHY the label of the cover version is gone: no song of the catalogue
+  // carries a `coverLink` (`src/data/songs/*.json`), therefore the label
+  // "COVER-VERSION AKTIV" was never shown — GAP-011. The variation itself
+  // stays: it becomes active as soon as the catalogue delivers a cover
+  // link.
   const [variation] = useState<'who-is-it' | 'original-or-cover'>(() =>
     Boolean(question.media.coverLink) && Math.random() <= 0.5
       ? 'original-or-cover'
@@ -176,11 +182,6 @@ export function CoverConfusionMode({
         blurred={phase !== 'done'}
         className="max-h-[170px]"
       />
-      {question.media.coverLink && (
-        <p className="text-[10px] text-center -mt-2 font-black uppercase text-[var(--color-accent)] animate-pulse">
-          {t('modes.cover-confusion.coverActive')}
-        </p>
-      )}
 
       {/* Text hints (shown cumulatively) */}
       <AnimatePresence initial={false}>

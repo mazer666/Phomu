@@ -7,7 +7,7 @@ import { GAME_SFX, MODE_CUES } from '@/utils/game-audio-cues';
 import { publicAssetPath } from '@/utils/public-asset-path';
 
 interface HarnessProps {
-  roundPhase: 'drawing' | 'question' | 'locked-in' | 'reveal' | 'scoring';
+  roundPhase: 'drawing' | 'question' | 'reveal' | 'scoring';
   answerCount: number;
   lastAnswerCorrect: boolean | null;
   isGameOver: boolean;
@@ -138,7 +138,11 @@ describe('useGameAudioCues', () => {
   });
 
   it('plays incorrect cue when lastAnswerCorrect is false and clamps volume including muted state', () => {
-    const createdAudios: Array<{ volume: number; currentTime: number; pause: ReturnType<typeof vi.fn> }> = [];
+    const createdAudios: Array<{
+      volume: number;
+      currentTime: number;
+      pause: ReturnType<typeof vi.fn>;
+    }> = [];
     globalThis.Audio = vi.fn(function MockAudio(src?: string) {
       createdUrls.push(src ?? '');
       const instance = {
@@ -198,7 +202,9 @@ describe('useGameAudioCues', () => {
   });
 
   it('fails silently when Audio API is missing or play() rejects', async () => {
-    const rejectingPlay = vi.fn(() => Promise.reject(new Error('autoplay blocked')));
+    const rejectingPlay = vi.fn(() =>
+      Promise.reject(new Error('autoplay blocked'))
+    );
     globalThis.Audio = vi.fn(function MockRejectAudio(src?: string) {
       createdUrls.push(src ?? '');
       return {

@@ -4,7 +4,7 @@
  * RulesAndExtrasStep component tests.
  *
  * Verifies difficulty selection, time limit per question selection, and
- * toggling extra rules (QR-compatible only, time decay, no-cheat mode).
+ * toggling extra rules (time decay, no-cheat mode).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, createElement } from 'react';
@@ -126,9 +126,8 @@ describe('RulesAndExtrasStep', () => {
     });
   });
 
-  it('toggles QR mode, time decay, and no-cheat mode', () => {
+  it('toggles time decay and no-cheat mode', () => {
     const { onUpdateConfig } = renderStep({
-      onlyQRCompatible: false,
       timeDecayEnabled: true,
       noCheatMode: false,
     });
@@ -139,18 +138,29 @@ describe('RulesAndExtrasStep', () => {
       ) as HTMLButtonElement;
 
     act(() => {
-      findBtn('lobby.step5.qrModeTitle').click();
       findBtn('lobby.step5.timeDecayTitle').click();
       findBtn('lobby.step5.noCheatTitle').click();
     });
 
     expect(onUpdateConfig).toHaveBeenNthCalledWith(1, {
-      onlyQRCompatible: true,
-    });
-    expect(onUpdateConfig).toHaveBeenNthCalledWith(2, {
       timeDecayEnabled: false,
     });
-    expect(onUpdateConfig).toHaveBeenNthCalledWith(3, { noCheatMode: true });
+    expect(onUpdateConfig).toHaveBeenNthCalledWith(2, { noCheatMode: true });
+  });
+
+  it('does not offer the QR card switch any more (GAP-014)', () => {
+    renderStep({ onlyQRCompatible: false });
+
+    // The switch had no effect: every song of the catalogue is compatible
+    // with a physical card. The translation key is gone as well.
+    expect(i18n.exists('lobby.step5.qrModeTitle')).toBe(false);
+    expect(i18n.exists('lobby.step5.qrModeDescription')).toBe(false);
+
+    const switches = Array.from(container.querySelectorAll('[role="switch"]'));
+    expect(switches).toHaveLength(2);
+    for (const element of switches) {
+      expect(element.textContent).not.toContain('QR');
+    }
   });
 
   it('sets aria-pressed on difficulty and time limit buttons', () => {
@@ -188,7 +198,6 @@ describe('RulesAndExtrasStep', () => {
 
   it('sets role="switch" and aria-checked on extra-rule toggle buttons', () => {
     renderStep({
-      onlyQRCompatible: true,
       timeDecayEnabled: false,
       noCheatMode: true,
     });
@@ -198,12 +207,8 @@ describe('RulesAndExtrasStep', () => {
         b.textContent?.includes(i18n.t(titleKey))
       ) as HTMLButtonElement;
 
-    const qrBtn = findBtn('lobby.step5.qrModeTitle');
     const decayBtn = findBtn('lobby.step5.timeDecayTitle');
     const noCheatBtn = findBtn('lobby.step5.noCheatTitle');
-
-    expect(qrBtn.getAttribute('role')).toBe('switch');
-    expect(qrBtn.getAttribute('aria-checked')).toBe('true');
 
     expect(decayBtn.getAttribute('role')).toBe('switch');
     expect(decayBtn.getAttribute('aria-checked')).toBe('false');

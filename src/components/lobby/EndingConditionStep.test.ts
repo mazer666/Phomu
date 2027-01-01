@@ -4,12 +4,14 @@
  * EndingConditionStep component tests.
  *
  * Verifies switching between points, rounds, and time ending conditions,
- * preset buttons, and custom range slider updates.
+ * preset buttons, custom range slider updates, and the bounds of the
+ * rounds selection.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import i18n from '@/i18n/config';
+import { PHOMU_CONFIG } from '@/config/game-config';
 import type { GameConfig } from '@/types/game-state';
 import { EndingConditionStep } from './EndingConditionStep';
 
@@ -168,6 +170,58 @@ describe('EndingConditionStep', () => {
       targetRounds: 25,
       roundsToPlay: 25,
     });
+  });
+
+  it('bounds the rounds slider by the constants of the configuration (GAP-026)', () => {
+    renderStep({ endingCondition: 'rounds', targetRounds: 10 });
+
+    const range = container.querySelector(
+      'input[type="range"]'
+    ) as HTMLInputElement;
+    expect(range.min).toBe(String(PHOMU_CONFIG.MIN_ROUNDS_TO_PLAY));
+    expect(range.max).toBe(String(PHOMU_CONFIG.MAX_ROUNDS_TO_PLAY));
+    expect(PHOMU_CONFIG.MIN_ROUNDS_TO_PLAY).toBe(5);
+    expect(PHOMU_CONFIG.MAX_ROUNDS_TO_PLAY).toBe(500);
+  });
+
+  it('clamps a number of rounds outside the bounds (GAP-026)', () => {
+    const { onUpdateConfig } = renderStep({
+      endingCondition: 'rounds',
+      targetRounds: 10,
+    });
+
+    const range = container.querySelector(
+      'input[type="range"]'
+    ) as HTMLInputElement;
+
+    act(() => {
+      setRangeValue(range, '1');
+    });
+    expect(onUpdateConfig).toHaveBeenLastCalledWith({
+      targetRounds: PHOMU_CONFIG.MIN_ROUNDS_TO_PLAY,
+      roundsToPlay: PHOMU_CONFIG.MIN_ROUNDS_TO_PLAY,
+    });
+
+    act(() => {
+      setRangeValue(range, '5000');
+    });
+    expect(onUpdateConfig).toHaveBeenLastCalledWith({
+      targetRounds: PHOMU_CONFIG.MAX_ROUNDS_TO_PLAY,
+      roundsToPlay: PHOMU_CONFIG.MAX_ROUNDS_TO_PLAY,
+    });
+  });
+
+  it('shows a number of rounds inside the bounds of the configuration (GAP-026)', () => {
+    renderStep({ endingCondition: 'rounds', targetRounds: 5000 });
+
+    expect(container.textContent).toContain(
+      i18n.t('lobby.step4.roundsValue', {
+        count: PHOMU_CONFIG.MAX_ROUNDS_TO_PLAY,
+      })
+    );
+    expect(container.textContent).not.toContain(
+      i18n.t('lobby.step4.roundsValue', { count: 5000 })
+    );
   });
 
   it('renders time presets with hours/minutes labels and updates targetTimeMinutes', () => {

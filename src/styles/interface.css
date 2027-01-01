@@ -232,18 +232,11 @@ button {
 }
 
 /* Content-heavy modes grow inside the phase scrollport instead of centering above it. */
-.game-phase-area:is([data-phase='question'], [data-phase='locked-in']):not(
-    [data-mode='timeline']
-  )
-  > div,
-.game-phase-area:is([data-phase='question'], [data-phase='locked-in']):not(
-    [data-mode='timeline']
-  )
+.game-phase-area:is([data-phase='question']):not([data-mode='timeline']) > div,
+.game-phase-area:is([data-phase='question']):not([data-mode='timeline'])
   > div
   > div,
-.game-phase-area:is([data-phase='question'], [data-phase='locked-in']):not(
-    [data-mode='timeline']
-  )
+.game-phase-area:is([data-phase='question']):not([data-mode='timeline'])
   .question-phase {
   flex-shrink: 0;
   min-height: min-content;
