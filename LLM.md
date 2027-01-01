@@ -5,11 +5,11 @@ but says where the specification stands and which rules are non-negotiable.
 
 The binding truth lies in three files:
 
-| Question | File |
-|---|---|
-| What must the product do? | [`REQUIREMENTS.md`](REQUIREMENTS.md) |
-| How is it built? | [`ARCHITECTURE.md`](ARCHITECTURE.md) |
-| When is something considered done? | [`QUALITY.md`](QUALITY.md) |
+| Question                           | File                                 |
+| ---------------------------------- | ------------------------------------ |
+| What must the product do?          | [`REQUIREMENTS.md`](REQUIREMENTS.md) |
+| How is it built?                   | [`ARCHITECTURE.md`](ARCHITECTURE.md) |
+| When is something considered done? | [`QUALITY.md`](QUALITY.md)           |
 
 The working rules for agents are in [`AGENTS.md`](AGENTS.md). **Read them before
 you change code.**
@@ -34,8 +34,13 @@ Zustand (persist in localStorage) · i18next · Vitest + Playwright · AGPL-3.0-
    limits. Never duplicate them in the code. `src/config/game-config.ts` is the
    truth.
 2. **The anti-spoiler protection is sacred.** Before the answers are locked, no
-   title, no artist and no album cover may be in the DOM or in the state. That
-   applies to the task metadata as well, not only to the visible text.
+   title, no artist and no album cover may be **visible**. The elements that
+   carry them are **inert**, and they become reachable only after an explicit
+   user action (the swipe gesture of `SwipeToShow`). That applies to the task
+   metadata as well, not only to the visible text. The rule was sharpened by
+   the owner in
+   [`docs/cr/CR-0005-owner-decisions-scope-cleanup.md`](docs/cr/CR-0005-owner-decisions-scope-cleanup.md)
+   (D1); it is the same promise that `CORE-005` and `MEDIA-015` carry.
 3. **Every visible text comes from the translation.** `de.json` and `en.json`
    are always maintained together. No hardcoded UI strings. Proper nouns
    (Spotify, YouTube, Jackbox) are the exception.
@@ -99,20 +104,20 @@ project is green.
 
 ## The index
 
-| Topic | File |
-|---|---|
-| Requirements | [`REQUIREMENTS.md`](REQUIREMENTS.md) |
-| Architecture | [`ARCHITECTURE.md`](ARCHITECTURE.md) |
-| Milestones | [`ROADMAP.md`](ROADMAP.md) |
-| Quality | [`QUALITY.md`](QUALITY.md) |
-| Where to change what | [`WHERE_TO_CHANGE.md`](WHERE_TO_CHANGE.md) |
-| Technical terms | [`GLOSSARY.md`](GLOSSARY.md) |
-| Agent roles | [`AGENTS.md`](AGENTS.md) |
-| Project state | [`project/project.yaml`](project/project.yaml) |
-| Documentation index | [`docs/README.md`](docs/README.md) |
-| Guide for players | [`docs/user-guide/USER-GUIDE.en.md`](docs/user-guide/USER-GUIDE.en.md) |
-| Security | [`SECURITY.md`](SECURITY.md) |
-| Privacy | [`PRIVACY.md`](PRIVACY.md) |
+| Topic                | File                                                                   |
+| -------------------- | ---------------------------------------------------------------------- |
+| Requirements         | [`REQUIREMENTS.md`](REQUIREMENTS.md)                                   |
+| Architecture         | [`ARCHITECTURE.md`](ARCHITECTURE.md)                                   |
+| Milestones           | [`ROADMAP.md`](ROADMAP.md)                                             |
+| Quality              | [`QUALITY.md`](QUALITY.md)                                             |
+| Where to change what | [`WHERE_TO_CHANGE.md`](WHERE_TO_CHANGE.md)                             |
+| Technical terms      | [`GLOSSARY.md`](GLOSSARY.md)                                           |
+| Agent roles          | [`AGENTS.md`](AGENTS.md)                                               |
+| Project state        | [`project/project.yaml`](project/project.yaml)                         |
+| Documentation index  | [`docs/README.md`](docs/README.md)                                     |
+| Guide for players    | [`docs/user-guide/USER-GUIDE.en.md`](docs/user-guide/USER-GUIDE.en.md) |
+| Security             | [`SECURITY.md`](SECURITY.md)                                           |
+| Privacy              | [`PRIVACY.md`](PRIVACY.md)                                             |
 
 The detailed AI context of the earlier version ("LLM.md — The Master
 Specification") is still preserved as an archive state under

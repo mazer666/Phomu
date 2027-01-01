@@ -14,6 +14,29 @@ document state, not as a version history.
 
 ## [Unreleased]
 
+### Documentation — Six owner decisions on the open gaps (CR-0005)
+
+- The owner decided six points and recorded them in
+  [`docs/cr/CR-0005-owner-decisions-scope-cleanup.md`](docs/cr/CR-0005-owner-decisions-scope-cleanup.md).
+  The code that carries the decisions follows in its own commits.
+- The anti-spoiler rule of `LLM.md` is sharpened: before the answers are locked, no
+  title, no artist and no album cover may be **visible**, the elements that carry them
+  are **inert**, and they become reachable only after an explicit user action
+  (`SwipeToShow`). The clause "in the DOM or in the state" goes away (`GAP-027`, W-34).
+- The round has four phases — `drawing`, `question`, `reveal`, `scoring` — and the
+  phase `locked-in` goes away (`GAP-010`).
+- The placebo switch `onlyQRCompatible` and the constants that are read nowhere go
+  away; the limits of the rounds match the lobby (`MIN_ROUNDS_TO_PLAY = 5`,
+  `MAX_ROUNDS_TO_PLAY = 500`) (`GAP-014`, `GAP-017`, `GAP-022`, `GAP-026`).
+- The soft fallback of the mode filter is documented as the intended behaviour, and
+  the unused `coverLink` branch of the Cover Confusion variant is **Later**
+  (`GAP-025`, `GAP-011`).
+- The export budget is split: the shell of the app without the media stays at or
+  below `20 MiB` (measured `4.69 MiB`), the payload of one round at or below `150 KB`
+  per image (`docs/BEST_IN_CLASS.md` §3, `docs/remediation/STATUS.md` item 2.7).
+- The switches that promise nothing leave the interface, while their internal types
+  stay as **Later** (`GAP-019`, `GAP-020`, `GAP-024`).
+
 ### Changed — The bundle size is measured again
 
 - The bundle size of the production build was measured again after the changes
