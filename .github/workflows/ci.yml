@@ -203,6 +203,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # WHY the full history: `npm run check:all` runs the doc reference
+          # gate, and that gate verifies the commit SHAs the documents name —
+          # a shallow clone does not contain them, and the gate fails on a
+          # clone that was never wrong.
+          fetch-depth: 0
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
