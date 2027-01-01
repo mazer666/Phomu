@@ -373,7 +373,9 @@
         "fake": "Neon lights are flashing while we are moving through the night"
       },
       "links": {
-        "youtube": "https://www.youtube.com/watch?v=vCadcBR95oU"
+        "youtube": "https://www.youtube.com/watch?v=vCadcBR95oU",
+        "spotify": "https://open.spotify.com/track/2V5XOQOS0vsYkyMcytKpTp",
+        "amazonMusic": "https://music.amazon.com/tracks/B0096HKH74"
       },
       "coverUrl": "/covers/f1cf946a471e.jpg",
       "supportedModes": [

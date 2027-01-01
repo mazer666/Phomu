@@ -2601,7 +2601,8 @@
       "lyrics": null,
       "isOneHitWonder": false,
       "links": {
-        "youtube": "https://www.youtube.com/watch?v=qt2NBQoiIQk"
+        "youtube": "https://www.youtube.com/watch?v=qt2NBQoiIQk",
+        "amazonMusic": "https://music.amazon.com/tracks/B0019BT7VC"
       },
       "supportedModes": [
         "cover-confusion",
