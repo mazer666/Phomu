@@ -133,7 +133,7 @@ const YOUTUBE_HOSTS: &[&str] = &[
 /// to accept both. The reference implementation only looks for the text
 /// "youtube.com/watch?v=" (`src/utils/validate-song-data.ts:70-72`), and
 /// that text is not a host: "javascript:alert(1)//youtube.com/watch?v=123"
-/// and "http://evil.example/?youtube.com/watch?v=123" both carry it and
+/// and `http://evil.example/?youtube.com/watch?v=123` both carry it and
 /// lead somewhere else. A link of the catalogue is played by the shell, so
 /// the base checks the host and not the text.
 ///
