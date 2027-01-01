@@ -158,7 +158,7 @@ describe('MusicPlayer branches', () => {
 
     expect(youtube.captured?.disabled).toBe(true);
     expect(container.querySelector('iframe')?.getAttribute('src')).toContain(
-      'music.amazon.com/embed/track/B0F3SFFFLQ'
+      'music.amazon.com/embed/B0F3SFFFLQ/?marketplaceId=A1PA6795UKMFR9&musicTerritory=DE'
     );
     expect(container.textContent).toContain(
       i18n.t('game.music.providerAmazonPremium')

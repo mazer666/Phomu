@@ -578,8 +578,8 @@ defines `MusicProviderInterface` with `initialize`, `isAvailable`, `play`,
 
 4. Amazon Premium   → only if preferredMusicProvider === 'amazon-music-premium'
                       AND an Amazon ASIN can be extracted
-                      → <iframe> music.amazon.com/embed/track/{asin}
-                      MusicPlayer.tsx:170, :607-619
+                      → <iframe> music.amazon.com/embed/{asin}/?marketplaceId=A1PA6795UKMFR9&musicTerritory=DE
+                      src/components/game/music/ProviderPlayers.tsx
 
 5. YouTube          → default and fallback level
                       Fallback chain: [links.youtube, ...links.youtubeAlternatives]

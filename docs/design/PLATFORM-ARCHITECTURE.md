@@ -759,7 +759,7 @@ but only **five** have a branch in the player
 | `spotify-free`         | an `<audio>` element over `links.spotifyFreePreview`                                                        | `MusicPlayer.tsx`:194-195, :716                              |
 | `spotify-premium`      | an `<iframe>` over `open.spotify.com/embed/track/{id}`                                                      | `MusicPlayer.tsx`:192-193, :702-704                          |
 | `amazon-music`         | an `<audio>` element over `links.amazonPrimePreview`                                                        | `MusicPlayer.tsx`:196-197, :734                              |
-| `amazon-music-premium` | an `<iframe>` over `music.amazon.com/embed/track/{asin}`                                                    | `MusicPlayer.tsx`:198-199, :762-764                          |
+| `amazon-music-premium` | an `<iframe>` over `music.amazon.com/embed/{asin}/?marketplaceId=A1PA6795UKMFR9&musicTerritory=DE`              | `src/components/game/music/ProviderPlayers.tsx`:147-166               |
 | `apple-music`          | **no branch at all** — the selection falls through to the YouTube path                                      | measured: no `useAppleMusic` in `MusicPlayer.tsx`            |
 
 Two further measured defects are carried over from

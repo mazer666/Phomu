@@ -154,7 +154,7 @@ describe('Security headers (next.config.ts)', () => {
     expect(playerSource).toContain('https://open.spotify.com/embed/track/');
 
     // Amazon Music: embed frame
-    expect(playerSource).toContain('https://music.amazon.com/embed/track/');
+    expect(playerSource).toContain('https://music.amazon.com/embed/');
 
     // Alternative YouTube domain
     expect(playerSource).toContain('music.youtube.com');

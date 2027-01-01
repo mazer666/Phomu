@@ -96,4 +96,31 @@ describe('ProviderPlayers', () => {
 
     expect(container.querySelector('a')).toBeNull();
   });
+
+  it('renders the Amazon Music widget over /embed/{asin}/ and not over /embed/track/{asin}', () => {
+    // WHY the negative part: /embed/track/{asin} answers with HTTP 404 and
+    // leaves an empty frame in the game (verified 2027-01-01).
+    act(() => {
+      root.render(
+        createElement(ProviderPlayers, {
+          concealed: false,
+          spotifyTrackId: null,
+          amazonTrackId: 'B0F3SFFFLQ',
+          spotifyAudioRef: { current: null },
+          amazonAudioRef: { current: null },
+          useSpotifyFree: false,
+          useAmazonPreview: false,
+          useSpotifyPremium: false,
+          useAmazonEmbed: true,
+        })
+      );
+    });
+
+    const frame = container.querySelector<HTMLIFrameElement>('iframe');
+    expect(frame).not.toBeNull();
+    expect(frame!.getAttribute('src')).toBe(
+      'https://music.amazon.com/embed/B0F3SFFFLQ/?marketplaceId=A1PA6795UKMFR9&musicTerritory=DE'
+    );
+    expect(frame!.getAttribute('src')).not.toContain('/embed/track/');
+  });
 });

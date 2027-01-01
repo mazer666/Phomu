@@ -14,6 +14,18 @@ document state, not as a version history.
 
 ## [Unreleased]
 
+### Fixed — The player of Amazon Music Unlimited finds the track
+
+- The frame of the provider `amazon-music-premium` points at the widget of
+  Amazon Music: `https://music.amazon.com/embed/{asin}/?marketplaceId=A1PA6795UKMFR9&musicTerritory=DE`.
+  The path `/embed/track/{asin}` answers with HTTP 404 and left an empty frame
+  in the game — measured on 2027-01-01 with `curl -o /dev/null -w "%{http_code}"`
+  (404 for the old path, 200 for the new one).
+  (`src/components/game/music/ProviderPlayers.tsx`:159)
+- The unit test of the provider players checks the path of the frame and the
+  negative part — the path `/embed/track/` must not appear in it.
+  (`src/components/game/music/ProviderPlayers.test.tsx`:100-127)
+
 ### Fixed — The Android shell builds on the host of the runner
 
 - The Gradle build no longer writes the prebuilt directory of the NDK down as

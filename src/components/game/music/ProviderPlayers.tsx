@@ -151,9 +151,12 @@ export function ProviderPlayers({
           inert={concealed}
           className={`music-provider-layer ${concealed ? 'is-concealed' : ''}`}
         >
+          {/* WHY the shape of the path: the widget of Amazon Music lives at
+              /embed/{asin}/ — the path /embed/track/{asin} answers with
+              HTTP 404 and shows an empty frame in the game. */}
           <iframe
             title={t('game.music.amazonPremiumPlayerTitle')}
-            src={`https://music.amazon.com/embed/track/${amazonTrackId}?marketplaceId=A1PA6795UKMFR9&musicTerritory=DE`}
+            src={`https://music.amazon.com/embed/${amazonTrackId}/?marketplaceId=A1PA6795UKMFR9&musicTerritory=DE`}
             width="100%"
             height="100%"
             allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"

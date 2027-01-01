@@ -281,7 +281,7 @@ location.
 | `https://www.youtube.com`   | Player frame created by the iframe API                   | `src/components/game/MusicPlayer.tsx`, `new window.YT.Player(…, { playerVars: { host: … } })`                                   |
 | `https://music.youtube.com` | alternative player domain (switch "Music")               | `src/components/game/MusicPlayer.tsx`, state `activeDomain` + `toggleDomain()`                                                  |
 | `https://open.spotify.com`  | Spotify embed frame                                      | `src/components/game/MusicPlayer.tsx`, `src={`https://open.spotify.com/embed/track/${spotifyTrackId}…`}`                        |
-| `https://music.amazon.com`  | Amazon Music embed frame                                 | `src/components/game/MusicPlayer.tsx`, `src={`https://music.amazon.com/embed/track/${amazonTrackId}…`}`                         |
+| `https://music.amazon.com`  | Amazon Music embed frame                                 | `src/components/game/music/ProviderPlayers.tsx`, `src={`https://music.amazon.com/embed/${amazonTrackId}/?marketplaceId=A1PA6795UKMFR9&musicTerritory=DE`}`              |
 | `https://p.scdn.co`         | Spotify preview audio (`<audio src=…>`)                  | `src/components/game/MusicPlayer.tsx`, `<audio src={spotifyFreePreview}>`; host from the catalog, e.g. `src/data/songs/E4.json` |
 | `https://music.amazon.com`  | Amazon Prime preview audio (`<audio src=…>`)             | `src/components/game/MusicPlayer.tsx`, `<audio src={amazonPrimePreview}>`                                                       |
 
