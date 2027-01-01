@@ -59,6 +59,7 @@ mod tests {
     const _: () = assert!(MIN_PLAYERS <= MAX_PLAYERS);
     const _: () = assert!(MIN_PLAYERS > 0);
     const _: () = assert!(MIN_ROUNDS_TO_PLAY <= MAX_ROUNDS_TO_PLAY);
+    const _: () = assert!(MIN_ROUNDS_TO_PLAY > 0);
     const _: () = assert!(DEFAULT_TARGET_POINTS > 0);
     const _: () = assert!(CHEAT_PENALTY_TIMELINE_DECADE < 0);
     const _: () = assert!(CHEAT_PENALTY_TIMELINE_JOKER < 0);
@@ -82,7 +83,19 @@ mod tests {
     }
 
     #[test]
-    fn the_lobby_round_preset_below_the_minimum_is_documented() {
-        assert!(LOBBY_ROUNDS_PRESETS[0] < MIN_ROUNDS_TO_PLAY);
+    fn the_round_bounds_match_the_lobby_selection() {
+        // WHY the exact values: the bounds of the rounds were decided by the
+        // owner in `docs/cr/CR-0005-owner-decisions-scope-cleanup.md` (D3):
+        // the base carries the values of the lobby, five to five hundred.
+        assert_eq!(MIN_ROUNDS_TO_PLAY, 5);
+        assert_eq!(MAX_ROUNDS_TO_PLAY, 500);
+    }
+
+    #[test]
+    fn every_round_preset_lies_inside_the_bounds() {
+        for preset in LOBBY_ROUNDS_PRESETS {
+            assert!(preset >= MIN_ROUNDS_TO_PLAY);
+            assert!(preset <= MAX_ROUNDS_TO_PLAY);
+        }
     }
 }

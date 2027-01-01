@@ -588,18 +588,23 @@ enforced.
 (`grep -rn "<KEY>" src --include=*.ts --include=*.tsx` without hits other than in
 `game-config.ts`):
 
-| Key                            | Line | Value     |
-| ------------------------------ | ---- | --------- |
-| `COUNTDOWN_SECONDS`            | 81   | `3`       |
-| `SPOTIFY_PREVIEW_DURATION`     | 82   | `30`      |
-| `MIN_ROUNDS_TO_PLAY`           | 61   | `10`      |
-| `MAX_ROUNDS_TO_PLAY`           | 62   | `30`      |
-| `FORCE_REMOVE_DUPLICATE_YEARS` | 316  | `true`    |
-| `DEFAULT_UNLOCK_METHOD`        | 313  | `'swipe'` |
-| `CARD_WIDTH_MM`                | 322  | `59`      |
-| `CARD_HEIGHT_MM`               | 323  | `91`      |
-| `CARD_BLEED_MM`                | 324  | `3`       |
-| `MAX_CARDS_PER_SET`            | 325  | `110`     |
+| Key              | Line | Value |
+| ---------------- | ---- | ----- |
+| `ALL_GAME_MODES` | 323  | array |
+| `CARD_WIDTH_MM`  | 352  | `59`  |
+| `CARD_HEIGHT_MM` | 353  | `91`  |
+| `CARD_BLEED_MM`  | 354  | `3`   |
+
+The keys `COUNTDOWN_SECONDS`, `SPOTIFY_PREVIEW_DURATION`,
+`DEFAULT_UNLOCK_METHOD`, `FORCE_REMOVE_DUPLICATE_YEARS` and
+`MAX_CARDS_PER_SET` left the configuration with
+[`docs/cr/CR-0005-owner-decisions-scope-cleanup.md`](docs/cr/CR-0005-owner-decisions-scope-cleanup.md)
+(D3); the values of the card format live in the base
+(`core/phomu-config/src/catalogue.rs`). The bounds of the rounds are **no**
+longer in this list: `MIN_ROUNDS_TO_PLAY` (`:71`, `5`) and
+`MAX_ROUNDS_TO_PLAY` (`:79`, `500`) are read by the lobby
+(`src/components/lobby/EndingConditionStep.tsx:23-24`, `:40-41`) — decided in
+CR-0005 (D3, `GAP-026`).
 
 **Values in the store that are missing in the configuration** (hardcoded in
 `src/stores/game-store.ts:41-66`):

@@ -28,6 +28,10 @@ document state, not as a version history.
 - The placebo switch `onlyQRCompatible` and the constants that are read nowhere go
   away; the limits of the rounds match the lobby (`MIN_ROUNDS_TO_PLAY = 5`,
   `MAX_ROUNDS_TO_PLAY = 500`) (`GAP-014`, `GAP-017`, `GAP-022`, `GAP-026`).
+- The base carries the limits of the rounds as well
+  (`core/phomu-config/src/session.rs:57`, `:69`), and the projection of the
+  Android shell follows them
+  (`apps/android/scripts/generate-config-projection.mjs`).
 - The soft fallback of the mode filter is documented as the intended behaviour, and
   the unused `coverLink` branch of the Cover Confusion variant is **Later**
   (`GAP-025`, `GAP-011`).

@@ -23,41 +23,50 @@
 /// EXAMPLE: a state of 300 KiB is refused by both bridges.
 pub const MAX_PERSISTED_STATE_BYTES: usize = 256 * 1024;
 
-/// The score a player needs to win a game (`src/config/game-config.ts:54`).
+/// The score a player needs to win a game (`src/config/game-config.ts:57`).
 ///
 /// EXAMPLE: a player with 10 points has won a game with the target 10.
 pub const DEFAULT_WIN_SCORE: u32 = 10;
 
-/// The maximum number of players in one session (`src/config/game-config.ts:55`).
+/// The maximum number of players in one session (`src/config/game-config.ts:58`).
 ///
 /// EXAMPLE: a lobby with 25 players is refused.
 pub const MAX_PLAYERS: usize = 24;
 
-/// The minimum number of players in one session (`src/config/game-config.ts:56`).
+/// The minimum number of players in one session (`src/config/game-config.ts:59`).
 ///
 /// EXAMPLE: a lobby with one player is allowed.
 pub const MIN_PLAYERS: usize = 1;
 
 /// The default number of rounds per player or team
-/// (`src/config/game-config.ts:60`).
+/// (`src/config/game-config.ts:63`).
 ///
 /// EXAMPLE: a new session ends after ten rounds per player.
 pub const DEFAULT_ROUNDS_TO_PLAY: u32 = 10;
 
-/// The lower bound of the rounds selection (`src/config/game-config.ts:61`).
+/// The lower bound of the rounds selection (`src/config/game-config.ts:71`).
 ///
-/// The lobby offers fewer rounds than this bound
-/// (`src/app/lobby/page.tsx:346`), so the bound is not enforced anywhere in
-/// the reference implementation — see the deviation list in the delivery
-/// report.
+/// WHY 5: the slider of the lobby starts at five rounds and the lobby offers
+/// a preset of five rounds, therefore the bound has to include it. The bound
+/// is enforced in the lobby (`src/components/lobby/EndingConditionStep.tsx:40`).
 ///
-/// EXAMPLE: the preset of five rounds is below this bound.
-pub const MIN_ROUNDS_TO_PLAY: u32 = 10;
+/// The value was decided by the owner in
+/// `docs/cr/CR-0005-owner-decisions-scope-cleanup.md` (D3, `GAP-026`).
+///
+/// EXAMPLE: five rounds is the lowest number of rounds a session may have.
+pub const MIN_ROUNDS_TO_PLAY: u32 = 5;
 
-/// The upper bound of the rounds selection (`src/config/game-config.ts:62`).
+/// The upper bound of the rounds selection (`src/config/game-config.ts:79`).
 ///
-/// EXAMPLE: the preset of thirty rounds is the upper bound.
-pub const MAX_ROUNDS_TO_PLAY: u32 = 30;
+/// WHY 500: the slider of the lobby reaches up to 500 rounds, therefore the
+/// bound has to include it. The bound is enforced in the lobby
+/// (`src/components/lobby/EndingConditionStep.tsx:41`).
+///
+/// The value was decided by the owner in
+/// `docs/cr/CR-0005-owner-decisions-scope-cleanup.md` (D3, `GAP-026`).
+///
+/// EXAMPLE: 500 rounds is the highest number of rounds a session may have.
+pub const MAX_ROUNDS_TO_PLAY: u32 = 500;
 
 /// The default target score of the `points` ending condition.
 ///
@@ -84,20 +93,23 @@ pub const DEFAULT_TARGET_TIME_MINUTES: u32 = 60;
 /// EXAMPLE: `DEFAULT_TIME_LIMIT_SECONDS` is `None` — a round has no limit.
 pub const DEFAULT_TIME_LIMIT_SECONDS: Option<u32> = None;
 
-/// The target score presets of the lobby (`src/app/lobby/page.tsx:426`).
+/// The target score presets of the lobby
+/// (`src/components/lobby/EndingConditionStep.tsx:12`).
 ///
 /// EXAMPLE: the first preset of the lobby is 50 points.
 pub const LOBBY_TARGET_POINTS_PRESETS: [u32; 4] = [50, 100, 200, 500];
 
-/// The round presets of the lobby (`src/app/lobby/page.tsx:441`).
+/// The round presets of the lobby
+/// (`src/components/lobby/EndingConditionStep.tsx:21`).
 ///
-/// The first preset is below `MIN_ROUNDS_TO_PLAY`; the reference
-/// implementation offers it nevertheless.
+/// Every preset lies inside the bounds of the rounds selection: the first
+/// preset is the lower bound itself.
 ///
 /// EXAMPLE: the first preset of the lobby is 5 rounds.
 pub const LOBBY_ROUNDS_PRESETS: [u32; 4] = [5, 10, 15, 20];
 
-/// The duration presets of the lobby, in minutes (`src/app/lobby/page.tsx:455`).
+/// The duration presets of the lobby, in minutes
+/// (`src/components/lobby/EndingConditionStep.tsx:13`).
 ///
 /// EXAMPLE: the first preset of the lobby is 30 minutes.
 pub const LOBBY_MINUTES_PRESETS: [u32; 8] = [30, 60, 90, 120, 150, 180, 210, 240];
