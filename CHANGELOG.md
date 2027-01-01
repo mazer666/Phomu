@@ -14,6 +14,63 @@ document state, not as a version history.
 
 ## [Unreleased]
 
+### Added — The smart TV tracks: native shells with downloadable packages
+
+- The television programme now names **five platforms**: Android TV, Google TV,
+  Fire TV, LG webOS and Samsung Tizen. The binding specification splits the
+  television track into three: `T2` (the Android-based televisions), `T2a`
+  (LG webOS) and `T2b` (Samsung Tizen).
+  (`docs/spec/REQUIREMENTS-PLATFORM.md` § 0.4, § 3)
+- Eight new platform requirements: `SHELL-121` … `SHELL-124`, `PLAT-124`,
+  `REL-119` … `REL-121` — the webOS shell, the Tizen shell, a signed package
+  per platform in the format the platform accepts, the download area, the
+  input model per platform, the signature, the checksum and the installation
+  instruction. The count of the platform requirements rises from 115 to 123.
+  (`docs/spec/REQUIREMENTS-PLATFORM.md` § 3, § 5)
+- The release plan gains the build and signing profile of the two new tracks
+  and a new section on the **download area** — the second distribution channel
+  of every native track, carrying the artifact, its SHA-256 checksum, its
+  version label, the source and the installation instruction.
+  (`docs/releases/RELEASE-PLAN.md` § 7.2a, § 7.2b, § 7.8)
+- A new runbook of the television tracks: the build of the three packages, the
+  signing profile, the order of the publication and the checklist before a
+  television release. (`docs/releases/RELEASE-SMART-TV.md`)
+- A new installation and sideloading instruction per platform — Android TV,
+  Google TV and Fire TV over ADB and over the browser of the television, LG
+  webOS over the developer mode, Samsung Tizen over the Tizen Studio — with
+  the verification of the download, the update, the removal and the error
+  cases. (`docs/guides/INSTALL-SMART-TV.md`)
+- The change request that carries the decision points of the owner: the scope
+  of the television track, the role of the download area, the signing identity
+  per platform and the minimum firmware generation.
+  (`docs/cr/CR-0006-smart-tv-shells-and-downloadable-packages.md`)
+- The roadmap milestone `P2` is renamed and extended; the machine-readable
+  project state carries the two new tracks and the download area.
+  (`ROADMAP.md`, `project/project.yaml`)
+
+### Decided — The smart TV programme: all five platforms, one key per platform
+
+- The owner accepted the change request on 2027-01-01: the television
+  programme covers **all five platforms** — Android TV, Google TV, Fire TV, LG
+  webOS and Samsung Tizen.
+- The **store stays the primary channel**, the download area is the additional
+  one and the only one for webOS and Tizen.
+- **One signing key per platform** — three keys. The separation between test
+  and release happens at the store level, not through a second key.
+- The minimum generations are confirmed: **webOS 6.0** and **Tizen 5.0** —
+  the browser engine of the older generations has no WebAssembly, which the
+  WASM bridge needs.
+- The binding decision is the new ADR that extends the track order of
+  `ADR-0006`.
+  (`docs/adr/ADR-0011-smart-tv-tracks-and-package-formats.md`)
+
+### Changed — The format of a television package follows the operating system
+
+- webOS and Tizen accept **no APK**: webOS receives an `.ipk`, a Samsung
+  television receives a Tizen web application (`.tpk` / `.wgt`). The Android-based
+  televisions receive an `.apk`. The fact table with the sources is in the
+  change request. (`docs/cr/CR-0006-smart-tv-shells-and-downloadable-packages.md` § 1.2)
+
 ### Fixed — The player of Amazon Music Unlimited finds the track
 
 - The frame of the provider `amazon-music-premium` points at the widget of

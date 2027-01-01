@@ -1036,7 +1036,7 @@ The phone and tablet are where a party game actually gets played.
 
 Pending.
 
-## P2 — Google TV and Fire TV
+## P2 — Smart TV: Android TV, Google TV, Fire TV, LG webOS, Samsung Tizen
 
 ### Purpose
 
@@ -1044,30 +1044,57 @@ The television is the screen the whole room looks at.
 
 ### Scope
 
-- Kotlin shell over the same core, large type, remote control navigation
+- Kotlin shell over the same core, large type, remote control navigation — for
+  Android TV, Google TV and Fire TV
 - the projector surface as a first-class screen
 - the handover between the device running the game and the television showing
   it
+- a signed, installable package per television platform: `.apk` for the
+  Android-based televisions, `.ipk` for webOS, the signed Tizen web application
+  (`.tpk` / `.wgt`) for Tizen
+- the **download area** as the second distribution channel of every television
+  package, with checksum, version label and source
+- the **installation instruction** per platform, executed on a real device
+- the two additional television platforms **webOS (`T2a`)** and **Tizen
+  (`T2b`)** as web shells over the WASM bridge
 
 ### Explicit non-goals
 
 - No full game loop on the television in the first release — the device runs the
   game, the television displays it
 - No voice input, no casting protocol
+- No APK for webOS or for Tizen — the two platforms accept no Android package;
+  the format follows the operating system
+- No public store route for the consumer televisions of webOS and Tizen; the
+  download area is their documented path
 
 ### Acceptance criteria
 
 - Legible from the back of the room at the defined size
-- Fully operable with the remote control alone
+- Fully operable with the remote control alone — on all three television
+  platforms
 - The spoiler rule holds on the television surface as well
+- A signed package exists per platform, the signature verifies, and the
+  installation succeeds on a device of the declared generation
+- Every published package is downloadable with checksum, version label and
+  source, and the installation instruction of the platform exists and was
+  executed on a real device
 
 ### QA evidence
 
-[`docs/acceptance/`](docs/acceptance/)
+[`docs/acceptance/`](docs/acceptance/);
+[`docs/guides/INSTALL-SMART-TV.md`](docs/guides/INSTALL-SMART-TV.md);
+[`docs/releases/RELEASE-SMART-TV.md`](docs/releases/RELEASE-SMART-TV.md)
 
 ### Release decision
 
-Pending.
+Pending. The scope of the milestone is extended by
+[`docs/cr/CR-0006-smart-tv-shells-and-downloadable-packages.md`](docs/cr/CR-0006-smart-tv-shells-and-downloadable-packages.md),
+**accepted by the owner on 2027-01-01**: all five platforms, the store as the
+primary channel with the download area as the second one, one signing key per
+platform, webOS 6.0 and Tizen 5.0 as the minimum generations. The binding
+decision is
+[`docs/adr/ADR-0011-smart-tv-tracks-and-package-formats.md`](docs/adr/ADR-0011-smart-tv-tracks-and-package-formats.md).
 
 ## P3 — macOS and Linux
 

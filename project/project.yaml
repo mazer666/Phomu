@@ -193,7 +193,8 @@ requirements:
   # Platform expansion requirements live in their own file so that the
   # product baseline above stays stable. Counted from
   # docs/spec/REQUIREMENTS-PLATFORM.md.
-  platform_total: null
+  platform_total: 123
+  platform_count_measured_at: '2027-01-01'
   platform_domains:
     - 'CORE'
     - 'SHELL'
@@ -215,6 +216,10 @@ platform_tracks:
   order:
     - 'android'
     - 'tv-android'
+    # Proposed by docs/cr/CR-0006-smart-tv-shells-and-downloadable-packages.md;
+    # the binding order is extended by an ADR (open decision OD-16 / OPEN-11).
+    - 'tv-webos'
+    - 'tv-tizen'
     - 'macos-linux'
     - 'ios-ipados'
     - 'windows'
@@ -230,6 +235,14 @@ platform_tracks:
     - 'beta'
     - 'stable'
   release_plan: 'docs/releases/RELEASE-PLAN.md'
+  release_runbook_tv: 'docs/releases/RELEASE-SMART-TV.md'
+  download_area:
+    description: 'The second distribution channel of the native tracks: the
+      artifact, the SHA-256 checksum, the version label, the source and the
+      installation instruction per platform.'
+    requirement: 'SHELL-124, REL-120'
+    status: 'PLANNED'
+    installation_guide: 'docs/guides/INSTALL-SMART-TV.md'
   release_checklist: 'docs/releases/RELEASE-CHECKLIST.md'
   specification:
     srs: 'docs/spec/SRS.md'
@@ -274,11 +287,35 @@ platform_tracks:
       distribution: 'Google Play'
       status: 'PLANNED'
     tv-android:
-      name: 'Google TV / Fire TV'
+      name: 'Android TV / Google TV / Fire TV'
       order: 2
-      frontend: 'Kotlin + Jetpack Compose for TV'
-      distribution: 'Google Play'
+      frontend: 'Kotlin + Jetpack Compose for TV, same source tree as the
+        phone shell'
+      distribution: 'Google Play (separate app id) + download area (.apk)'
+      package_format: '.apk (download channel), .aab (store channel)'
       status: 'PLANNED'
+    tv-webos:
+      name: 'LG webOS 6.0 and newer'
+      order: 2.5
+      frontend: 'webOS application over the WASM bridge'
+      distribution: 'download area (.ipk) - no third-party store route for
+        consumer televisions'
+      package_format: '.ipk - webOS accepts no APK'
+      status: 'PLANNED'
+      accepted_on: '2027-01-01'
+      change_request: 'docs/cr/CR-0006-smart-tv-shells-and-downloadable-packages.md'
+      installation_guide: 'docs/guides/INSTALL-SMART-TV.md'
+    tv-tizen:
+      name: 'Samsung Tizen 5.0 and newer'
+      order: 2.6
+      frontend: 'Tizen web application over the WASM bridge'
+      distribution: 'download area (.tpk / .wgt) - no third-party store route
+        for consumer televisions'
+      package_format: 'Tizen web application - Tizen accepts no APK'
+      status: 'PLANNED'
+      accepted_on: '2027-01-01'
+      change_request: 'docs/cr/CR-0006-smart-tv-shells-and-downloadable-packages.md'
+      installation_guide: 'docs/guides/INSTALL-SMART-TV.md'
     macos-linux:
       name: 'macOS and Linux'
       order: 3

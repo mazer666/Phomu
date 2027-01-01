@@ -1,9 +1,9 @@
 # Phomu Platform Requirements
 
-**Requirements baseline:** P-1
+**Requirements baseline:** P-2
 **Status:** Product baseline for the multi-platform extension — **not implemented yet** except where the _Status_ field says otherwise.
 **Owner:** Product & Requirements Steward (`ROLE-01` in [`../../AGENTS.md`](../../AGENTS.md)).
-**Scope:** The shared Rust base, the six shells (Web, Android, TV, Desktop, iOS/iPadOS, Windows), the FFI bridge, the platform behaviour of each track, the release process, accessibility and performance budgets.
+**Scope:** The shared Rust base, the shells (Web, Android, TV — Android TV/Google TV/Fire TV, LG webOS and Samsung Tizen, Desktop, iOS/iPadOS, Windows), the FFI bridge, the platform behaviour of each track, the release process, accessibility and performance budgets.
 **Language:** English. This document is a technical specification; the product documentation in the repository root remains German (see [`DOCUMENTATION_POLICY.md`](../DOCUMENTATION_POLICY.md)) — the deviation is recorded as **OPEN-02** in [`SRS.md`](SRS.md#12-open-points).
 
 ---
@@ -29,13 +29,13 @@ This document specifies the **extension**: how the same product behaviour is car
 | Domain   | Meaning                                                              |   Count |
 | -------- | -------------------------------------------------------------------- | ------: |
 | `CORE`   | The shared Rust base: rules, data model, errors                      |      16 |
-| `SHELL`  | The frontends: Web, Android, TV, Desktop, iOS/iPadOS, Windows        |      20 |
-| `PLAT`   | Platform behaviour: input, screen, permissions, lifecycle            |      23 |
+| `SHELL`  | The frontends: Web, Android, TV, Desktop, iOS/iPadOS, Windows        |      24 |
+| `PLAT`   | Platform behaviour: input, screen, permissions, lifecycle            |      24 |
 | `BRIDGE` | The FFI bridge: versioning, errors, threading                        |      16 |
-| `REL`    | Release process: Alpha/Beta/Stable, gates, signing, store submission |      18 |
+| `REL`    | Release process: Alpha/Beta/Stable, gates, signing, store submission |      21 |
 | `A11Y`   | Accessibility across all shells                                      |      10 |
 | `PERF`   | Performance budgets per platform                                     |      12 |
-|          | **Total**                                                            | **115** |
+|          | **Total**                                                            | **123** |
 
 **Numbering rule.** `REQUIREMENTS.md` already owns `CORE-001 … CORE-012` (product principles). To keep every ID in the repository globally unique, the platform extension uses the range **101–199** inside every domain. `CORE-101` and `CORE-012` are different requirements; no ID is reused.
 
@@ -58,19 +58,31 @@ This document specifies the **extension**: how the same product behaviour is car
 
 ### 0.4 Tracks
 
-| Track | Platforms                             | Order | Notes                                                                                             |
-| ----- | ------------------------------------- | ----: | ------------------------------------------------------------------------------------------------- |
-| `T0`  | Web (browser)                         |     — | Stays; is **supplemented**, not replaced                                                          |
-| `T1`  | Android — phone and tablet            |     1 |                                                                                                   |
-| `T2`  | Google TV / Fire TV                   |     2 | Ten-foot UI, remote control                                                                       |
-| `T3a` | macOS                                 |     3 |                                                                                                   |
-| `T3b` | Linux                                 |     3 |                                                                                                   |
-| `T4`  | iPadOS and iOS                        |     4 | Distribution gate open — see [`../licensing/APPLE-LICENSING.md`](../licensing/APPLE-LICENSING.md) |
-| `T5`  | Windows and further operating systems |     5 |                                                                                                   |
+| Track | Platforms                             | Order | Notes                                                                                                             |
+| ----- | ------------------------------------- | ----: | ----------------------------------------------------------------------------------------------------------------- |
+| `T0`  | Web (browser)                         |     — | Stays; is **supplemented**, not replaced                                                                          |
+| `T1`  | Android — phone and tablet            |     1 |                                                                                                                   |
+| `T2`  | Android TV, Google TV, Fire TV        |     2 | Ten-foot UI, remote control; one source tree with the phone shell; the package is an `.apk`                       |
+| `T2a` | LG webOS 6.0 and newer                |    2a | Ten-foot UI over the WASM bridge; the package is an `.ipk` — webOS accepts no APK                                 |
+| `T2b` | Samsung Tizen 5.0 and newer           |    2b | Ten-foot UI over the WASM bridge; the package is a Tizen web application (`.tpk` / `.wgt`) — Tizen accepts no APK |
+| `T3a` | macOS                                 |     3 |                                                                                                                   |
+| `T3b` | Linux                                 |     3 |                                                                                                                   |
+| `T4`  | iPadOS and iOS                        |     4 | Distribution gate open — see [`../licensing/APPLE-LICENSING.md`](../licensing/APPLE-LICENSING.md)                 |
+| `T5`  | Windows and further operating systems |     5 |                                                                                                                   |
 
 The track identifiers are the identifiers of
 [`../releases/RELEASE-PLAN.md`](../releases/RELEASE-PLAN.md) § 3.1, so that the
 specification and the release plan speak about the same tracks.
+
+**The television tracks are three, not one.** `T2` covers the Android-based
+televisions — Android TV, Google TV and Fire TV — because they share one
+operating system and one package format. `T2a` and `T2b` are separate tracks
+because their operating systems, their package formats and their installation
+paths differ; the fact table is in
+[`../cr/CR-0006-smart-tv-shells-and-downloadable-packages.md`](../cr/CR-0006-smart-tv-shells-and-downloadable-packages.md)
+§ 1.2. The extension of the binding track order is decided by
+[`../adr/ADR-0011-smart-tv-tracks-and-package-formats.md`](../adr/ADR-0011-smart-tv-tracks-and-package-formats.md)
+(accepted 2027-01-01).
 
 **Track order is binding.** A track may not begin its own Alpha work until the
 preceding track has a **green release candidate**; the web track `T0` is a peer
@@ -260,9 +272,9 @@ A requirement may name a subset. The per-track acceptance matrices in §8 cover 
 ### SHELL-104 — The TV shell is a ten-foot application on the shared core
 
 **Preset:** Preset · **Track:** T2 · **Status:** Planned
-**Requirement:** The Google TV / Fire TV shell is built with Kotlin and Compose, is fully operable with a remote control or D-pad, and renders the projector surface of the game. It links the same core as the Android shell.
-**Rationale:** A ten-foot UI has different rules from a touch UI: no hover, no right-click, focus instead of pointer, and a much larger viewing distance.
-**Acceptance:** _(Functional, Usability)_ Every action of the core journey is reachable with a D-pad alone; the projector view shows mode, round, phase, score and progress but never title, artist, cover or year (`UI-006`).
+**Requirement:** The Android TV, Google TV and Fire TV shell is built with Kotlin and Compose from the **same source tree as the Android phone shell** (`apps/android`), is fully operable with a remote control or D-pad, and renders the projector surface of the game. It links the same core as the Android shell and ships as an Android package (`.apk` for the download channel, `.aab` for the store).
+**Rationale:** A ten-foot UI has different rules from a touch UI: no hover, no right-click, focus instead of pointer, and a much larger viewing distance. The three platforms share the operating system, so they share the source tree and the package format; the webOS and the Tizen shell are separate tracks (`SHELL-121`, `SHELL-122`) because their platforms accept no APK.
+**Acceptance:** _(Functional, Usability)_ Every action of the core journey is reachable with a D-pad alone; the projector view shows mode, round, phase, score and progress but never title, artist, cover or year (`UI-006`); the package declares the leanback feature and the leanback launcher intent.
 **Verification:** `to be written:` `apps/tv/app/src/test/kotlin/de/phomu/tv/RemoteNavigationTest.kt::completes_one_round_with_dpad_only`; `acceptance:` documented remote-control walkthrough in the track acceptance document.
 
 ### SHELL-105 — The desktop shell covers macOS and Linux from one source tree
@@ -393,6 +405,38 @@ A requirement may name a subset. The per-track acceptance matrices in §8 cover 
 **Acceptance:** _(Technical)_ The CI matrix of `REL-114` runs the shell test suites; a failing shell test fails the build.
 **Verification:** `to be written:` per-shell journey test, path per shell; `command:` the CI job named in `docs/design/BUILD-CONTRACT.md`.
 
+### SHELL-121 — The webOS shell is a webOS application on the shared core
+
+**Preset:** Preset · **Track:** T2a · **Status:** Planned
+**Requirement:** The LG webOS shell is a webOS application that reaches the shared core through the WASM bridge (`platform/phomu-wasm`), renders the ten-foot layout and the projector surface, is fully operable with the Magic Remote, and ships as an `.ipk` package. It contains no rule of the game and implements no platform-specific rule.
+**Rationale:** webOS is not Android: it accepts no APK, its application format is `.ipk` and its installation runs over the developer mode of the television. The shell is therefore a web shell with the ten-foot layout — the same rendering as the web application, the same core through the same WASM bridge, and no second implementation of anything.
+**Acceptance:** _(Functional, Technical)_ The shell completes the core journey on a webOS 6.0 television with the remote only; the projector view carries no solution before the reveal (`CORE-106`); the package installs over the webOS developer mode and starts from the home screen of the television.
+**Verification:** `to be written:` `apps/webos/tests/remote_journey.spec.ts::core_journey_without_pointer`; `command:` `ares-install --device <device> apps/webos/build/phomu-webos.ipk`; `acceptance:` the walkthrough on a real television in the track acceptance document.
+
+### SHELL-122 — The Tizen shell is a Tizen application on the shared core
+
+**Preset:** Preset · **Track:** T2b · **Status:** Planned
+**Requirement:** The Samsung Tizen shell is a Tizen **web application** that reaches the shared core through the WASM bridge (`platform/phomu-wasm`), renders the ten-foot layout and the projector surface, is fully operable with the Samsung remote, and ships as a signed Tizen package (the `.tpk` that the Tizen Studio builds, containing the `.wgt` web application). It contains no rule of the game and implements no platform-specific rule.
+**Rationale:** Tizen is not Android: it accepts no APK and its consumer televisions accept web applications (`.wgt`), not native applications — the FAQ of the vendor states this for the television platform. The shell is therefore a web shell with the ten-foot layout, exactly like the webOS shell, over the same core.
+**Acceptance:** _(Functional, Technical)_ The shell completes the core journey on a Tizen 5.0 television with the remote only; the projector view carries no solution before the reveal (`CORE-106`); the package installs through the Tizen developer mode and starts from the application list of the television.
+**Verification:** `to be written:` `apps/tizen/tests/remote_journey.spec.ts::core_journey_without_pointer`; `command:` the Tizen Studio installation of `apps/tizen/build/phomu-tizen.tpk`; `acceptance:` the walkthrough on a real television in the track acceptance document.
+
+### SHELL-123 — Every television platform ships a signed package in its native format
+
+**Preset:** Preset · **Track:** T2, T2a, T2b · **Status:** Planned
+**Requirement:** Every television platform receives an installable package in the format the platform accepts — `.apk` for Android TV, Google TV and Fire TV, `.ipk` for webOS, the signed Tizen web application (`.tpk` / `.wgt`) for Tizen — signed with the key of the platform. The product does not promise a format the platform rejects: no APK is offered for webOS or for Tizen.
+**Rationale:** The format is a property of the operating system, not a product decision. A download area that carries an APK for a television that cannot install it is a broken promise, not a distribution.
+**Acceptance:** _(Technical, Interoperability)_ The signature of every package verifies with the verification command of its platform; the installation succeeds on a device of the declared platform generation; the artefact name carries the platform and the version.
+**Verification:** `to be written:` per platform, the verification command of § 7 of [`../releases/RELEASE-PLAN.md`](../releases/RELEASE-PLAN.md); `command:` `apksigner verify --print-certs` for the Android-based platforms.
+
+### SHELL-124 — Every television package is offered for download next to the store channel
+
+**Preset:** Preset · **Track:** T2, T2a, T2b · **Status:** Planned
+**Requirement:** Every published television package is downloadable from the download area of the project, in addition to the store channel. The download area carries the package, its checksum, its version label, the source of the corresponding version and the installation instruction. The store channel remains the recommended channel; the download area exists for the televisions that have no store account.
+**Rationale:** The game is played where the television is borrowed — a hotel, a bar, a holiday flat — and such a television has no store account. The AGPL additionally obliges every recipient of a distributed version to obtain its source (`CORE-002a`); the download area is the place where that obligation is met on the native tracks.
+**Acceptance:** _(Documentation, Interoperability)_ Every package of the release record has a download entry with the checksum, the version label and the source; the installation instruction for the platform is linked from the entry; the download page exists in both languages of the interface.
+**Verification:** `to be written:` `scripts/check-download-area.mjs::every_published_package_has_a_download_entry`; `acceptance:` the download-area listing in the release record of the track.
+
 ---
 
 # 3. PLAT — platform behaviour
@@ -417,11 +461,11 @@ A requirement may name a subset. The per-track acceptance matrices in §8 cover 
 
 ### PLAT-103 — The TV shell is fully operable with a remote control
 
-**Preset:** Preset · **Track:** T2 · **Status:** Planned
-**Requirement:** Every action of the TV shell — start, lobby, mode selection, answering, reveal, end — is reachable with a D-pad and the remote's buttons alone. No action requires a touch screen, a mouse or a pointer.
-**Rationale:** A ten-foot device is used from a couch. The TV shell is the track where this is decisive.
+**Preset:** Preset · **Track:** T2, T2a, T2b · **Status:** Planned
+**Requirement:** Every action of every TV shell — start, lobby, mode selection, answering, reveal, end — is reachable with the remote control alone: the D-pad of the Android-based televisions, the Magic Remote of webOS, the Samsung remote of Tizen. No action requires a touch screen, a mouse or a pointer.
+**Rationale:** A ten-foot device is used from a couch. The TV tracks are where this is decisive, and the three remote models differ in their keys, so the requirement is per platform.
 **Acceptance:** _(Usability, Functional)_ The focus order is linear and visible; every screen has a reachable default action; the journey test is executed with the remote only.
-**Verification:** `to be written:` `apps/tv/app/src/test/kotlin/de/phomu/tv/RemoteNavigationTest.kt::core_journey_without_touch`.
+**Verification:** `to be written:` `apps/tv/app/src/test/kotlin/de/phomu/tv/RemoteNavigationTest.kt::core_journey_without_touch`; `to be written:` `apps/webos/tests/remote_journey.spec.ts::core_journey_without_pointer`; `to be written:` `apps/tizen/tests/remote_journey.spec.ts::core_journey_without_pointer`.
 
 ### PLAT-104 — The desktop shell is fully operable with the keyboard
 
@@ -582,6 +626,14 @@ A requirement may name a subset. The per-track acceptance matrices in §8 cover 
 **Rationale:** The types exist but no flow ever sets them (`LOBBY-020`, `GAP-016` in [`../../REQUIREMENTS.md`](../../REQUIREMENTS.md)). Implementing them inside this programme would add a local-network data flow, a privacy entry, an attack surface and a second protocol — without a decision on how the second surface is fed. Deferring it explicitly is better than leaving it implied: a shell that offers a session code would promise something the core does not do.
 **Acceptance:** _(Functional, Security/Privacy)_ No shell offers a session code, a spectator mode or an elimination; the core exposes no synchronisation entry point; the deferral is visible in the acceptance document of every track instead of being silently assumed.
 **Verification:** `existing:` `grep -rn "deviceMode" src/stores/game-store.ts` shows the fixed value `pass-the-phone` in the web shell; `to be written:` `crates/phomu-core/tests/session.rs::multi_device_mode_is_not_reachable`.
+
+### PLAT-124 — The input model of every television platform is declared before implementation
+
+**Preset:** Preset · **Track:** T2, T2a, T2b · **Status:** Planned
+**Requirement:** Every television platform declares its input model before the shell is built: the keys of the remote, the focus behaviour, the way a text is entered (if one is), the behaviour of the back and home keys and the way the application leaves the foreground. The declaration names the platform generation it applies to.
+**Rationale:** The three remote models differ — the Android-based televisions have a D-pad and a back key, the Magic Remote has a pointer and a wheel, the Samsung remote has a directional pad and a return key. `PLAT-101` asks for the declaration per track; on the television tracks it is the difference between an operable shell and an unusable one.
+**Acceptance:** _(Usability, Documentation)_ A declaration exists per platform in the track documentation; every key of the declaration is implemented in the shell; the declaration names the firmware generation it was checked on.
+**Verification:** `to be written:` `apps/tv/INPUT-MODEL.md`, `apps/webos/INPUT-MODEL.md`, `apps/tizen/INPUT-MODEL.md` (to be written) — one declaration per platform; `acceptance:` the key-by-key walkthrough in the acceptance document of the track.
 
 ---
 
@@ -800,12 +852,12 @@ A requirement may name a subset. The per-track acceptance matrices in §8 cover 
 **Acceptance:** _(Technical, Security/Privacy)_ The signature verification of each artefact is part of the release pipeline and its output is in the acceptance document.
 **Verification:** `existing:` the verification commands are named in [`../releases/RELEASE-PLAN.md`](../releases/RELEASE-PLAN.md) § 7.3 (`codesign`, `spctl --assess`, `xcrun stapler validate`), § 7.4 (`flatpak remote-ls --show-signatures`, `appstreamcli validate`) and § 7.6; `acceptance:` their output.
 
-### REL-110 — The TV track is submitted to the TV stores
+### REL-110 — The TV tracks are submitted to the stores of their platform
 
-**Preset:** Preset · **Track:** T2 · **Status:** Planned
-**Requirement:** The TV shell is submitted to Google Play for Android TV as a **separate application id** with its own listing, and meets the TV-specific requirements of the release plan § 7.2: the leanback feature declared, a leanback launcher intent, the banner artwork in the required sizes and a fully remote-operable application. Whether the targeted Fire TV models additionally require an Amazon Appstore submission is an **open check point of the release plan** and is not decided here.
-**Rationale:** The TV stores have their own review criteria; a phone submission is rejected. The separate app id is a consequence of the store rules, not a product decision.
-**Acceptance:** _(Documentation, Interoperability)_ The store requirements are listed in the acceptance document and the submission status is recorded; the open check point on the Amazon Appstore is either answered or named as open.
+**Preset:** Preset · **Track:** T2, T2a, T2b · **Status:** Planned
+**Requirement:** The Android TV, Google TV and Fire TV shell is submitted to Google Play for Android TV as a **separate application id** with its own listing, and meets the TV-specific requirements of the release plan § 7.2: the leanback feature declared, a leanback launcher intent, the banner artwork in the required sizes and a fully remote-operable application. Whether the targeted Fire TV models additionally require an Amazon Appstore submission is an **open check point of the release plan** and is not decided here. The webOS and the Tizen shell are submitted to the store of their platform; where the platform has no third-party store route for consumer televisions, the download channel of `SHELL-124` is the documented distribution path and the fact is recorded in the release record.
+**Rationale:** The TV stores have their own review criteria; a phone submission is rejected. The separate app id is a consequence of the store rules, not a product decision. The two non-Android platforms are not Android and have their own rules, which have to be read rather than assumed.
+**Acceptance:** _(Documentation, Interoperability)_ The store requirements are listed in the acceptance document and the submission status is recorded; the open check point on the Amazon Appstore is either answered or named as open; the distribution path of every platform is named in the release record.
 **Verification:** `existing:` [`../releases/RELEASE-PLAN.md`](../releases/RELEASE-PLAN.md) § 7.2; `acceptance:` the submission record in the Beta/Stable acceptance document.
 
 ### REL-111 — Every track has complete store metadata
@@ -871,6 +923,30 @@ A requirement may name a subset. The per-track acceptance matrices in §8 cover 
 **Rationale:** The product promises freedom from accounts and ads (`CORE-002`). A store that demands a privacy policy must get one that says the truth, and the export rules (encryption, in particular) must be answered correctly for a GPL distribution.
 **Acceptance:** _(Documentation, Security/Privacy)_ The check list is part of the Beta acceptance document and is signed off by the owner.
 **Verification:** `existing:` [`../releases/RELEASE-PLAN.md`](../releases/RELEASE-PLAN.md) § 4.1 (`A-12`) and § 4.2 (`B-09`, `B-12`); `acceptance:` the signed checklist in the acceptance document.
+
+### REL-119 — Television packages are signed per platform and the signature is verifiable
+
+**Preset:** Preset · **Track:** T2, T2a, T2b · **Status:** Planned
+**Requirement:** Every television package is signed with the key of its platform, and the signature is verified before the package is published. There is **one key per platform** — three keys for the three television tracks; the separation between the test and the release environment happens at the store level (a separate app id and a separate listing), not through a second key. The verification command of the platform is part of the release pipeline and its output is part of the release record. A key that is compromised on one platform does not unlock another platform.
+**Rationale:** An unsigned or wrongly signed package cannot be installed, and a package that is installed without a check cannot be distinguished from a manipulated one. The signature is the only technical difference between the download channel and the store channel.
+**Acceptance:** _(Security/Privacy, Technical)_ The verification command of the platform exits 0 on the published artefact; the key custody and the rotation path are documented; the negative test — an installation of an unsigned or foreign-signed package — fails with a comprehensible message.
+**Verification:** `to be written:` `apps/tv/scripts/verify-signature.sh::apk_signature_verifies`, `apps/webos/scripts/verify-signature.sh::ipk_signature_verifies`, `apps/tizen/scripts/verify-signature.sh::tpk_signature_verifies`; `command:` `apksigner verify --print-certs` for the Android-based platforms.
+
+### REL-120 — Every published package carries a checksum and a version label
+
+**Preset:** Preset · **Track:** T2, T2a, T2b · **Status:** Planned
+**Requirement:** Every published package carries a SHA-256 checksum and a version label that names the shell version, the core version and the platform. The checksum of the download entry is the checksum of the published file; the two are compared before the entry is published.
+**Rationale:** The user downloads a file from a public area and installs it on a television. Without a checksum the user cannot tell a complete download from a truncated one, and without a version label the user cannot tell which build is on the television.
+**Acceptance:** _(Documentation, Technical)_ The download entry of every package carries the checksum and the version label; the negative test — a package whose checksum does not match the entry — is refused by the check.
+**Verification:** `to be written:` `scripts/check-download-area.mjs::checksum_of_the_published_file_matches_the_entry`; `command:` `shasum -a 256 <artefact>`.
+
+### REL-121 — The installation instructions exist per platform and are proven on a device
+
+**Preset:** Preset · **Track:** T2, T2a, T2b · **Status:** Planned
+**Requirement:** Every television platform has an installation instruction that names the device preparation, the installation steps, the verification of the installation and the removal. The instruction is executed on a real device of the declared platform generation at least once per release and the result is recorded.
+**Rationale:** A package without an installation path is an artefact, not a distribution. The menu paths of the platforms differ between firmware generations, so an instruction that was not executed is a guess.
+**Acceptance:** _(Documentation, Usability)_ The instruction exists for every platform ([`../guides/INSTALL-SMART-TV.md`](../guides/INSTALL-SMART-TV.md)), the executed walkthrough is recorded in the release record, and the instruction names the firmware generation it was checked on.
+**Verification:** `existing:` [`../guides/INSTALL-SMART-TV.md`](../guides/INSTALL-SMART-TV.md); `acceptance:` the walkthrough record in the release document of the track.
 
 ---
 
@@ -1007,9 +1083,9 @@ A requirement may name a subset. The per-track acceptance matrices in §8 cover 
 ### PERF-106 — The package size budget per track
 
 **Preset:** Preset · **Track:** All · **Status:** Planned
-**Requirement:** Every track has a budget for the delivered artefact, including the bundled catalogue snapshot. The budget is named per track; the web budget of [`../BEST_IN_CLASS.md`](../BEST_IN_CLASS.md) § 3 does not transfer to a native artefact.
+**Requirement:** Every track has a budget for the delivered artefact, including the bundled catalogue snapshot. The budget is named per track; the web budget of [`../BEST_IN_CLASS.md`](../BEST_IN_CLASS.md) § 3 does not transfer to a native artefact. The television tracks carry one budget per package format, because the formats compress differently and the platforms limit differently.
 **Rationale:** A store has a size limit and the user has a data plan. The budget has to be set before the artefact exists, not afterwards.
-**Acceptance:** _(Performance)_ The artefact size is measured and compared with the budget at every release.
+**Acceptance:** _(Performance)_ The artefact size is measured and compared with the budget at every release; the measurement of a television package names the platform and the format.
 **Verification:** `command:` the size measurement of the artefact in the release pipeline; `acceptance:` the measured table.
 
 ### PERF-107 — The catalogue load strategy is decided per track
@@ -1078,19 +1154,43 @@ A requirement may name a subset. The per-track acceptance matrices in §8 cover 
 | Interoperability | A printed card works; the catalogue artefact hash matches the other tracks                | The scan walkthrough and the hash             |
 | Documentation    | The store listing, the release notes and the known limitations exist                      | The listing checklist                         |
 
-## 8.2 Google TV / Fire TV (T2)
+## 8.2 Android TV, Google TV and Fire TV (T2)
 
-| Dimension        | Criterion                                                                           | Evidence                              |
-| ---------------- | ----------------------------------------------------------------------------------- | ------------------------------------- |
-| Functional       | The core journey completes with the remote only; the projector view is spoiler-free | The remote journey test               |
-| Technical        | The TV shell links the same core version as the Android shell                       | The version table                     |
-| Performance      | The frame budget holds on the low-end television class                              | The frame measurement                 |
-| Usability        | Focus order, focus visibility, a legible type size at three metres                  | The focus recording                   |
-| Security/Privacy | No touch requirement, no account, no tracking                                       | The store declaration and the capture |
-| Interoperability | The TV store requirements are met; the submission is recorded                       | The submission record                 |
-| Documentation    | The store listing in both languages, the release notes                              | The listing checklist                 |
+| Dimension        | Criterion                                                                                               | Evidence                                            |
+| ---------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Functional       | The core journey completes with the remote only; the projector view is spoiler-free                     | The remote journey test                             |
+| Technical        | The TV shell links the same core version as the Android shell and ships an `.apk`                       | The version table, the package build                |
+| Performance      | The frame budget holds on the low-end television class                                                  | The frame measurement                               |
+| Usability        | Focus order, focus visibility, a legible type size at three metres                                      | The focus recording                                 |
+| Security/Privacy | No touch requirement, no account, no tracking                                                           | The store declaration and the capture               |
+| Interoperability | The store requirements are met; the package installs from the download area; the submission is recorded | The submission record, the installation walkthrough |
+| Documentation    | The store listing in both languages, the release notes, the installation instruction                    | The listing checklist                               |
 
-## 8.3 macOS and Linux (T3a, T3b)
+## 8.3 LG webOS (T2a)
+
+| Dimension        | Criterion                                                                                 | Evidence                                                         |
+| ---------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Functional       | The core journey completes with the Magic Remote only; the projector view is spoiler-free | The remote journey test                                          |
+| Technical        | The shell reaches the core through the WASM bridge and ships an `.ipk`                    | The bridge report, the package build                             |
+| Performance      | The frame budget holds on the reference webOS television                                  | The frame measurement                                            |
+| Usability        | The focus order of the Magic Remote is logical; the type size is legible at three metres  | The focus recording                                              |
+| Security/Privacy | No account, no tracking, no data collection beyond the local storage of the television    | The store declaration, the capture                               |
+| Interoperability | The package installs over the developer mode of the television                            | The installation walkthrough                                     |
+| Documentation    | The installation instruction for webOS, in both languages                                 | [`../guides/INSTALL-SMART-TV.md`](../guides/INSTALL-SMART-TV.md) |
+
+## 8.4 Samsung Tizen (T2b)
+
+| Dimension        | Criterion                                                                                   | Evidence                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Functional       | The core journey completes with the Samsung remote only; the projector view is spoiler-free | The remote journey test                                          |
+| Technical        | The shell reaches the core through the WASM bridge and ships a `.tpk`                       | The bridge report, the package build                             |
+| Performance      | The frame budget holds on the reference Tizen television                                    | The frame measurement                                            |
+| Usability        | The focus order of the Samsung remote is logical; the type size is legible at three metres  | The focus recording                                              |
+| Security/Privacy | No account, no tracking, no data collection beyond the local storage of the television      | The store declaration, the capture                               |
+| Interoperability | The package installs through the Tizen developer mode of the television                     | The installation walkthrough                                     |
+| Documentation    | The installation instruction for Tizen, in both languages                                   | [`../guides/INSTALL-SMART-TV.md`](../guides/INSTALL-SMART-TV.md) |
+
+## 8.5 macOS and Linux (T3a, T3b)
 
 | Dimension        | Criterion                                                                   | Evidence                         |
 | ---------------- | --------------------------------------------------------------------------- | -------------------------------- |
@@ -1102,7 +1202,7 @@ A requirement may name a subset. The per-track acceptance matrices in §8 cover 
 | Interoperability | The same catalogue artefact and the same session format as the other tracks | The hash and the round-trip test |
 | Documentation    | The install instructions, the release notes, the known limitations          | The release notes                |
 
-## 8.4 iPadOS and iOS (T4)
+## 8.6 iPadOS and iOS (T4)
 
 | Dimension        | Criterion                                                                     | Evidence                                      |
 | ---------------- | ----------------------------------------------------------------------------- | --------------------------------------------- |
@@ -1114,7 +1214,7 @@ A requirement may name a subset. The per-track acceptance matrices in §8 cover 
 | Interoperability | A printed card works; the catalogue artefact hash matches the other tracks    | The scan walkthrough and the hash             |
 | Documentation    | The App Store listing, the release notes, the known limitations               | The listing checklist                         |
 
-## 8.5 Windows and further operating systems (T5)
+## 8.7 Windows and further operating systems (T5)
 
 | Dimension        | Criterion                                                                            | Evidence                              |
 | ---------------- | ------------------------------------------------------------------------------------ | ------------------------------------- |
@@ -1126,7 +1226,7 @@ A requirement may name a subset. The per-track acceptance matrices in §8 cover 
 | Interoperability | The same catalogue artefact and session format; a new OS can be added without a fork | The hash and the build-contract entry |
 | Documentation    | The install instructions, the release notes                                          | The release notes                     |
 
-## 8.6 Web (T0) — the existing track, supplemented
+## 8.8 Web (T0) — the existing track, supplemented
 
 | Dimension        | Criterion                                                                                        | Evidence                                                  |
 | ---------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
@@ -1144,23 +1244,26 @@ A requirement may name a subset. The per-track acceptance matrices in §8 cover 
 
 These are the questions this document cannot answer without a decision from the owner. They are listed with priority in [`SRS.md`](SRS.md#12-open-points).
 
-| #       | Question                                                                                          | Affected requirements                |
-| ------- | ------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| OPEN-01 | The distribution and licence conditions for the iOS track _(= release plan OD-07)_                | `SHELL-106`, `REL-108`, `REL-118`    |
-| OPEN-02 | The platform specification is written in English, the repository's documentation policy is German | all documents of this folder         |
-| OPEN-03 | How the state reaches a second surface on the native tracks                                       | `SHELL-104`, `SHELL-117`, `PLAT-118` |
-| OPEN-04 | The shell technology of the desktop track _(= release plan OD-01)_                                | `SHELL-105`, `SHELL-107`             |
-| OPEN-05 | The reference device and reference machine per track _(= release plan B-04)_                      | `PERF-101`, `PERF-105`, `PERF-108`   |
-| OPEN-06 | The minimum supported OS version per track                                                        | `BRIDGE-116`, `REL-111`, `PLAT-114`  |
-| OPEN-07 | Whether the silent fallback to the full catalogue pool is kept                                    | `CORE-108`                           |
-| OPEN-08 | The status of the phase `locked-in`                                                               | `CORE-105`                           |
-| OPEN-09 | Encryption at rest of the session                                                                 | `PLAT-110`                           |
-| OPEN-10 | Who maintains the catalogue artefact in the native tracks                                         | `CORE-110`, `SHELL-115`              |
+| #       | Question                                                                                                                                                                                                                                                                                                                                                                                 | Affected requirements                |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| OPEN-01 | The distribution and licence conditions for the iOS track _(= release plan OD-07)_                                                                                                                                                                                                                                                                                                       | `SHELL-106`, `REL-108`, `REL-118`    |
+| OPEN-02 | The platform specification is written in English, the repository's documentation policy is German                                                                                                                                                                                                                                                                                        | all documents of this folder         |
+| OPEN-03 | How the state reaches a second surface on the native tracks                                                                                                                                                                                                                                                                                                                              | `SHELL-104`, `SHELL-117`, `PLAT-118` |
+| OPEN-04 | The shell technology of the desktop track _(= release plan OD-01)_                                                                                                                                                                                                                                                                                                                       | `SHELL-105`, `SHELL-107`             |
+| OPEN-05 | The reference device and reference machine per track _(= release plan B-04)_                                                                                                                                                                                                                                                                                                             | `PERF-101`, `PERF-105`, `PERF-108`   |
+| OPEN-06 | The minimum supported OS version per track                                                                                                                                                                                                                                                                                                                                               | `BRIDGE-116`, `REL-111`, `PLAT-114`  |
+| OPEN-07 | Whether the silent fallback to the full catalogue pool is kept                                                                                                                                                                                                                                                                                                                           | `CORE-108`                           |
+| OPEN-08 | The status of the phase `locked-in`                                                                                                                                                                                                                                                                                                                                                      | `CORE-105`                           |
+| OPEN-09 | Encryption at rest of the session                                                                                                                                                                                                                                                                                                                                                        | `PLAT-110`                           |
+| OPEN-10 | Who maintains the catalogue artefact in the native tracks                                                                                                                                                                                                                                                                                                                                | `CORE-110`, `SHELL-115`              |
+| OPEN-11 | **Decided 2027-01-01:** the binding track order names the two non-Android television platforms `T2a` (webOS) and `T2b` (Tizen) directly after `T2` — [`../adr/ADR-0011-smart-tv-tracks-and-package-formats.md`](../adr/ADR-0011-smart-tv-tracks-and-package-formats.md) § 2 extends [`../adr/ADR-0006-binding-platform-track-order.md`](../adr/ADR-0006-binding-platform-track-order.md) | `SHELL-121`, `SHELL-122`, `REL-101`  |
+| OPEN-12 | **Decided 2027-01-01:** the store stays the primary channel, the download area is the additional one (and the only one for webOS and Tizen); **one signing key per platform**                                                                                                                                                                                                            | `REL-119`, `SHELL-124`               |
 
 ---
 
 # 10. Change log of this baseline
 
-| Date       | Change                                                                                                                                         | Evidence                                                                                                                                                                        |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-10-25 | Baseline P-1 created: 114 requirements across seven domains, derived from the code at commit `3d3d011` and from `REQUIREMENTS.md` baseline 0.1 | `npx vitest run` → 10 files / 97 tests green; `node scripts/check-i18n-completeness.mjs --count` → 0 literals in 48 files; `npm run validate-catalog` → 135 packs / 1.615 songs |
+| Date       | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Evidence                                                                                                                                                                        |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-10-25 | Baseline P-1 created: 114 requirements across seven domains, derived from the code at commit `3d3d011` and from `REQUIREMENTS.md` baseline 0.1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `npx vitest run` → 10 files / 97 tests green; `node scripts/check-i18n-completeness.mjs --count` → 0 literals in 48 files; `npm run validate-catalog` → 135 packs / 1.615 songs |
+| 2027-01-01 | Baseline P-2: the television track is split into three platforms — `T2` (Android TV, Google TV, Fire TV), `T2a` (LG webOS), `T2b` (Samsung Tizen). Eight requirements added: `SHELL-121` … `SHELL-124`, `PLAT-124`, `REL-119` … `REL-121`. `SHELL-104`, `PLAT-103`, `REL-110` and `PERF-106` changed. Two open points added (`OPEN-11`, `OPEN-12`). Driven by [`../cr/CR-0006-smart-tv-shells-and-downloadable-packages.md`](../cr/CR-0006-smart-tv-shells-and-downloadable-packages.md), accepted by the owner on 2027-01-01; the binding decision is [`../adr/ADR-0011-smart-tv-tracks-and-package-formats.md`](../adr/ADR-0011-smart-tv-tracks-and-package-formats.md). | `grep -o '^### [A-Z0-9]*-[0-9]*' docs/spec/REQUIREMENTS-PLATFORM.md \| sort \| uniq -d` → empty; count 123                                                                      |
