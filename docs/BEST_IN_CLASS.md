@@ -63,13 +63,13 @@ instead of unmount) so that the YouTube iframe does not restart.
 
 ## 3. Bundle size
 
-|                        |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Target value**       | JavaScript total ≤ 1.5 MB unpacked **and** ≤ 600 KB gzipped; largest single chunk ≤ 800 KB unpacked; the shell of the app without the media ≤ 20 MiB; the payload of one round ≤ 150 KB per image                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| **Measurement method** | `npm run build`, then `node scripts/measure-bundle.mjs` (JS chunks in `out/_next/static/chunks`, plus `out/data/`, `out/wasm/`, and total `out/`). The shell without the media is the difference between the total of the export and `out/covers/` of the same run; the payload of one round is the size of one cover in `public/covers/`                                                                                                                                                                                                                                                                                                                                                          |
-| **Current state**      | **`jsUnpacked`:** `1.47 MiB` (`1,545,431 B`, `36` chunks) — `PASS` (≤ `1.50 MiB` / `1,572,864 B`); **`jsGzipped`:** `436.71 KiB` (`447,189 B`) — `PASS` (≤ `600.00 KiB` / `614,400 B`); **`largestChunk`:** `223.95 KiB` (`229,321 B`, `70.41 KiB` / `72,101 B` gzip, `out/_next/static/chunks/0pejd1q2ql850.js`) — `PASS` (≤ `800.00 KiB` / `819,200 B`); **the shell without the media:** `4.69 MiB` (`4,917,475 B`, `149,664,363 B` export − `144,746,888 B` `out/covers/` of the same run) — `PASS` (≤ `20.00 MiB` / `20,971,520 B`); **the payload of one round:** `89` of `1,649` covers are above `150 KB` (`153,600 B`), the largest one `717.88 KiB` — **not met** (≤ `150 KB` per image) |
+|                        |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Target value**       | JavaScript total ≤ 1.5 MB unpacked **and** ≤ 600 KB gzipped; largest single chunk ≤ 800 KB unpacked; the shell of the app without the media ≤ 20 MiB; the payload of one round ≤ 150 KB per image                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| **Measurement method** | `npm run build`, then `node scripts/measure-bundle.mjs` (JS chunks in `out/_next/static/chunks`, plus `out/data/`, `out/wasm/`, and total `out/`). The shell without the media is the difference between the total of the export and `out/covers/` of the same run; the payload of one round is the size of one cover in `public/covers/`                                                                                                                                                                                                                                                                                                                                                                    |
+| **Current state**      | **`jsUnpacked`:** `1.47 MiB` (`1,545,431 B`, `36` chunks) — `PASS` (≤ `1.50 MiB` / `1,572,864 B`); **`jsGzipped`:** `436.71 KiB` (`447,189 B`) — `PASS` (≤ `600.00 KiB` / `614,400 B`); **`largestChunk`:** `223.95 KiB` (`229,321 B`, `70.41 KiB` / `72,101 B` gzip, `out/_next/static/chunks/0pejd1q2ql850.js`) — `PASS` (≤ `800.00 KiB` / `819,200 B`); **the shell without the media:** `4.69 MiB` (`4,917,475 B`, `149,664,363 B` export − `144,746,888 B` `out/covers/` of the same run) — `PASS` (≤ `20.00 MiB` / `20,971,520 B`); **the payload of one round:** `0` of `1,650` covers are above `150 KB` (`153,600 B`), the largest one `149.91 KiB` (`153,503 B`) — **PASS** (≤ `150 KB` per image) |
 
-**Fulfilled:** partly. **All three JS budgets (`jsUnpacked`, `jsGzipped`, `largestChunk`) pass**, and **the shell of the app without the media is inside its budget** (`4.69 MiB` of `20.00 MiB`). **The payload of one round is not met yet:** `89` of the `1,649` covers are above `150 KB` per image, and the covers still live in the repository.
+**Fulfilled:** yes for the payload of one round. **All three JS budgets (`jsUnpacked`, `jsGzipped`, `largestChunk`) pass**, the **shell of the app without the media is inside its budget** (`4.69 MiB` of `20.00 MiB`), and **the payload of one round is met**: `0` of the `1,650` covers are above `150 KB` per image, the largest one `149.91 KiB` (`153,503 B`). The covers still live in the repository — their move out of it is still open.
 
 **Why the budget is split:** The single budget `exportTotal ≤ 20 MB` measured the media, not the shell — `out/covers/` alone is `138.04 MiB` of the `142.73 MiB` export, so the budget could not say anything about the size of the app itself. The owner decided on 2027-01-01 that the export has two budgets: the shell without the media, and the payload of one round ([`cr/CR-0005-owner-decisions-scope-cleanup.md`](cr/CR-0005-owner-decisions-scope-cleanup.md), D5). The covers leave the repository and are delivered per round; that work is still open.
 
@@ -94,7 +94,30 @@ rebuilt WASM module (`out/wasm/` `583,320 B` → `714,410 B`) and `164,048 B` fr
 of `jsUnpacked` is now only `27,433 B` (`1,572,864 B` − `1,545,431 B`). Since the
 decision of CR-0005 (D5), the export has two budgets: the shell without the media
 (`149,664,363 B` − `144,746,888 B` = `4,917,475 B` = `4.69 MiB`) is inside `20 MiB`, and
-the payload of one round (`150 KB` per image) is not met yet.
+the payload of one round (`150 KB` per image) is met.
+
+**Re-encoding of the covers (2027-01-01, commit `mcode/catalog-polish`):** the `89` covers
+that were above `150 KB` were re-encoded in place — the same file names, the same `.jpg`
+extension, JPEG at quality 60–92 (mozjpeg, 4:4:4 chroma), the large images downscaled with
+a Lanczos-3 kernel where the quality alone did not fit the budget. The measurement after
+the change:
+
+```bash
+node -e "const fs=require('fs');const d='public/covers';const s=fs.readdirSync(d).map(f=>fs.statSync(d+'/'+f).size);console.log(s.length,s.filter(x=>x>153600).length,Math.max(...s))"
+# 1650 0 153503
+```
+
+`0` of `1,650` covers are above `150 KB` (`153,600 B`), the largest one is `153,503 B`
+(`149.91 KiB`) — **PASS**. The `89` files shrank from `18,928,185 B` to `12,572,517 B`
+(`−6,355,668 B`, `−33.6 %`), the whole directory from `144,846,379 B` to `138,490,711 B`
+(`132.08 MiB`), the average from `87.8 KB` to `82.0 KB` (`83,933.8 B`). The quality of the
+re-encoding was measured against the originals with a PSNR comparison over all `89` files:
+minimum `38.15 dB`, median `47.39 dB`, mean `46.81 dB` — visually clean. The export total
+and the JS budgets were **not** re-measured in this change: the Turbopack build cannot run
+in the worktree (see the measurement note above), so the shell figure above is still the
+one of commit `36a2d7e`. The cover total of the export changes with the covers and moves
+the export total by the same amount, so the shell without the media stays at its measured
+value.
 
 **Measurement note:** the build ran in the main checkout of the repository and not in
 the git worktree, because Turbopack resolves `next/package.json` only inside its
@@ -105,7 +128,7 @@ branch. The webpack builder (`npx next build --webpack`) works inside the worktr
 produces a different chunk layout (`44` chunks, `1,665,668 B` unpacked) and is therefore
 not comparable with the values above.
 
-**Secondary finding:** 1,649 cover images at `144,746,888 B` (`138.04 MiB`) give an average of `87.8 KB` per image (`144,746,888 B` / `1,649`). The average is inside the budget of `150 KB` per image, but `89` images are above that limit, the largest one `717.88 KiB`. For the first download of a pack it is the actual timing question.
+**Secondary finding:** the `1,650` cover images at `138,490,711 B` (`132.08 MiB`) give an average of `82.0 KB` per image (`138,490,711 B` / `1,650`). The average and the largest image (`149.91 KiB`) are both inside the budget of `150 KB` per image. For the first download of a pack it is the actual timing question.
 
 ---
 
@@ -214,7 +237,7 @@ traversal remains open.
 
 By urgency, measured as the distance to the target value:
 
-1. **The payload of one round** (section 3) — the shell of the app without the media is inside its budget (`4.69 MiB` of `20.00 MiB`), but the payload of one round is not met: `89` of `1,649` covers are above `150 KB` per image, and the covers still live in the repository.
+1. **The move of the covers out of the repository** (section 3) — the shell of the app without the media is inside its budget (`4.69 MiB` of `20.00 MiB`), and the payload of one round is met (`0` of `1,650` covers are above `150 KB` per image, the largest one `149.91 KiB`); the covers still live in the repository.
 2. **Physical-device Android & TalkBack verification** (sections 5 and 6) — automated Web contrast (`e2e/theme-contrast.spec.ts`) and unit/game-page tests (`src/app/game/page.test.ts`) are in place; physical-device TalkBack/keyboard traversal remains open.
 
 ## Card-table and Mix-Tape validation (2026-11-01)

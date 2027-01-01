@@ -85,10 +85,10 @@ The round has four phases: `drawing`, `question`, `reveal`, `scoring`. The phase
 
 The single budget `exportTotal ≤ 20 MB` becomes two budgets:
 
-| Budget                             | Target value                   | Current state                                                                                              |
-| ---------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| The shell of the app without media | at or below `20 MiB`           | `4.69 MiB` (`4,917,475 B`) — **PASS**                                                                      |
-| The payload of one round           | at or below `150 KB` per image | `89` of `1,649` covers are above `150 KB` (`153,600 B`), the largest one is `717.88 KiB` — **not met yet** |
+| Budget                             | Target value                   | Current state                                                                                                                                                                    |
+| ---------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The shell of the app without media | at or below `20 MiB`           | `4.69 MiB` (`4,917,475 B`) — **PASS**                                                                                                                                            |
+| The payload of one round           | at or below `150 KB` per image | `0` of `1,650` covers are above `150 KB` (`153,600 B`), the largest one `149.91 KiB` (`153,503 B`) — **PASS** (the `89` oversized covers were re-encoded in place on 2027-01-01) |
 
 The figure of the shell is the difference between the total of the export and `out/covers/` of the same run: `149,664,363 B` − `144,746,888 B` = `4,917,475 B` (`4.69 MiB`, the Turbopack build of commit `36a2d7e`, `docs/BEST_IN_CLASS.md` §3).
 

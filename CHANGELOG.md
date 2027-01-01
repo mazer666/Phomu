@@ -33,6 +33,23 @@ document state, not as a version history.
   describes only the strict mode). `src/i18n/locales.test.ts` pins that the
   removed keys stay removed and that both languages carry the same keys.
 
+### Fixed — The cover payload of one round is inside its budget (GAP-015, CR-0005 D5)
+
+- The `89` cover images that were above `150 KB` (`153,600 B`) were re-encoded in place:
+  the same file names, the same `.jpg` extension, JPEG at quality 60–92 (mozjpeg, 4:4:4
+  chroma), the large images downscaled with a Lanczos-3 kernel where the quality alone did
+  not fit the budget. `0` of the `1,650` covers are now above `150 KB`, the largest one is
+  `149.91 KiB` (`153,503 B`) — **PASS**. The quality of the re-encoding was measured
+  against the originals with a PSNR comparison over all `89` files: minimum `38.15 dB`,
+  median `47.39 dB`, mean `46.81 dB`.
+- The `supportedModes` / `lyrics` invariant of `GAP-015` holds for all `1,616` songs
+  (`1,554` songs with lyrics, `1,554` with the mode `lyrics`, `0` mismatches); the
+  requirement row is updated to **Closed** and the invariant is gated by
+  `validateOptionalSongMetadata` (`src/utils/validate-song-metadata.ts:169-181`).
+- `docs/BEST_IN_CLASS.md` §3, `docs/remediation/STATUS.md` item 2.7 and
+  `docs/cr/CR-0005-owner-decisions-scope-cleanup.md` D5 carry the new measurement. The
+  move of the covers out of the repository stays open.
+
 ### Documentation — Six owner decisions on the open gaps (CR-0005)
 
 - The owner decided six points and recorded them in
