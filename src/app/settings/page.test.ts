@@ -115,6 +115,26 @@ describe('SettingsHubPage', () => {
     expect(links[4].text).toContain(i18n.t('settings.sections.guideTitle'));
   });
 
+  it('describes the governance section honestly (GAP-019, GAP-020)', () => {
+    renderPage();
+
+    const governanceCard = Array.from(container.querySelectorAll('a')).find(
+      (a) => a.getAttribute('href') === '/settings/governance'
+    );
+    expect(governanceCard?.textContent).toContain(
+      i18n.t('settings.sections.governanceTitle')
+    );
+    // The section only contains the strict mode, which really works.
+    expect(governanceCard?.textContent).toContain(
+      i18n.t('settings.governance.strictModeDescription')
+    );
+    // The override governance, the hint release and the AI strategy are
+    // not enforced — the card must not advertise them any more.
+    expect(governanceCard?.textContent).not.toContain(
+      i18n.t('settings.sections.governanceDescription')
+    );
+  });
+
   it('computes level and formats stats using active locale', async () => {
     mockState.store = {
       totalXP: 1250,

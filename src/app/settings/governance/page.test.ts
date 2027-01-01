@@ -3,8 +3,11 @@
  *
  * SettingsGovernancePage unit tests.
  *
- * Verifies override governance, hint release policy, AI queue strategy selects,
- * strict/no-cheat mode toggle, and header navigation controls.
+ * Verifies that the page carries only the strict/no-cheat mode toggle and
+ * that the placebo controls — the override governance, the hint release
+ * policy and the AI queue strategy — are no longer rendered (GAP-019,
+ * GAP-020). The values stay in the store; the interface does not offer
+ * them any more.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, createElement } from 'react';
@@ -92,45 +95,41 @@ describe('SettingsGovernancePage', () => {
     );
   }
 
-  function changeSelect(select: HTMLSelectElement, value: string) {
-    const setter = Object.getOwnPropertyDescriptor(
-      HTMLSelectElement.prototype,
-      'value'
-    )?.set;
-    act(() => {
-      setter?.call(select, value);
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-  }
-
-  it('renders governance selects and updates config on change', () => {
+  it('renders the governance heading and the strict mode rule', () => {
     renderPage();
 
     expect(container.querySelector('h1')?.textContent).toBe(
       i18n.t('settings.governance.title')
     );
+    expect(container.textContent).toContain(
+      i18n.t('settings.governance.gameRules')
+    );
+    expect(container.textContent).toContain(
+      i18n.t('settings.governance.strictMode')
+    );
+    expect(container.textContent).toContain(
+      i18n.t('settings.governance.strictModeDescription')
+    );
+  });
 
-    const selects = Array.from(
-      container.querySelectorAll('select')
-    ) as HTMLSelectElement[];
-    expect(selects).toHaveLength(3);
-    expect(selects[0].value).toBe('host');
-    expect(selects[1].value).toBe('auto-publish');
-    expect(selects[2].value).toBe('queue-retry-pending');
+  it('offers no select for the ineffective settings (GAP-019, GAP-020)', () => {
+    renderPage();
 
-    changeSelect(selects[0], 'majority');
-    changeSelect(selects[1], 'manual-review');
-    changeSelect(selects[2], 'fail-fast');
+    // The three settings are stored but control nothing. A select for
+    // them would promise a behaviour the product does not have.
+    expect(container.querySelectorAll('select')).toHaveLength(0);
 
-    expect(mockState.setConfig).toHaveBeenNthCalledWith(1, {
-      overrideGovernance: 'majority',
-    });
-    expect(mockState.setConfig).toHaveBeenNthCalledWith(2, {
-      hintReleasePolicy: 'manual-review',
-    });
-    expect(mockState.setConfig).toHaveBeenNthCalledWith(3, {
-      aiQueueStrategy: 'fail-fast',
-    });
+    expect(container.textContent).not.toContain(
+      i18n.t('settings.governance.overrideLabel')
+    );
+    expect(container.textContent).not.toContain(
+      i18n.t('settings.governance.hintPolicyLabel')
+    );
+    expect(container.textContent).not.toContain(
+      i18n.t('settings.governance.aiStrategyLabel')
+    );
+
+    expect(mockState.setConfig).not.toHaveBeenCalled();
   });
 
   it('toggles strict no-cheat mode on click', () => {

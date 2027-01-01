@@ -1,16 +1,24 @@
 'use client';
 
-import { useId } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { useGameStore } from '@/stores/game-store';
-import type {
-  AIQueueStrategy,
-  HintReleasePolicy,
-  OverrideGovernance,
-} from '@/types/game-state';
 import { Icon } from '@/components/art/Icon';
 
+/**
+ * SettingsGovernancePage
+ *
+ * WHY this page carries only one control (GAP-019, GAP-020):
+ *   - `overrideGovernance` (host / co-host / majority) is not enforced —
+ *     there are no roles and no majority decision in the product.
+ *   - `hintReleasePolicy` and `aiQueueStrategy` control no process; there
+ *     is no AI hint generation in the product code.
+ *   A select that changes nothing is a promise the product does not keep,
+ *   so the three selects were removed from the interface. The values stay
+ *   in the store (Later) and can return with a real role model / queue.
+ *   What remains is the strict mode, which really disables the cheats
+ *   and the jokers in the game modes.
+ */
 export default function SettingsGovernancePage() {
   const { t } = useTranslation();
   const router = useRouter();
@@ -25,58 +33,6 @@ export default function SettingsGovernancePage() {
         gameIsActive={gameIsActive}
         onBackToGame={() => router.push('/game')}
       />
-
-      <section className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-5 space-y-4">
-        <SelectRow
-          label={t('settings.governance.overrideLabel')}
-          value={config.overrideGovernance}
-          onChange={(v) =>
-            setConfig({ overrideGovernance: v as OverrideGovernance })
-          }
-          options={[
-            { value: 'host', label: t('settings.governance.optionHost') },
-            { value: 'co-host', label: t('settings.governance.optionCoHost') },
-            {
-              value: 'majority',
-              label: t('settings.governance.optionMajority'),
-            },
-          ]}
-        />
-
-        <SelectRow
-          label={t('settings.governance.hintPolicyLabel')}
-          value={config.hintReleasePolicy}
-          onChange={(v) =>
-            setConfig({ hintReleasePolicy: v as HintReleasePolicy })
-          }
-          options={[
-            {
-              value: 'auto-publish',
-              label: t('settings.governance.optionAutoPublish'),
-            },
-            {
-              value: 'manual-review',
-              label: t('settings.governance.optionManualReview'),
-            },
-          ]}
-        />
-
-        <SelectRow
-          label={t('settings.governance.aiStrategyLabel')}
-          value={config.aiQueueStrategy}
-          onChange={(v) => setConfig({ aiQueueStrategy: v as AIQueueStrategy })}
-          options={[
-            {
-              value: 'queue-retry-pending',
-              label: t('settings.governance.optionQueueRetry'),
-            },
-            {
-              value: 'fail-fast',
-              label: t('settings.governance.optionFailFast'),
-            },
-          ]}
-        />
-      </section>
 
       <section className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-5 space-y-4">
         <h2 className="text-sm font-black uppercase tracking-widest text-[var(--color-text-secondary)] flex items-center gap-2">
@@ -158,44 +114,6 @@ function ToggleRow({
       >
         {value ? t('settings.on') : t('settings.off')}
       </button>
-    </div>
-  );
-}
-
-function SelectRow({
-  label,
-  value,
-  onChange,
-  options,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  options: Array<{ value: string; label: string }>;
-}) {
-  const selectId = useId();
-
-  return (
-    <div>
-      <label
-        htmlFor={selectId}
-        className="block text-xs uppercase tracking-widest font-black text-[var(--color-text-secondary)] mb-2"
-      >
-        {label}
-      </label>
-      <select
-        id={selectId}
-        aria-label={label}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full min-h-[44px] bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-text)] rounded-xl p-3 text-sm"
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
     </div>
   );
 }

@@ -219,7 +219,6 @@ export function GamePhaseArea({
                     onEndGame={onEndGame}
                     onOverrideCorrect={onOverrideCorrect}
                     onOverrideRedraw={onOverrideRedraw}
-                    overrideGovernance={config.overrideGovernance}
                   />
                 </motion.div>
               )}

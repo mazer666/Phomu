@@ -1,25 +1,29 @@
 /**
  * RevealPowerMenu
  *
- * Power-user override menu in RevealPhase for host / co-host / majority
- * round-verdict overrides (mark correct or redraw).
+ * Power-user override menu in RevealPhase for round-verdict overrides
+ * (mark correct or redraw).
+ *
+ * WHY there is no governance label here (GAP-019): the setting
+ * `overrideGovernance` (host / co-host / majority) is not enforced — there
+ * are no roles, no co-host identity and no majority decision in the
+ * product. A label that names a mode nobody applies is a promise the
+ * product does not keep, so the display was removed. The setting itself
+ * stays in the store (Later) and can come back with a real role model.
  */
 'use client';
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TranslationKey } from '@/i18n/variant-keys';
 
 interface RevealPowerMenuProps {
   isLandscape: boolean;
-  overrideGovernance: 'host' | 'co-host' | 'majority';
   onOverrideCorrect?: () => void;
   onOverrideRedraw?: () => void;
 }
 
 export function RevealPowerMenu({
   isLandscape,
-  overrideGovernance,
   onOverrideCorrect,
   onOverrideRedraw,
 }: RevealPowerMenuProps) {
@@ -50,16 +54,6 @@ export function RevealPowerMenu({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [showPowerMenu]);
 
-  const governanceLabel = useMemo(() => {
-    const key: TranslationKey =
-      overrideGovernance === 'host'
-        ? 'game.reveal.governanceHost'
-        : overrideGovernance === 'co-host'
-          ? 'game.reveal.governanceCoHost'
-          : 'game.reveal.governanceMajority';
-    return t(key);
-  }, [overrideGovernance, t]);
-
   return (
     <div className={isLandscape ? 'col-span-2' : undefined}>
       <div className="flex justify-end">
@@ -83,9 +77,6 @@ export function RevealPowerMenu({
           aria-label={t('game.reveal.powerActionsAria')}
           className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 space-y-2 mt-2"
         >
-          <p className="text-[10px] uppercase tracking-wider text-[var(--color-text-secondary)]">
-            {t('game.reveal.governance', { mode: governanceLabel })}
-          </p>
           <div className="flex flex-col gap-2">
             <button
               ref={firstMenuItemRef}

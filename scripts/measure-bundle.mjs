@@ -3,12 +3,19 @@
  * Measure Next.js client bundle JS chunk sizes and static export directory sizes
  * against the targets in docs/BEST_IN_CLASS.md §3.
  *
+ * The export is measured twice: the whole export (`exportTotalBytes`) and
+ * the application payload without the cover images (`exportAppOnlyBytes`).
+ * The budget of 20 MiB applies to the application payload — the covers are
+ * a catalogue artefact that leaves the repository (remediation backlog 2.7).
+ * Both numbers are printed and both are in the JSON report.
+ *
  * Usage:
  *   node scripts/measure-bundle.mjs [--json] [--strict]
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 const ROOT = process.cwd();
@@ -19,7 +26,7 @@ const TARGETS = {
   jsUnpackedMaxBytes: Math.round(1.5 * MIB),
   jsGzippedMaxBytes: 600 * KIB,
   largestChunkMaxBytes: 800 * KIB,
-  exportTotalMaxBytes: 20 * MIB,
+  exportAppOnlyMaxBytes: 20 * MIB,
 };
 
 function parseArgs(argv) {
@@ -114,6 +121,33 @@ function measureChunks(chunksDir) {
   };
 }
 
+/**
+ * The export split: the whole export and the application payload.
+ *
+ * WHY the split exists: the static export carries the cover images
+ * (`out/covers/`), which are a catalogue artefact of the song data and
+ * leave the repository (remediation backlog 2.7, QA-PERF-001). The export
+ * budget of 20 MiB therefore applies to the application payload — the
+ * export without the covers — and the total is reported next to it, so
+ * both numbers are machine-measured and neither hides the other.
+ */
+function computeExportSplit(exportStats) {
+  const total = exportStats.out;
+  const covers = exportStats['out/covers'];
+  const exportTotalBytes = total.exists ? total.bytes : 0;
+  const exportAppOnlyBytes =
+    total.exists && covers.exists
+      ? total.bytes - covers.bytes
+      : exportTotalBytes;
+  return {
+    exportTotalBytes,
+    exportAppOnlyBytes,
+    exportTotalFiles: total.exists ? total.files : 0,
+    exportAppOnlyFiles:
+      total.exists && covers.exists ? total.files - covers.files : total.files,
+  };
+}
+
 function formatBytes(bytes) {
   if (bytes >= MIB) return `${(bytes / MIB).toFixed(2)} MiB (${bytes} B)`;
   if (bytes >= KIB) return `${(bytes / KIB).toFixed(2)} KiB (${bytes} B)`;
@@ -145,11 +179,12 @@ function evaluateTargets(chunkStats, exportStats) {
   ];
 
   if (exportStats.out.exists) {
+    const { exportAppOnlyBytes } = computeExportSplit(exportStats);
     checks.push({
-      name: 'exportTotal',
-      actualBytes: exportStats.out.bytes,
-      targetBytes: TARGETS.exportTotalMaxBytes,
-      pass: exportStats.out.bytes <= TARGETS.exportTotalMaxBytes,
+      name: 'exportAppOnly',
+      actualBytes: exportAppOnlyBytes,
+      targetBytes: TARGETS.exportAppOnlyMaxBytes,
+      pass: exportAppOnlyBytes <= TARGETS.exportAppOnlyMaxBytes,
     });
   }
 
@@ -174,11 +209,19 @@ function printHumanReport(report) {
   if (report.export.out.exists) {
     console.log('\nStatic export sizes:');
     for (const [label, stats] of Object.entries(report.export)) {
+      // The total has its own line below, together with the split.
+      if (label === 'out') continue;
       const status = stats.exists
         ? `${formatBytes(stats.bytes)} (${stats.files} files)`
         : 'missing';
       console.log(`  ${label.padEnd(12)} ${status}`);
     }
+    console.log(
+      `  ${'app only'.padEnd(12)} ${formatBytes(report.exportAppOnlyBytes)} (${report.exportAppOnlyFiles} files, without out/covers/)`
+    );
+    console.log(
+      `  ${'total'.padEnd(12)} ${formatBytes(report.exportTotalBytes)} (${report.exportTotalFiles} files, with out/covers/)`
+    );
   }
   console.log('\nBEST_IN_CLASS §3 checks:');
   for (const check of report.evaluation.checks) {
@@ -209,12 +252,22 @@ function main() {
     'out/data': measureDirectory(path.join(outRoot, 'data')),
     'out/wasm': measureDirectory(path.join(outRoot, 'wasm')),
   };
+  const {
+    exportTotalBytes,
+    exportAppOnlyBytes,
+    exportTotalFiles,
+    exportAppOnlyFiles,
+  } = computeExportSplit(exportStats);
   const evaluation = evaluateTargets(js, exportStats);
 
   const report = {
     targets: TARGETS,
     js,
     export: exportStats,
+    exportTotalBytes,
+    exportAppOnlyBytes,
+    exportTotalFiles,
+    exportAppOnlyFiles,
     evaluation,
   };
 
@@ -229,4 +282,14 @@ function main() {
   }
 }
 
-main();
+// The script is also imported by its self-test, so it only measures when
+// it is started directly.
+const isStartedDirectly = process.argv[1]
+  ? import.meta.url === pathToFileURL(process.argv[1]).href
+  : false;
+
+if (isStartedDirectly) {
+  main();
+}
+
+export { TARGETS, computeExportSplit, evaluateTargets, measureDirectory };

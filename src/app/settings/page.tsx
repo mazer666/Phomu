@@ -22,7 +22,12 @@ const SETTINGS_SECTIONS = [
   {
     href: '/settings/governance',
     titleKey: 'settings.sections.governanceTitle',
-    descriptionKey: 'settings.sections.governanceDescription',
+    // WHY this description: the section used to advertise the override
+    // governance, the hint release and the AI strategy. None of them is
+    // enforced (GAP-019, GAP-020), so that description was removed from
+    // the interface. What is left in the section — the strict mode —
+    // really disables the cheats and the jokers, and this key says so.
+    descriptionKey: 'settings.governance.strictModeDescription',
     icon: 'brain',
   },
   {

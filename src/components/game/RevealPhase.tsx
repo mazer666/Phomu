@@ -68,7 +68,6 @@ interface RevealPhaseProps {
   onEndGame: () => void;
   onOverrideCorrect?: () => void;
   onOverrideRedraw?: () => void;
-  overrideGovernance?: 'host' | 'co-host' | 'majority';
 }
 
 // ─── Main component ─────────────────────────────────────────────
@@ -86,7 +85,6 @@ export function RevealPhase({
   onEndGame,
   onOverrideCorrect,
   onOverrideRedraw,
-  overrideGovernance = 'host',
 }: RevealPhaseProps) {
   const { t, i18n } = useTranslation();
   const prefersReducedMotion = useReducedMotion();
@@ -295,7 +293,6 @@ export function RevealPhase({
           {/* ── Power-user menu ───────────────────────────────────── */}
           <RevealPowerMenu
             isLandscape={isLandscape}
-            overrideGovernance={overrideGovernance}
             onOverrideCorrect={onOverrideCorrect}
             onOverrideRedraw={onOverrideRedraw}
           />
