@@ -112,22 +112,23 @@ describe('SettingsGovernancePage', () => {
     );
   });
 
-  it('offers no select for the ineffective settings (GAP-019, GAP-020)', () => {
+  it('offers no control for the ineffective settings (GAP-019, GAP-020)', () => {
     renderPage();
 
-    // The three settings are stored but control nothing. A select for
-    // them would promise a behaviour the product does not have.
+    // The three settings are stored but control nothing. A control for
+    // them would promise a behaviour the product does not have, so the
+    // page offers no form control for them at all.
     expect(container.querySelectorAll('select')).toHaveLength(0);
+    expect(container.querySelectorAll('input')).toHaveLength(0);
+    expect(container.querySelectorAll('textarea')).toHaveLength(0);
 
-    expect(container.textContent).not.toContain(
-      i18n.t('settings.governance.overrideLabel')
-    );
-    expect(container.textContent).not.toContain(
-      i18n.t('settings.governance.hintPolicyLabel')
-    );
-    expect(container.textContent).not.toContain(
-      i18n.t('settings.governance.aiStrategyLabel')
-    );
+    // The only buttons are the way back and the strict-mode toggle — a
+    // control for a placebo setting would show up among them.
+    const buttons = Array.from(container.querySelectorAll('button'));
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual([
+      i18n.t('settings.backToOverview'),
+      i18n.t('settings.off'),
+    ]);
 
     expect(mockState.setConfig).not.toHaveBeenCalled();
   });

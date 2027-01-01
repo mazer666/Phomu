@@ -108,18 +108,29 @@ describe('RevealPowerMenu', () => {
     openMenu();
 
     // The menu used to print "Power user · Governance: Host / Co-host /
-    // Majority". The setting is not enforced, so the label is gone.
-    expect(container.textContent).not.toContain(
-      i18n.t('game.reveal.governance', { mode: 'Host' })
+    // Majority". The setting is not enforced, so the label is gone — and
+    // with it the translation that named the mode. The open menu carries
+    // exactly the two round-verdict actions; a governance mode could not
+    // slip in unnoticed.
+    const menu = container.querySelector('[role="menu"]');
+    expect(menu).not.toBeNull();
+
+    const menuItems = Array.from(
+      menu?.querySelectorAll('[role="menuitem"]') ?? []
     );
-    expect(container.textContent).not.toContain(
-      i18n.t('game.reveal.governanceHost')
-    );
-    expect(container.textContent).not.toContain(
-      i18n.t('game.reveal.governanceCoHost')
-    );
-    expect(container.textContent).not.toContain(
-      i18n.t('game.reveal.governanceMajority')
+    expect(menuItems.map((item) => item.textContent?.trim())).toEqual([
+      i18n.t('game.reveal.overrideCorrect'),
+      i18n.t('game.reveal.overrideRedraw'),
+    ]);
+
+    // The whole text of the menu is the text of its items — no label
+    // without an item, no governance mode.
+    const withoutWhitespace = (text: string | null | undefined) =>
+      (text ?? '').replace(/\s+/g, '');
+    expect(withoutWhitespace(menu?.textContent)).toBe(
+      withoutWhitespace(
+        menuItems.map((item) => item.textContent ?? '').join('')
+      )
     );
   });
 });

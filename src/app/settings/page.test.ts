@@ -129,9 +129,14 @@ describe('SettingsHubPage', () => {
       i18n.t('settings.governance.strictModeDescription')
     );
     // The override governance, the hint release and the AI strategy are
-    // not enforced — the card must not advertise them any more.
-    expect(governanceCard?.textContent).not.toContain(
-      i18n.t('settings.sections.governanceDescription')
+    // not enforced — the card must not advertise them any more. It carries
+    // its title and its own description, nothing else.
+    const withoutWhitespace = (text: string | null | undefined) =>
+      (text ?? '').replace(/\s+/g, '');
+    expect(withoutWhitespace(governanceCard?.textContent)).toBe(
+      withoutWhitespace(
+        `${i18n.t('settings.sections.governanceTitle')}${i18n.t('settings.governance.strictModeDescription')}`
+      )
     );
   });
 

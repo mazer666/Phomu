@@ -14,6 +14,25 @@ document state, not as a version history.
 
 ## [Unreleased]
 
+### Changed — The dead translations of the placebo settings go away
+
+- The translations of the placebo controls of `GAP-019` / `GAP-020` are removed
+  from `src/i18n/locales/de.json` and `en.json`: the override governance, the
+  hint release policy and the AI queue strategy with their labels and options
+  (`settings.governance.overrideLabel`, `hintPolicyLabel`, `aiStrategyLabel`,
+  `optionHost`, `optionCoHost`, `optionMajority`, `optionAutoPublish`,
+  `optionManualReview`, `optionQueueRetry`, `optionFailFast`), the description
+  of the governance section (`settings.sections.governanceDescription`) and the
+  governance label of the reveal power menu (`game.reveal.governance`,
+  `governanceHost`, `governanceCoHost`, `governanceMajority`). Both languages
+  carry `1334` keys and stay parallel.
+- The negative tests that pinned the removal of the placebo controls no longer
+  read the deleted keys — they assert the structure instead (the governance
+  page offers no form control besides the strict-mode toggle, the open power
+  menu carries exactly the two round-verdict actions, the settings card
+  describes only the strict mode). `src/i18n/locales.test.ts` pins that the
+  removed keys stay removed and that both languages carry the same keys.
+
 ### Documentation — Six owner decisions on the open gaps (CR-0005)
 
 - The owner decided six points and recorded them in
