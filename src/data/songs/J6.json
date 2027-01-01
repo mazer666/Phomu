@@ -394,6 +394,63 @@
       ]
     },
     {
+      "id": "catalog-coverage-jon-pardi-two-truths-and-a-lie-2027",
+      "title": "Two Truths and a Lie",
+      "artist": "Jon Pardi",
+      "year": 2027,
+      "country": "US",
+      "genre": "Country",
+      "difficulty": "medium",
+      "mood": [
+        "Country",
+        "Storytelling",
+        "Heartland"
+      ],
+      "hints": [
+        "Country-Single aus den USA, veröffentlicht am 1. Januar 2027 als erste Auskopplung eines Albums.",
+        "Der Künstler kommt aus dem Südwesten der USA und bekannt sich vor allem als outlaw country.",
+        "Das offizielle Musikvideo erschien am selben Tag wie die Single und zeigt ihn auf einer Landstraße.",
+        "Der Text spielt mit einem gesellschaftlichen Ratespiel: Von drei Aussagen sind nur zwei wahr.",
+        "Der Song verbindet einen ruhigen, akustischen Beginn mit einer flotten Hook im Refrain."
+      ],
+      "hintEvidence": [
+        "https://www.azlyrics.com/lyrics/jonpardi/twotruthsandalie.html",
+        "https://en.wikipedia.org/wiki/Jon_Pardi",
+        "https://music.apple.com/us/album/two-truths-and-a-lie/6844479447?i=6844479458",
+        "https://open.spotify.com/track/5LwRkJP0XiTk6L0ndUEa5z",
+        "https://www.youtube.com/watch?v=serBbh-IMmU"
+      ],
+      "lyrics": {
+        "real": [
+          "I'm a little drunk right now",
+          "I'll be here all night",
+          "I know I was wrong"
+        ],
+        "fake": "Neon signs are burning in the rearview mirror tonight"
+      },
+      "isOneHitWonder": false,
+      "links": {
+        "youtube": "serBbh-IMmU",
+        "spotify": "https://open.spotify.com/track/5LwRkJP0XiTk6L0ndUEa5z",
+        "appleMusic": "https://music.apple.com/us/album/two-truths-and-a-lie/6844479447?i=6844479458",
+        "amazonMusic": "https://music.amazon.com/tracks/B0DJBZ41LQ"
+      },
+      "supportedModes": [
+        "timeline",
+        "hint-master",
+        "lyrics",
+        "vibe-check",
+        "survivor"
+      ],
+      "isQRCompatible": true,
+      "packs": [
+        "country-folk",
+        "Country, Jazz & Blues",
+        "2010s & 2020s Chart Toppers"
+      ],
+      "coverUrl": "/covers/8fa2c4ba3d93.jpg"
+    },
+    {
       "id": "folk-joni-taxi",
       "title": "Big Yellow Taxi",
       "artist": "Joni Mitchell",

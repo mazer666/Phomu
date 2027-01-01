@@ -82,7 +82,7 @@
     "pack": "2010s & 2020s Chart Toppers",
     "version": "1.0.0",
     "updatedAt": "2026-04-03T22:03:45.648948",
-    "songCount": 550
+    "songCount": 551
   },
   "Dance Floor Fillers": {
     "pack": "Dance Floor Fillers",
@@ -94,7 +94,7 @@
     "pack": "Country, Jazz & Blues",
     "version": "1.0.0",
     "updatedAt": "2026-03-30T16:25:00Z",
-    "songCount": 86
+    "songCount": 87
   },
   "jazz-blues": {
     "id": "jazz-blues",
@@ -121,7 +121,7 @@
   "country-folk": {
     "id": "country-folk",
     "name": "Country & Folk",
-    "songCount": 112
+    "songCount": 113
   },
   "grand-finale": {
     "id": "grand-finale",

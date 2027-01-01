@@ -87,9 +87,11 @@ export function parseCatalog(output, exitCode) {
   const allowlist = clean.match(
     /Erlaubte Dubletten \(Allowlist\):\s*(\d+)/
   )?.[1];
-  const missingYears = clean.match(
-    /Fehlende Jahre \(1950-2026\):\s*(\d+)/
-  )?.[1];
+  const missingYearsMatch = clean.match(
+    /Fehlende Jahre \(1950-(\d{4})\):\s*(\d+)/
+  );
+  const coverageEndYear = missingYearsMatch?.[1];
+  const missingYears = missingYearsMatch?.[2];
   if (
     packs &&
     songs &&
@@ -97,12 +99,13 @@ export function parseCatalog(output, exitCode) {
     warnings &&
     dupGroups &&
     allowlist &&
-    missingYears
+    missingYears &&
+    coverageEndYear
   ) {
     return (
       `${fmtNum(packs)} pack files, ${fmtNum(songs)} songs, ${errors} schema errors, ` +
       `${warnings} warnings, ${dupGroups} duplicate groups, ${allowlist} permitted duplicates, ` +
-      `${missingYears} missing years (1950-2026)`
+      `${missingYears} missing years (1950-${coverageEndYear})`
     );
   }
   return exitCode === 0 ? 'passed (exit 0)' : `failed (exit ${exitCode})`;
