@@ -40,8 +40,41 @@ if [ "${1:-}" = "--release" ]; then
 fi
 
 NDK="${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-/workspace/toolchain/android-ndk}}"
-TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
-if [ ! -d "$TOOLCHAIN" ]; then
+
+# WHY the toolchain is resolved and not written down: the NDK ships one
+# prebuilt directory per host system — `darwin-x86_64` on macOS,
+# `linux-x86_64` on Linux and `windows-x86_64` on Windows. A build that
+# hardcodes one of them fails on the other two hosts.
+resolve_toolchain_bin() {
+    local ndk="$1"
+    local prebuilt="$ndk/toolchains/llvm/prebuilt"
+    local host_tag="linux-x86_64"
+    case "$(uname -s)" in
+        Darwin) host_tag="darwin-x86_64" ;;
+        Linux) host_tag="linux-x86_64" ;;
+        MINGW* | MSYS* | CYGWIN* | Windows_NT) host_tag="windows-x86_64" ;;
+    esac
+
+    # WHY the directory of the host comes first: the compiler wrapper of a
+    # foreign host does not run. The remaining directories are the fallback
+    # for a host tag that this script does not know yet.
+    if [ -d "$prebuilt/$host_tag/bin" ]; then
+        echo "$prebuilt/$host_tag/bin"
+        return 0
+    fi
+
+    local candidate
+    candidate=$(find "$prebuilt" -mindepth 2 -maxdepth 2 -type d -name bin 2>/dev/null | head -n 1)
+    if [ -n "$candidate" ]; then
+        echo "the NDK toolchain of the host $host_tag is missing; using $candidate" >&2
+        echo "$candidate"
+        return 0
+    fi
+
+    return 1
+}
+
+if ! TOOLCHAIN="$(resolve_toolchain_bin "$NDK")"; then
     echo "the NDK is not at $NDK" >&2
     echo "set ANDROID_NDK_HOME to the root of the NDK" >&2
     exit 1

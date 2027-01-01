@@ -14,6 +14,47 @@ document state, not as a version history.
 
 ## [Unreleased]
 
+### Fixed — The Android shell builds on the host of the runner
+
+- The Gradle build no longer writes the prebuilt directory of the NDK down as
+  `linux-x86_64`. The task `CargoLibraryTask` resolves the directory of the
+  host instead (`darwin-x86_64` on macOS, `linux-x86_64` on Linux,
+  `windows-x86_64` on Windows) and looks it up below
+  `toolchains/llvm/prebuilt/`; the directory of the host comes first, because
+  the compiler wrapper of a foreign host does not run. The other directories are
+  the fallback for a host tag that the build does not know yet.
+  (`apps/android/app/build.gradle.kts`)
+- `apps/android/scripts/generate-bindings.sh` resolves the same directory the
+  same way and reports the NDK it used.
+- WHY: the job `android` of the pipeline runs on a self-hosted runner and
+  failed there with `the NDK compiler wrapper
+…/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang
+does not exist` — the runner is a macOS machine, and the NDK ships the
+  toolchain of the host only.
+- The change request `docs/cr/CR-0004-format-check-blocks-the-local-run.md`
+  names the branch `main` and the commit `a688ef6` instead of the local-only
+  worktree branch, because the gate `check:doc-refs` verifies that every
+  branch and commit a living document names exists in git.
+
+### Fixed — The 16 KB alignment check reads the libraries on macOS
+
+- The reader of `llvm-objdump` cuts the exponent out of the alignment with
+  `sub(/^2\*\*/, "", exponent)` instead of `split(tok, parts, "**")`. The
+  `split` compiles the string `**` as a regular expression, and the awk of
+  macOS (BWK awk) rejects a regular expression that starts with `*` with
+  `illegal primary in regular expression`. On Linux the check never reached
+  this line — `readelf` of the binutils is in the PATH there and takes the
+  other reader.
+- WHY: the runner of the project is a macOS machine. There `readelf` is not
+  in the PATH, so the check falls back to the `llvm-objdump` of the NDK and
+  reached the broken line: every library was reported as `no LOAD segments
+found` and the job failed although every library was aligned to 16384 bytes.
+- The script has a self-test now (`apps/android/scripts/check-16kb-alignment.sh
+--self-test`, 5 assertions): it feeds the program headers of a library
+  with an alignment of 16 KB and of 4 KB through both readers and proves
+  that the first passes and the second fails. The self-test runs in the job
+  `android` of the pipeline before the check itself.
+
 ### Changed — The dead translations of the placebo settings go away
 
 - The translations of the placebo controls of `GAP-019` / `GAP-020` are removed

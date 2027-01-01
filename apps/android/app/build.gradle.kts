@@ -123,11 +123,51 @@ abstract class CargoLibraryTask : DefaultTask() {
     @get:Inject
     abstract val execOperations: ExecOperations
 
+    /**
+     * The `bin` directory of the NDK toolchain of the host.
+     *
+     * WHY it is resolved and not written down: the NDK ships one prebuilt
+     * directory per host system — `darwin-x86_64` on macOS, `linux-x86_64`
+     * on Linux and `windows-x86_64` on Windows. A build that hardcodes one
+     * of them fails on the other two hosts, and the failure only shows up
+     * on the runner that owns the other system.
+     *
+     * WHY the host directory is preferred over the first available one: the
+     * compiler wrapper of a foreign host does not run. The directory of the
+     * host is therefore taken when it exists; the remaining directories are
+     * the fallback for a host tag that this build does not know yet.
+     */
+    private fun resolveToolchainBin(ndk: File): File {
+        val prebuilt = ndk.resolve("toolchains/llvm/prebuilt")
+        val hostTag = when {
+            System.getProperty("os.name").startsWith("Mac") -> "darwin-x86_64"
+            System.getProperty("os.name").startsWith("Windows") -> "windows-x86_64"
+            else -> "linux-x86_64"
+        }
+        val hostBin = prebuilt.resolve(hostTag).resolve("bin")
+        if (hostBin.isDirectory) {
+            return hostBin
+        }
+        val available = prebuilt.listFiles()
+            ?.filter { it.isDirectory }
+            ?.map { it.resolve("bin") }
+            ?.filter { it.isDirectory }
+            .orEmpty()
+        if (available.isEmpty()) {
+            throw GradleException(
+                "the NDK in $ndk has no prebuilt toolchain below $prebuilt; " +
+                    "expected the directory of the host ($hostTag)",
+            )
+        }
+        logger.lifecycle("NDK toolchain of the host $hostTag is missing; using ${available.first()}")
+        return available.first()
+    }
+
     @TaskAction
     fun build() {
         val triple = targetTriple.get()
         val ndk = ndkDirectory.get().asFile
-        val toolchain = ndk.resolve("toolchains/llvm/prebuilt/linux-x86_64/bin")
+        val toolchain = resolveToolchainBin(ndk)
         val linker = toolchain.resolve("${compilerPrefix.get()}${apiLevel.get()}-clang")
         if (!linker.isFile) {
             throw GradleException(

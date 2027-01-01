@@ -459,6 +459,12 @@ jobs:
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.3.13750724
         run: ./gradlew --no-daemon :app:testDebugUnitTest :app:jacocoTestReport :app:assembleDebug :app:bundleRelease
+      - name: Self-test of the 16 KB alignment check
+        # WHY the self-test runs before the check itself: the check reads the
+        # program headers of a shared library with the awk of the host, and
+        # the awk of macOS rejects the regular expression of the reader that
+        # the Linux runner never sees. The self-test needs nothing but awk.
+        run: ./apps/android/scripts/check-16kb-alignment.sh --self-test
       - name: Verify 16 KB ELF alignment of debug APK and release AAB
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.3.13750724

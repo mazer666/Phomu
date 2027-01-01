@@ -2,7 +2,7 @@
 
 **Status:** implemented
 **Date:** 2026-12-31
-**Trigger:** The owner of the repository asked for parity between the pipeline and the local run (branch `mcode/ci-parity`): the format job of the pipeline blocks the pipeline, the local run only warned about it.
+**Trigger:** The owner of the repository asked for parity between the pipeline and the local run (branch `main`, commit `a688ef6`): the format job of the pipeline blocks the pipeline, the local run only warned about it.
 **Proposed by:** ROLE-06 (QA & Test Engineer)
 **Reviewed by:** ROLE-01 (Product & Requirements Steward), ROLE-06
 **Decision:** accepted — 2026-12-31, by the owner of the repository
