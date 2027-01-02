@@ -13,7 +13,8 @@
 
 project:
   name: 'Phomu'
-  description: 'Hybrid music party game: physical QR cards plus web app.'
+  description: 'Hybrid music party game: physical QR cards plus a web app and
+    native apps for five television platforms.'
   baseline_version: '0.1'
   baseline_commit: '8f3cbb317c2040550737f9c633c190032f74e1a8'
   baseline_date: '2026-12-31'
@@ -293,7 +294,8 @@ platform_tracks:
       order: 0
       role: 'First-class shell, not replaced by the native apps'
       frontend: 'Next.js 16 (App Router), React 19, TypeScript strict'
-      distribution: 'static export to GitHub Pages'
+      distribution: 'static export to Cloudflare Pages (GitHub Pages is the
+        fallback host)'
       status: 'ACTIVE'
       note: 'The web shell is the reference implementation of the product
         surface and the fallback for every platform.'

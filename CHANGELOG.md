@@ -77,6 +77,25 @@ document state, not as a version history.
   machine breaks the build of the Android plugin with a message that names
   only the version number. (`docs/releases/PUBLISHING.md` § 3.2)
 
+### Documentation — The project describes what it publishes
+
+- The **README** names the television apps: the five platforms with their
+  package format, the published prerelease with its three artefacts and their
+  sizes, the download area and the installation instruction — and names what is
+  still open (the walkthrough on a television, the signatures of the two web
+  packages). The catalogue is corrected to 1,616 songs (`npm run validate-catalog`).
+- The **release record of the television tracks** exists: the runbook
+  `docs/releases/RELEASE-SMART-TV.md` § 8 carries the published prerelease with
+  the tag, the commit, the packages, the checksums, the signature — and the
+  items that were not measured as open.
+- The **roadmap** names the release decision of `P2`: released as a prerelease,
+  with the three open points named.
+- The **project description** of the repository on GitHub names the native
+  television apps, the homepage points to the deployed site
+  (`https://phomu.pages.dev`) and the topics carry the television platforms.
+- The **machine-readable project state** describes the television apps and the
+  hosting on Cloudflare Pages.
+
 ### Published — The first television prerelease
 
 - The release **`tv-v0.1.0-alpha.1`** is public since 2027-01-02 as a

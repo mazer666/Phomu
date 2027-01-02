@@ -1082,19 +1082,31 @@ The television is the screen the whole room looks at.
 
 ### QA evidence
 
-[`docs/acceptance/`](docs/acceptance/);
+[`docs/acceptance/T2-TV-ALPHA-ACCEPTANCE.md`](docs/acceptance/T2-TV-ALPHA-ACCEPTANCE.md);
 [`docs/guides/INSTALL-SMART-TV.md`](docs/guides/INSTALL-SMART-TV.md);
 [`docs/releases/RELEASE-SMART-TV.md`](docs/releases/RELEASE-SMART-TV.md)
 
 ### Release decision
 
-Pending. The scope of the milestone is extended by
+**Released as a prerelease.** The release `tv-v0.1.0-alpha.1` is public since
+2027-01-02 — the signed `.apk` (10 672 573 bytes), the `.ipk` (1 161 550 bytes)
+and the `.wgt` (1 162 924 bytes) with their checksums and their source; the
+download area names all three with the checksum, the version label and the
+installation instruction.
+
+The scope of the milestone is extended by
 [`docs/cr/CR-0006-smart-tv-shells-and-downloadable-packages.md`](docs/cr/CR-0006-smart-tv-shells-and-downloadable-packages.md),
 **accepted by the owner on 2027-01-01**: all five platforms, the store as the
 primary channel with the download area as the second one, one signing key per
 platform, webOS 6.0 and Tizen 5.0 as the minimum generations. The binding
 decision is
 [`docs/adr/ADR-0011-smart-tv-tracks-and-package-formats.md`](docs/adr/ADR-0011-smart-tv-tracks-and-package-formats.md).
+
+**Open:** the walkthrough on a real television (no television in the
+environment of the acceptance), the signatures of the two web packages (no
+webOS SDK, no Tizen Studio) and the submission to Google Play (no Play
+Console account). The acceptance names every one of them as **NOT RUN** —
+[`docs/acceptance/T2-TV-ALPHA-ACCEPTANCE.md`](docs/acceptance/T2-TV-ALPHA-ACCEPTANCE.md) § 5.
 
 ## P3 — macOS and Linux
 

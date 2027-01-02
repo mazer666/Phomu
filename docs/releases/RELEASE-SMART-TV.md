@@ -203,7 +203,28 @@ The release record of a television release contains, beyond the general part
 
 ---
 
-## 8. Related documents
+## 8. The published television releases
+
+The record of the published television releases. It is filled in with every
+release and names what was not measured as open.
+
+### 8.1 `tv-v0.1.0-alpha.1` — the first prerelease
+
+| Item             | Content                                                                                                                                                                                                                                        |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The tag          | `tv-v0.1.0-alpha.1` — <https://github.com/mazer666/Phomu/releases/tag/tv-v0.1.0-alpha.1> (prerelease, published 2027-01-02, target `main`)                                                                                                     |
+| The commit       | `22743e6`                                                                                                                                                                                                                                      |
+| The packages     | `phomu-tv-0.1.0-alpha.1+0.9.0.tv.apk` (10 672 573 bytes), `phomu-webos.ipk` (1 161 550 bytes), `phomu-tizen.wgt` (1 162 924 bytes)                                                                                                             |
+| The checksums    | `0c6821fe86f7175e7c32226cf154d8b2cf80d9e1dacb3ba902a506dc06398831`, `de34c2174aa7093ff54de0e10231acb2f7b6c8c7e4f1e5a9d28e34e613ce2e01`, `64978041b0a9ac54f0b54eb991d0e300e126122828674e13d8d88eb43e9458a7` (in `checksums.txt` of the release) |
+| The signature    | the `.apk` is signed — `apksigner verify --print-certs` → certificate SHA-256 `e7a69d1ab07fd469d79d5550c01af41ea5e9145bf574f4675243ca551294330b`; the `.ipk` and the `.wgt` are **unsigned** (no webOS SDK, no Tizen Studio)                   |
+| The device       | **NOT RUN** — there is no television in the environment of the acceptance                                                                                                                                                                      |
+| The walkthrough  | **NOT RUN** — the installation was not executed on a device (`REL-121`)                                                                                                                                                                        |
+| The store status | the `.aab` is not submitted — the Play Console account of the owner is missing                                                                                                                                                                 |
+| The open points  | the walkthrough on a device, the signatures of the two web packages, the submission to Google Play — [`../acceptance/T2-TV-ALPHA-ACCEPTANCE.md`](../acceptance/T2-TV-ALPHA-ACCEPTANCE.md) § 5                                                  |
+
+---
+
+## 9. Related documents
 
 | Document                                                                                                                   | Content                                                               |
 | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |

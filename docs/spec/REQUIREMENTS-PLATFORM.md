@@ -939,7 +939,7 @@ A requirement may name a subset. The per-track acceptance matrices in §8 cover 
 **Requirement:** Every published package carries a SHA-256 checksum and a version label that names the shell version, the core version and the platform. The checksum of the download entry is the checksum of the published file; the two are compared before the entry is published.
 **Rationale:** The user downloads a file from a public area and installs it on a television. Without a checksum the user cannot tell a complete download from a truncated one, and without a version label the user cannot tell which build is on the television.
 **Acceptance:** _(Documentation, Technical)_ The download entry of every package carries the checksum and the version label; the negative test — a package whose checksum does not match the entry — is refused by the check.
-**Verification:** `existing:` `scripts/write-download-manifest.mjs` measures every artefact; `scripts/check-download-area.mjs` and its negative self-test `scripts/check-download-area.test.mjs` check the manifest; `command:` `npm run check:download-area`.
+**Verification:** `existing:` `scripts/write-download-manifest.mjs` measures every artefact; `scripts/check-download-area.mjs` and its negative self-test `scripts/check-download-area.test.mjs` check the manifest; `existing:` the published release `tv-v0.1.0-alpha.1` — the three checksums of `checksums.txt` are the checksums of the manifest `public/downloads/releases.json`; `command:` `npm run check:download-area`.
 
 ### REL-121 — The installation instructions exist per platform and are proven on a device
 
