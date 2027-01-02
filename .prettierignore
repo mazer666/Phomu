@@ -9,6 +9,11 @@ src/i18n/locales/
 # Typisierte Schlüssellisten: erzeugt aus src/i18n/locales/de.json
 src/i18n/variant-keys.ts
 
+# Die Klebstoffe des WebAssembly-Moduls: erzeugt von `wasm-bindgen`
+# (scripts/build-wasm.mjs). Der Generator schreibt seinen Stil — ihn zu
+# formatieren würde der nächste Build wieder überschreiben.
+src/core/generated/
+
 # Songkatalog: erzeugt aus den Pack-JSONs
 src/data/
 
