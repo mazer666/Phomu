@@ -4,12 +4,15 @@
 SHELL-123, SHELL-124, PLAT-103, PLAT-124, REL-119, REL-120, REL-121, CORE-002,
 CORE-002a, CORE-106, PERF-106, PERF-107
 **Build / Commit:** working tree of `main`, the implementation of the television
-tracks (the change set of the television programme).
+tracks (the change set of the television programme, commit `22743e6`), the
+published release `tv-v0.1.0-alpha.1` (tag on `22743e6`) and the manifest of
+the download area on top of it.
 **Testing roles:** the implementation of the ten-foot shell and of the two web
 packages (ROLE-03, ROLE-04); the Android TV flavour (ROLE-03); the download
 area and the release workflow (ROLE-06); the lead wrote the download gate, the
 manifest writer and the release workflow.
-**Date:** 2027-01-01, measurements between 02:00 and 02:40 CET.
+**Date:** 2027-01-01, measurements between 02:00 and 02:40 CET; the publication
+on 2027-01-02.
 **Environment:** macOS 27.3.0 (arm64), Node v26.15.1, npm 10.9.3, cargo
 1.101.0 (rustup toolchain), Temurin JDK 17.0.21.1 (Homebrew), Android SDK in
 `~/Library/Android/sdk` with the NDK 27.3.13750724.
@@ -110,21 +113,35 @@ the measured size is above.
 | The gate turns red when the instruction names a section that does not exist | **passed** | the same self-test — exit code 1                                                                                          |
 | The download page shows the manifest                                        | **passed** | `src/app/downloads/page.test.ts` — the packages with checksum and links, and the empty state without a download link      |
 
-**The first published release: NOT RUN.** No television package is published
-yet — the manifest names the three platforms as pending. The publication is
-prepared (`.github/workflows/release-tv.yml`, `docs/releases/PUBLISHING.md`).
+**The first published release: passed.** The release `tv-v0.1.0-alpha.1` is
+public — <https://github.com/mazer666/Phomu/releases/tag/tv-v0.1.0-alpha.1>
+(prerelease, published 2027-01-02, target `main`). It carries the three
+packages and `checksums.txt`:
+
+| Asset                                 |       Size | SHA-256                                                            | URL status |
+| ------------------------------------- | ---------: | ------------------------------------------------------------------ | ---------- |
+| `phomu-tv-0.1.0-alpha.1+0.9.0.tv.apk` | 10 672 573 | `0c6821fe86f7175e7c32226cf154d8b2cf80d9e1dacb3ba902a506dc06398831` | **200**    |
+| `phomu-webos.ipk`                     |  1 161 550 | `de34c2174aa7093ff54de0e10231acb2f7b6c8c7e4f1e5a9d28e34e613ce2e01` | **200**    |
+| `phomu-tizen.wgt`                     |  1 162 924 | `64978041b0a9ac54f0b54eb991d0e300e126122828674e13d8d88eb43e9458a7` | **200**    |
+
+Evidence: `gh release view tv-v0.1.0-alpha.1 --json assets` → the four
+uploaded assets with the sizes above; `curl -sL
+https://github.com/mazer666/Phomu/releases/download/tv-v0.1.0-alpha.1/checksums.txt`
+→ the three checksums of the table — they are the checksums of the manifest
+`public/downloads/releases.json`; `curl -s -o /dev/null -w '%{http_code}' -L
+<the download URL of every package>` → `200` for all three.
 
 ---
 
 ## 3. Security and privacy
 
-| Check                                    | Result      | Evidence                                                                                                                                                                                                                                                                                                                       |
-| ---------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| No account, no advertising, no tracking  | **passed**  | the packages load every file from the package itself — `apps/tizen/tizen/boot.js`, `apps/webos/webos/index.html`; no network request outside the package                                                                                                                                                                       |
-| The signature of a package is verifiable | **partial** | `apps/webos/scripts/verify-signature.sh` and `apps/tizen/scripts/verify-signature.sh` exist and **fail with a comprehensible message** when the tool of the vendor is absent — they never report a success they did not measure. The actual signature of the `.ipk` and of the `.tpk` is **NOT RUN** (no SDK, no Tizen Studio) |
-| The signature of the `.apk`              | **NOT RUN** | the signature happens in the release workflow with the secret `PHOMU_RELEASE_KEYSTORE` of the owner — the workflow stops with a named error when the secret is missing                                                                                                                                                         |
-| The download entry carries the checksum  | **passed**  | `scripts/write-download-manifest.mjs` measures the artefact itself                                                                                                                                                                                                                                                             |
-| The source travels with the package      | **passed**  | the release workflow publishes the source of the tag; the download entry carries the source URL — `CORE-002a`                                                                                                                                                                                                                  |
+| Check                                    | Result      | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ---------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No account, no advertising, no tracking  | **passed**  | the packages load every file from the package itself — `apps/tizen/tizen/boot.js`, `apps/webos/webos/index.html`; no network request outside the package                                                                                                                                                                                                                                                                                                                                                                                            |
+| The signature of a package is verifiable | **partial** | `apps/webos/scripts/verify-signature.sh` and `apps/tizen/scripts/verify-signature.sh` exist and **fail with a comprehensible message** when the tool of the vendor is absent — they never report a success they did not measure. The actual signature of the `.ipk` and of the `.tpk` is **NOT RUN** (no SDK, no Tizen Studio)                                                                                                                                                                                                                      |
+| The signature of the `.apk`              | **passed**  | the package of the release is signed: `apksigner verify --print-certs /tmp/phomu-tv-release/phomu-tv-0.1.0-alpha.1+0.9.0.tv.apk` → "Signer #1 certificate DN: CN=Phomu TV Release, OU=Phomu, O=Phomu, L=Vienna, C=AT", "Signer #1 certificate SHA-256 digest: `e7a69d1ab07fd469d79d5550c01af41ea5e9145bf574f4675243ca551294330b`". The key itself lives outside the repository (`~/.phomu/keys/tv-release.keystore`) and is **not** in the commit — the repository secret `PHOMU_RELEASE_KEYSTORE` for the release workflow is still **open** (§ 5) |
+| The download entry carries the checksum  | **passed**  | `scripts/write-download-manifest.mjs` measures the artefact itself                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| The source travels with the package      | **passed**  | the release publishes the source of the tag; the download entry carries the source URL — `CORE-002a`                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 ---
 
@@ -145,6 +162,7 @@ prepared (`.github/workflows/release-tv.yml`, `docs/releases/PUBLISHING.md`).
 | ---------------------------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The walkthrough on a real television (all three platforms) | **NOT RUN**         | there is no television in this environment                                                                                                                                                                                                     |
 | The signature of the `.ipk` and of the `.tpk`              | **NOT RUN**         | the webOS SDK and the Tizen Studio are not installed; the scripts refuse to report a success                                                                                                                                                   |
+| The release key in the repository secret                   | **open**            | the key that signed the `.apk` of the release lives in `~/.phomu/keys/tv-release.keystore`; the workflow expects the secret `PHOMU_RELEASE_KEYSTORE` — without it a later version cannot be signed with the same signature                     |
 | The submission to Google Play                              | **NOT RUN**         | it needs the Play Console account of the owner — `docs/releases/PUBLISHING.md` § 5                                                                                                                                                             |
 | The size budget per track                                  | **not set**         | `PERF-106` wants one; the measured sizes are in § 2.1                                                                                                                                                                                          |
 | The projector as a second screen                           | **not implemented** | the contract of the ten-foot shell has no projector phase; a second window with the same session needs an extension of the contract                                                                                                            |
@@ -165,3 +183,10 @@ restriction — see § 1.3.
 The owner decides the release of the first television version; the
 publication is prepared and described in
 [`../../docs/releases/PUBLISHING.md`](../../docs/releases/PUBLISHING.md).
+
+**The first television version is published** — the owner commissioned the
+publication of the three packages, and the release `tv-v0.1.0-alpha.1` is
+public since 2027-01-02 (§ 2.2). The publication is a **prerelease**: the
+walkthrough on a television and the signatures of the two web packages are
+still open (§ 5), and the owner decides about the release key in the
+repository secret.

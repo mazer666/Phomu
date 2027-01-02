@@ -77,6 +77,27 @@ document state, not as a version history.
   machine breaks the build of the Android plugin with a message that names
   only the version number. (`docs/releases/PUBLISHING.md` § 3.2)
 
+### Published — The first television prerelease
+
+- The release **`tv-v0.1.0-alpha.1`** is public since 2027-01-02 as a
+  prerelease: <https://github.com/mazer666/Phomu/releases/tag/tv-v0.1.0-alpha.1>.
+  It carries the signed `.apk` of the Android-based televisions
+  (10 672 573 bytes, certificate SHA-256
+  `e7a69d1ab07fd469d79d5550c01af41ea5e9145bf574f4675243ca551294330b`), the
+  `.ipk` of webOS (1 161 550 bytes) and the `.wgt` of Tizen (1 162 924 bytes),
+  each with its checksum in `checksums.txt`.
+- The **download area** names the published release: the manifest
+  `public/downloads/releases.json` carries the three packages with their size,
+  their SHA-256 checksum, their version label, their source URL, their
+  signature and their installation instruction. All three download URLs answer
+  with HTTP 200.
+- The gate of the download area accepts the raw and the percent-encoded
+  spelling of the `+` in the version code of the Android package — both
+  address the same file on the release server.
+- **Open:** the walkthrough on a real television, the signatures of the two web
+  packages (no webOS SDK, no Tizen Studio) and the submission to Google Play.
+  (`docs/acceptance/T2-TV-ALPHA-ACCEPTANCE.md` § 5)
+
 ### Fixed — The build of the WebAssembly module finds its compiler
 
 - `scripts/build-wasm.mjs` resolves the cargo that carries the WebAssembly

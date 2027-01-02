@@ -242,7 +242,16 @@ platform_tracks:
       installation instruction per platform.'
     requirement: 'SHELL-124, REL-120'
     status: 'IMPLEMENTED'
-    published_releases: []
+    published_releases:
+      - version: '0.1.0-alpha.1'
+        tag: 'tv-v0.1.0-alpha.1'
+        channel: 'prerelease'
+        published_at: '2027-01-02'
+        url: 'https://github.com/mazer666/Phomu/releases/tag/tv-v0.1.0-alpha.1'
+        packages:
+          - 'phomu-tv-0.1.0-alpha.1+0.9.0.tv.apk'
+          - 'phomu-webos.ipk'
+          - 'phomu-tizen.wgt'
     installation_guide: 'docs/guides/INSTALL-SMART-TV.md'
     manifest: 'public/downloads/releases.json'
     page: 'src/app/downloads/page.tsx'

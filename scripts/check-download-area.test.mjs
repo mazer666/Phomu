@@ -19,6 +19,9 @@
  *   5. A platform that is neither published nor pending turns the gate red.
  *   6. An installation instruction with an anchor that does not exist turns
  *      the gate red.
+ *   7. A download URL that writes the `+` of the version code as `%2B` stays
+ *      green: both spellings address the same file.
+ *   8. A download URL that names another file turns the gate red.
  *
  * WHERE THE VIOLATIONS LIVE
  *   Every violation is created in a temporary directory outside the
@@ -217,6 +220,33 @@ function runGate(manifest) {
   assert(
     'An installation anchor that does not exist turns the gate red',
     result.status === 1 && result.output.includes('does not exist'),
+    `exit code ${result.status}`
+  );
+}
+
+// 7. A percent-encoded download URL stays green.
+{
+  const manifest = completeManifest();
+  manifest.packages[0].downloadUrl =
+    'https://github.com/mazer666/Phomu/releases/download/tv-v0.1.0-alpha.1/phomu-tv-0.1.0%2B0.9.0.tv.apk';
+  const result = runGate(manifest);
+  assert(
+    'A percent-encoded download URL stays green',
+    result.status === 0,
+    `exit code ${result.status}`
+  );
+}
+
+// 8. A download URL that names another file turns the gate red.
+{
+  const manifest = completeManifest();
+  manifest.packages[0].downloadUrl =
+    'https://github.com/mazer666/Phomu/releases/download/tv-v0.1.0-alpha.1/phomu-tv-0.9.0+0.9.0.tv.apk';
+  const result = runGate(manifest);
+  assert(
+    'A download URL that names another file turns the gate red',
+    result.status === 1 &&
+      result.output.includes('does not end with the file name'),
     `exit code ${result.status}`
   );
 }

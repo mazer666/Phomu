@@ -130,6 +130,32 @@ function anchorsOf(content) {
   return anchors;
 }
 
+/**
+ * Whether a download URL points at a file.
+ *
+ * WHY the comparison knows about percent-encoding:
+ *   The name of an Android package carries the version code of the build
+ *   (`name-version+code.tv.apk`), and a `+` is a legal character in a path
+ *   but is written as `%2B` by every tool that builds a URL from a file
+ *   name. Both spellings address the same file on the release server, and
+ *   both answer with HTTP 200. The gate therefore accepts the raw name and
+ *   the decoded name — and refuses everything else.
+ *
+ * @param {string} url - The download URL.
+ * @param {string} file - The name of the file.
+ * @returns {boolean} Whether the URL ends with the name of the file.
+ */
+function endsWithFileName(url, file) {
+  if (url.endsWith(`/${file}`)) return true;
+  let decoded;
+  try {
+    decoded = decodeURIComponent(url);
+  } catch {
+    return false;
+  }
+  return decoded.endsWith(`/${file}`);
+}
+
 function checkManifest() {
   const manifestPath = path.join(ROOT, MANIFEST);
   if (!fs.existsSync(manifestPath)) {
@@ -261,7 +287,7 @@ function checkManifest() {
       }
       if (
         typeof entry.downloadUrl === 'string' &&
-        !entry.downloadUrl.endsWith(`/${entry.file}`)
+        !endsWithFileName(entry.downloadUrl, entry.file)
       ) {
         fail(
           where,
