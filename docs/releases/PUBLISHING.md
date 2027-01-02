@@ -40,6 +40,14 @@ The keys live outside the repository — in the secrets of the repository and in
 the secret store of the owner. No key, no password and no credential of a
 store account enters the repository, a log or a commit (ROLE-07).
 
+**The release keystore of the television track is set since 2027-01-02** — the
+four secrets of the table above are in the secrets of the repository
+`mazer666/Phomu` (`gh secret list`). The key was created on the machine of
+the owner and stays in `~/.phomu/keys/tv-release.keystore` (mode 600); the
+secret `PHOMU_RELEASE_KEYSTORE` carries it base64-encoded, so that the
+workflow signs every later version with the same signature. A version that is
+signed with another key cannot update an installed application.
+
 ---
 
 ## 3. The release of the television tracks

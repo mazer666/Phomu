@@ -97,6 +97,12 @@ document state, not as a version history.
 - **Open:** the walkthrough on a real television, the signatures of the two web
   packages (no webOS SDK, no Tizen Studio) and the submission to Google Play.
   (`docs/acceptance/T2-TV-ALPHA-ACCEPTANCE.md` § 5)
+- The **release key** is in the secrets of the repository
+  (`PHOMU_RELEASE_KEYSTORE`, `PHOMU_RELEASE_KEYSTORE_PASSWORD`,
+  `PHOMU_RELEASE_KEY_ALIAS`, `PHOMU_RELEASE_KEY_PASSWORD`) since 2027-01-02,
+  so that the release workflow signs every later version with the same
+  signature — an update of the installed application stays possible. The key
+  itself is not in the repository. (`docs/releases/PUBLISHING.md` § 2)
 
 ### Fixed — The build of the WebAssembly module finds its compiler
 
