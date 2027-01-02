@@ -142,12 +142,10 @@ jobs:
       # WebAssembly module, and the module is build output — it is not in
       # the repository. Without it the game page cannot be rendered at all,
       # and every test of a round waits for a page that never arrives.
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+      - name: Setup the pinned Rust toolchain
+        run: scripts/setup-rust-toolchain.sh
       - name: Build the WebAssembly module
-        run: |
-          rustup target add wasm32-unknown-unknown
-          node scripts/build-wasm.mjs
+        run: node scripts/build-wasm.mjs
       - name: Playwright smoke test
         # The HTML reporter is added so that the uploaded report is a real
         # one; `list` keeps the console output readable in the job log.
@@ -231,10 +229,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
+      - name: Setup the pinned Rust toolchain
+        run: scripts/setup-rust-toolchain.sh
       - name: Cache cargo
         uses: actions/cache@v4
         with:
@@ -251,9 +247,7 @@ jobs:
       # built before the Next.js build, and the build of the module needs the
       # wasm32 target.
       - name: Build the WebAssembly module
-        run: |
-          rustup target add wasm32-unknown-unknown
-          node scripts/build-wasm.mjs
+        run: node scripts/build-wasm.mjs
       # `cargo test` does not build the cdylib of a bridge. The bridge round
       # trip needs it, so it is built before the tests run.
       - name: Build the bridge artefacts
@@ -297,8 +291,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+      - name: Setup the pinned Rust toolchain
+        run: scripts/setup-rust-toolchain.sh
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -334,17 +328,15 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+      - name: Setup the pinned Rust toolchain
+        run: scripts/setup-rust-toolchain.sh
       - name: Install dependencies
         run: npm ci
       # The web shell loads the shared base over WebAssembly, so the module has
       # to exist before the Next.js build. The build of the module needs the
       # wasm32 target and downloads the matching wasm-bindgen.
       - name: Build the WebAssembly module
-        run: |
-          rustup target add wasm32-unknown-unknown
-          node scripts/build-wasm.mjs
+        run: node scripts/build-wasm.mjs
       - name: Next.js production build
         run: npm run build
       - name: Upload static export
@@ -428,10 +420,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - name: Setup the pinned Rust toolchain
+        run: scripts/setup-rust-toolchain.sh aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
       - name: Setup the Android SDK
         uses: android-actions/setup-android@v3
         with:

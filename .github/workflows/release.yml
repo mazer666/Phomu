@@ -73,10 +73,8 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - name: Setup the pinned Rust toolchain
+        run: scripts/setup-rust-toolchain.sh aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
 
       - name: Setup the Android SDK
         uses: android-actions/setup-android@v3
@@ -155,6 +153,7 @@ jobs:
         # installable and updatable — and only a key that lives outside the
         # repository can sign two versions of the app in a row.
         env:
+          VERSION: ${{ inputs.version }}
           KEYSTORE: ${{ secrets.PHOMU_RELEASE_KEYSTORE }}
           KEYSTORE_PASSWORD: ${{ secrets.PHOMU_RELEASE_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.PHOMU_RELEASE_KEY_ALIAS }}
@@ -168,14 +167,14 @@ jobs:
           printf '%s' "${KEYSTORE}" | base64 --decode > "$RUNNER_TEMP/phomu.keystore"
           APK=apps/android/app/build/outputs/apk/phone/release/app-phone-release-unsigned.apk
           test -f "${APK}" || { echo "::error::${APK} was not built."; exit 1; }
-          cp "${APK}" "$RUNNER_TEMP/phomu-beta.apk"
+          cp "${APK}" "$RUNNER_TEMP/phomu-android-${VERSION}.phone.apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
             --ks "$RUNNER_TEMP/phomu.keystore" \
             --ks-key-alias "${KEY_ALIAS}" \
             --ks-pass "pass:${KEYSTORE_PASSWORD}" \
             --key-pass "pass:${KEY_PASSWORD}" \
-            "$RUNNER_TEMP/phomu-beta.apk"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$RUNNER_TEMP/phomu-beta.apk"
+            "$RUNNER_TEMP/phomu-android-${VERSION}.phone.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$RUNNER_TEMP/phomu-android-${VERSION}.phone.apk"
           echo "The signature is valid."
 
       - name: Publish the release
@@ -217,5 +216,59 @@ jobs:
             --title "Phomu ${TRACK} ${VERSION}" \
             --notes-file "${NOTES}" \
             --prerelease \
-            "$RUNNER_TEMP/phomu-beta.apk"
+            "$RUNNER_TEMP/phomu-android-${VERSION}.phone.apk"
           echo "Published: ${TAG}"
+
+      - name: Write the manifest of the download area
+        # WHY the manifest is merged and not overwritten: the download area
+        # carries every native track, and the tracks are released separately
+        # — the release of the phone track must not remove the packages of
+        # the television tracks.
+        env:
+          TRACK: ${{ inputs.track }}
+          VERSION: ${{ inputs.version }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const version = process.env.VERSION;
+            const tag = process.env.TRACK + "-v" + version;
+            const repository = "https://github.com/" + process.env.REPOSITORY;
+            const file = "phomu-android-" + version + ".phone.apk";
+            const description = {
+              releases: [
+                {
+                  version,
+                  tag,
+                  publishedAt: new Date().toISOString().slice(0, 10),
+                  packages: [
+                    {
+                      platform: "android",
+                      label: "Android phone and tablet",
+                      file,
+                      path: path.join(process.env.RUNNER_TEMP, file),
+                      format: "apk",
+                      versionLabel: version,
+                      downloadUrl: repository + "/releases/download/" + tag + "/" + file,
+                      sourceUrl: repository + "/archive/refs/tags/" + tag + ".tar.gz",
+                      signature: "apksigner verify --print-certs (signed with the release key of the Android platform)",
+                      installation: "docs/guides/INSTALL-APPS.md#2-android-phone-and-tablet",
+                      minimumVersion: "Android 7.0 (API 24)",
+                    },
+                  ],
+                },
+              ],
+              pending: [],
+            };
+            fs.writeFileSync(
+              process.env.RUNNER_TEMP + "/release-description.json",
+              JSON.stringify(description, null, 2),
+            );
+          '
+          node scripts/write-download-manifest.mjs \
+            --merge \
+            --release="$RUNNER_TEMP/release-description.json" \
+            --out=public/downloads/releases.json
+          npm run check:download-area

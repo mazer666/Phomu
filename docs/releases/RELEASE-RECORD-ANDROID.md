@@ -9,9 +9,26 @@ known defects that are open, the testers that play, and the way back.
 
 ## 1. The versions
 
-| Version | Tag                      | Commit | Date | Stage | Notes                                         |
-| ------- | ------------------------ | ------ | ---- | ----- | --------------------------------------------- |
-| —       | `android-v0.1.0-alpha.1` | —      | —    | Alpha | the shell of the track at the first milestone |
+| Version       | Tag                      | Commit | Date       | Stage | Notes                                                                                                                                                                               |
+| ------------- | ------------------------ | ------ | ---------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0.1.0-alpha.1 | `android-v0.1.0-alpha.1` | `main` | 2027-01-02 | Alpha | the shell of the track at the first milestone — the prerelease is public: the signed `.apk` (10 688 911 bytes), the `.aab` for the Play Console (10 821 051 bytes), `checksums.txt` |
+
+### 1.1 The prerelease of the track
+
+| Item          | Content                                                                                                                                                                                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The release   | <https://github.com/mazer666/Phomu/releases/tag/android-v0.1.0-alpha.1> (prerelease, published 2027-01-02)                                                                                                                                              |
+| The package   | `phomu-android-0.1.0-alpha.1+0.9.0.phone.apk` — application id `de.phomu`, version code 9, version name `0.1.0-alpha.1+0.9.0.phone`, minimum Android 7.0 (API 24)                                                                                       |
+| The checksum  | `e484df58a25cc4c84017fc2abcad6433036f148f10007555b2154adceb152f5c`                                                                                                                                                                                      |
+| The signature | the release key of the Android platform — `apksigner verify --print-certs` → certificate SHA-256 `e7a69d1ab07fd469d79d5550c01af41ea5e9145bf574f4675243ca551294330b` (the same certificate as the television package — one key for the Android platform) |
+| The bundle    | `phomu-android-0.1.0-alpha.1+0.9.0.phone.aab` (10 821 051 bytes) — prepared for the Play Console; the upload needs the account of the owner                                                                                                             |
+| The download  | the download area of the web app names the package with its checksum and its installation instruction                                                                                                                                                   |
+| **NOT RUN**   | the installation on a real phone — no phone in the environment of the release; the submission into Google Play — no Play Console account                                                                                                                |
+
+The scope of the track and the decisions of the owner are in
+[`../cr/CR-0008-native-apps-for-android-desktop-and-apple.md`](../cr/CR-0008-native-apps-for-android-desktop-and-apple.md);
+the acceptance of the track is in
+[`../acceptance/P1-P5-NATIVE-ACCEPTANCE.md`](../acceptance/P1-P5-NATIVE-ACCEPTANCE.md) § 3.
 
 ---
 

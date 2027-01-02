@@ -1,7 +1,8 @@
 # ADR-0007 — Apple Distribution and Licensing Strategy
 
-**Status:** proposed
+**Status:** accepted
 **Date:** 2026-10-25
+**Accepted:** 2027-01-02 — by the owner decision recorded in [§ Decision record](#decision-record)
 **Owner role:** Project owner (decision authority) with Chief Architect (implementation)
 **Related requirement IDs:** CORE-002 (free open source without a forced account), CORE-003 (local-first, data-minimising), CORE-011 (no telemetry), CORE-012 (documentation language) — see [§7 Deviations](#7-deviations-from-the-template-and-from-existing-requirements)
 
@@ -69,13 +70,34 @@ fact/interpretation/recommendation separation — is in
 
 ## Decision
 
+### Decision record
+
+**2027-01-02 — the owner accepted this ADR as written.** The analysis below
+is unchanged; this record states the outcome and what followed from it.
+
+- The decision is the paragraph below, in the words of the ADR.
+- The **implementation follows the decision**: the §7 additional permission is
+  published in [`LICENSES/APP-STORE-EXCEPTION.md`](../../LICENSES/APP-STORE-EXCEPTION.md),
+  the consent of the contributors is stated in
+  [`CONTRIBUTING.md`](../../CONTRIBUTING.md) §9, and the state of the
+  implementation is described in
+  [`docs/licensing/APPLE-LICENSING.md`](../licensing/APPLE-LICENSING.md).
+- **What is still open** — and is _not_ a part of this decision:
+  1. the **consent of every copyright holder** to the exception. It is a
+     prerequisite for the **first TestFlight upload**, not follow-up work;
+  2. the **Apple Developer account** of the owner.
+- The shells of the track live in `apps/ios-ipados` (the shared SwiftUI shell
+  of the iOS/iPadOS and the macOS track) and `apps/macos` (the keyboard
+  operation of the desktop shell). They link the core through the bridge and
+  contain no rule of the game.
+
 **Phomu stays licensed AGPL-3.0-or-later in its entirety; the Apple track is
 built as a native iOS/iPadOS application on a shared Rust core and is
 distributed through the Apple App Store, with TestFlight as the first
 distribution step and the existing web app remaining the primary and
 fallback channel.** To make App Store distribution lawful, the project grants
-exactly one additional permission under AGPL-3.0 §7 — the *Phomu App Store
-Exception*, published in `LICENSES/APP-STORE-EXCEPTION.md` — which permits
+exactly one additional permission under AGPL-3.0 §7 — the _Phomu App Store
+Exception_, published in `LICENSES/APP-STORE-EXCEPTION.md` — which permits
 conveying the covered work through app-store distribution services
 notwithstanding their DRM and usage rules, while leaving every copyleft
 obligation (complete corresponding source, licence notices, no further
@@ -163,7 +185,7 @@ other tracks, and the Apple app stays "designed, not shipped".
   ad-hoc/sideloading or be dropped.
 - **Relicensing the core permissively** (MIT, Apache-2.0, BSD) is off the
   table for this project.
-- **Dual licensing** (AGPL-3.0-or-later *or* a proprietary/App-Store
+- **Dual licensing** (AGPL-3.0-or-later _or_ a proprietary/App-Store
   licence) is off the table; the §7 exception is the only additional
   permission Phomu will grant.
 - **Using LGPL for the core** is off the table: the LGPL's linking exception
@@ -180,7 +202,7 @@ other tracks, and the Apple app stays "designed, not shipped".
 
 ## Rejected alternatives
 
-### 1. Sideloading only, no Apple account — *rejected*
+### 1. Sideloading only, no Apple account — _rejected_
 
 **What it is.** No paid membership. Distribute signed builds via ad-hoc
 distribution, AltStore-style sideloading, or — in the EU — an alternative
@@ -197,7 +219,7 @@ audience, which contradicts the purpose of a platform track.
 **What it costs to keep as a fallback.** Nothing — it remains the documented
 fallback if the account never materialises.
 
-### 2. Ship through the App Store under plain AGPL-3.0-or-later, without an exception — *rejected*
+### 2. Ship through the App Store under plain AGPL-3.0-or-later, without an exception — _rejected_
 
 **What it is.** Submit the AGPL-3.0-or-later app and rely on the fact that Apple accepts
 GPL apps in practice.
@@ -210,7 +232,7 @@ project to an App Review rejection under guideline 5.2.1 (apps must be
 submitted by the party that owns or has licensed the relevant IP rights),
 which is the most likely place for the problem to surface first.
 
-### 3. Relicense the core under a permissive licence — *rejected*
+### 3. Relicense the core under a permissive licence — _rejected_
 
 **What it is.** MIT, Apache-2.0 or BSD for the shared core; the Apple app
 becomes legally trivial.
@@ -218,22 +240,22 @@ becomes legally trivial.
 **Why rejected.** It discards the licence identity that is the project's main
 asset and its stated purpose as free open-source software, and it requires
 consent from every copyright holder to change the licence of work already
-contributed. The problem being solved is a *distribution-channel* problem; a
+contributed. The problem being solved is a _distribution-channel_ problem; a
 whole-work relicensing is a disproportionate answer to it.
 
-### 4. Drop the Apple track / defer it as "Later" — *rejected*
+### 4. Drop the Apple track / defer it as "Later" — _rejected_
 
 **What it is.** Remove iOS/iPadOS from the five-track plan and spend the
 capacity on the tracks that are already in flight.
 
 **Why rejected.** It forfeits an entire platform's audience, and it discards
 the Rust-core reuse that the Apple track motivates. Deferral is retained only
-as a *sequencing* fact — the Apple track is fourth — not as a decision to
+as a _sequencing_ fact — the Apple track is fourth — not as a decision to
 drop it. Note that a free Apple Account is sufficient to build and run the
 app on the developer's own device for 7 days at a time, so the track can be
 designed and developed long before an account exists.
 
-### 5. Exclusive Enterprise-programme route — *rejected*
+### 5. Exclusive Enterprise-programme route — _rejected_
 
 **What it is.** Enrol in the Apple Developer Enterprise Program (299 USD per
 membership year) and distribute privately via MDM, avoiding the App Store
@@ -247,7 +269,7 @@ distribute a public open-source app to the public would breach the
 programme's terms, and Apple does verify and continuously evaluate enterprise
 enrolments.
 
-### 6. Dual licensing (AGPL-3.0-or-later **or** a proprietary/App-Store licence) — *rejected*
+### 6. Dual licensing (AGPL-3.0-or-later **or** a proprietary/App-Store licence) — _rejected_
 
 **What it is.** The copyright holder sells a proprietary licence for the
 App-Store build; everyone else gets the GPL.
@@ -260,7 +282,7 @@ outright — which requires a CLA, the very instrument the §7 route also needs.
 Given that the CLA is needed either way, the §7 exception is the smaller
 change with the same outcome.
 
-### 7. LGPL core with a GPL application — *rejected*
+### 7. LGPL core with a GPL application — _rejected_
 
 **What it is.** Follow VLC: relicense the shared core to LGPL and keep the
 application under GPL.
@@ -279,28 +301,28 @@ the shared core — that is most worth protecting.
 How this decision can be checked. Items marked **(not yet applicable)** become
 checkable once the corresponding work has happened.
 
-| Check | Command / location | Expected result |
-|---|---|---|
-| The project licence is unchanged by this ADR | `grep -n "GPL" LICENSE` | Still AGPL-3.0-or-later; the exception lives in `LICENSES/APP-STORE-EXCEPTION.md`, not in `LICENSE` |
-| The exception is a §7 additional permission, not a licence change | `grep -n "section 7" LICENSES/APP-STORE-EXCEPTION.md` | One §7 permission, scoped to app-store channels only |
-| The licence version statement is consistent | `grep -rn "AGPL-3.0-or-later" LICENSE README.md package.json CONTRIBUTING.md` | One version statement everywhere (currently inconsistent — see [§7](#7-deviations-from-the-template-and-from-existing-requirements)) |
-| The contributor agreement grants §7 consent | `grep -n "section 7\|Additional permission" CONTRIBUTING.md` | Inbound licence **and** §7 consent are both stated |
-| The core builds for the Apple target | `cargo build --target aarch64-apple-ios` in the Rust core crate | Succeeds with the full standard library available |
-| The core spawns no processes and loads no code at runtime | `cargo tree` of the core crate | No `std::process`, no `tokio::process`, no process-spawning dependency |
-| Exactly one Rust static library is linked | Xcode build log / `otool -L` on the app binary | One Rust archive; no duplicate-symbol errors |
-| The privacy manifest exists in the bundle | Xcode archive → `PrivacyInfo.xcprivacy` at the bundle root | Present, with required-reason API declarations |
-| The App Store build meets the SDK floor | App Store Connect upload | Built with Xcode 26+ / iOS 26 SDK or later; targets iOS 13 or later |
-| The web app is unaffected by this decision | `npm run build && npm run local-ci` | Unchanged; the static export still builds and all gates pass |
-| **The plan holds without an Apple account** | `cargo build --target aarch64-apple-ios` without any membership; web app still deploys | Core builds; web app ships; the Apple app is "designed, not shipped" |
+| Check                                                             | Command / location                                                                     | Expected result                                                                                                                      |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| The project licence is unchanged by this ADR                      | `grep -n "GPL" LICENSE`                                                                | Still AGPL-3.0-or-later; the exception lives in `LICENSES/APP-STORE-EXCEPTION.md`, not in `LICENSE`                                  |
+| The exception is a §7 additional permission, not a licence change | `grep -n "section 7" LICENSES/APP-STORE-EXCEPTION.md`                                  | One §7 permission, scoped to app-store channels only                                                                                 |
+| The licence version statement is consistent                       | `grep -rn "AGPL-3.0-or-later" LICENSE README.md package.json CONTRIBUTING.md`          | One version statement everywhere (currently inconsistent — see [§7](#7-deviations-from-the-template-and-from-existing-requirements)) |
+| The contributor agreement grants §7 consent                       | `grep -n "section 7\|Additional permission" CONTRIBUTING.md`                           | Inbound licence **and** §7 consent are both stated                                                                                   |
+| The core builds for the Apple target                              | `cargo build --target aarch64-apple-ios` in the Rust core crate                        | Succeeds with the full standard library available                                                                                    |
+| The core spawns no processes and loads no code at runtime         | `cargo tree` of the core crate                                                         | No `std::process`, no `tokio::process`, no process-spawning dependency                                                               |
+| Exactly one Rust static library is linked                         | Xcode build log / `otool -L` on the app binary                                         | One Rust archive; no duplicate-symbol errors                                                                                         |
+| The privacy manifest exists in the bundle                         | Xcode archive → `PrivacyInfo.xcprivacy` at the bundle root                             | Present, with required-reason API declarations                                                                                       |
+| The App Store build meets the SDK floor                           | App Store Connect upload                                                               | Built with Xcode 26+ / iOS 26 SDK or later; targets iOS 13 or later                                                                  |
+| The web app is unaffected by this decision                        | `npm run build && npm run local-ci`                                                    | Unchanged; the static export still builds and all gates pass                                                                         |
+| **The plan holds without an Apple account**                       | `cargo build --target aarch64-apple-ios` without any membership; web app still deploys | Core builds; web app ships; the Apple app is "designed, not shipped"                                                                 |
 
 ---
 
 ## 7. Deviations from the template and from existing requirements
 
-| Deviation | Detail | Decision needed from |
-|---|---|---|
-| **Language** | `docs/DOCUMENTATION_POLICY.md` §3 and **CORE-012** require German for `docs/`. This ADR and `docs/licensing/APPLE-LICENSING.md` are in English because the assignment required English. | Owner: either translate both documents, or amend CORE-012 / the policy to permit English for licensing documents (which quote English-language legal sources verbatim and are harder to keep authoritative in translation). **CORE-012 must not be silently violated.** |
-| **ADR role list** | `docs/adr/ADR_TEMPLATE.md` lists eight roles; none is a licensing/legal role. This ADR is owned by the project owner with the Chief Architect. | Owner / Docs Lead: extend the template's role list. |
-| **Requirement IDs** | No existing requirement covers platform distribution or licensing; the domains are CAT, CORE, GAME, LOBBY, MEDIA, NFR, SEC, UI. | Product Manager: create distribution/licensing requirement IDs and link them here. This ADR deliberately references only IDs that exist today (CORE-002, CORE-003, CORE-011, CORE-012). |
-| **Licence version statement** | `LICENSE` and `package.json` say "AGPL-3.0-or-later"; `README.md` (licence section) and `CONTRIBUTING.md` say "AGPL-3.0-or-later". | Owner / Docs: settle on "AGPL-3.0-or-later" before the exception is published, so that the §7 permission applies to a defined licence range. |
-| **Outside this worker's scope** | `LICENSE`, `CONTRIBUTING.md`, `README.md`, `docs/README.md`, `ARCHITECTURE.md`, `project/project.yaml`, `REQUIREMENTS.md`, `ROADMAP.md`, `docs/design/**`, `SECURITY.md`, `PRIVACY.md` were **not** modified. The required follow-ups are listed in `docs/licensing/APPLE-LICENSING.md` §13. | Respective owners. |
+| Deviation                       | Detail                                                                                                                                                                                                                                                                                       | Decision needed from                                                                                                                                                                                                                                                    |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Language**                    | `docs/DOCUMENTATION_POLICY.md` §3 and **CORE-012** require German for `docs/`. This ADR and `docs/licensing/APPLE-LICENSING.md` are in English because the assignment required English.                                                                                                      | Owner: either translate both documents, or amend CORE-012 / the policy to permit English for licensing documents (which quote English-language legal sources verbatim and are harder to keep authoritative in translation). **CORE-012 must not be silently violated.** |
+| **ADR role list**               | `docs/adr/ADR_TEMPLATE.md` lists eight roles; none is a licensing/legal role. This ADR is owned by the project owner with the Chief Architect.                                                                                                                                               | Owner / Docs Lead: extend the template's role list.                                                                                                                                                                                                                     |
+| **Requirement IDs**             | No existing requirement covers platform distribution or licensing; the domains are CAT, CORE, GAME, LOBBY, MEDIA, NFR, SEC, UI.                                                                                                                                                              | Product Manager: create distribution/licensing requirement IDs and link them here. This ADR deliberately references only IDs that exist today (CORE-002, CORE-003, CORE-011, CORE-012).                                                                                 |
+| **Licence version statement**   | `LICENSE` and `package.json` say "AGPL-3.0-or-later"; `README.md` (licence section) and `CONTRIBUTING.md` say "AGPL-3.0-or-later".                                                                                                                                                           | Owner / Docs: settle on "AGPL-3.0-or-later" before the exception is published, so that the §7 permission applies to a defined licence range.                                                                                                                            |
+| **Outside this worker's scope** | `LICENSE`, `CONTRIBUTING.md`, `README.md`, `docs/README.md`, `ARCHITECTURE.md`, `project/project.yaml`, `REQUIREMENTS.md`, `ROADMAP.md`, `docs/design/**`, `SECURITY.md`, `PRIVACY.md` were **not** modified. The required follow-ups are listed in `docs/licensing/APPLE-LICENSING.md` §13. | Respective owners.                                                                                                                                                                                                                                                      |

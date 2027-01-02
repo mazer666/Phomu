@@ -346,25 +346,41 @@ platform_tracks:
     macos-linux:
       name: 'macOS and Linux'
       order: 3
-      frontend: 'Rust + egui (desktop shell), macOS and Linux in one track'
+      frontend: 'Swift + SwiftUI + AppKit (macOS), Rust + egui (Linux)'
       distribution: 'macOS: signed and notarised app bundle; Linux: AppImage'
-      status: 'PLANNED'
+      status: 'IMPLEMENTED'
+      application: 'apps/macos, apps/linux'
+      change_request: 'docs/cr/CR-0008-native-apps-for-android-desktop-and-apple.md'
+      open:
+        - 'The notarisation of the macOS bundle needs the Developer ID
+          certificate of the owner'
+        - 'The AppImage is built on a Linux host — NOT RUN in this repository'
     ios-ipados:
       name: 'iPadOS and iOS'
       order: 4
       frontend: 'Swift + SwiftUI over the UniFFI bridge'
-      distribution: 'App Store / TestFlight — subject to the licensing
-        decision, see docs/licensing/APPLE-LICENSING.md'
-      status: 'PLANNED'
-      blocked_by:
+      distribution: 'App Store / TestFlight — the decision of the owner on
+        2027-01-02, see docs/adr/ADR-0007-apple-distribution-and-licensing-strategy.md'
+      status: 'IMPLEMENTED'
+      application: 'apps/ios-ipados'
+      change_request: 'docs/cr/CR-0008-native-apps-for-android-desktop-and-apple.md'
+      open:
         - 'No Apple Developer Program account yet (owner will obtain one)'
-        - 'Licensing decision pending: docs/adr/ADR-0007-apple-distribution-and-licensing-strategy.md'
+        - 'The consent of every copyright holder is a prerequisite of the
+          first TestFlight upload — LICENSES/APP-STORE-EXCEPTION.md'
+        - 'The build needs Xcode — NOT RUN in this repository'
     windows:
       name: 'Windows and further operating systems'
       order: 5
       frontend: 'Rust + egui (desktop shell)'
       distribution: 'MSIX'
-      status: 'PLANNED'
+      status: 'IMPLEMENTED'
+      application: 'apps/windows'
+      change_request: 'docs/cr/CR-0008-native-apps-for-android-desktop-and-apple.md'
+      open:
+        - 'The MSIX is built and signed on a Windows host — NOT RUN in this
+          repository'
+        - 'The signature needs a code-signing certificate of the owner'
 
 quality_thresholds:
   file_size:

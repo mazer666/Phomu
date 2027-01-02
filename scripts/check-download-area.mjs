@@ -3,22 +3,22 @@
  * Quality gate: the download area carries every published package
  * -------------------------------------------------------------------------
  * WHAT this gate checks:
- *   The television packages are offered for download next to the store
- *   channel (`SHELL-124`, `REL-120`). A download entry that carries no
- *   checksum, no version label or no source is worse than no entry at all:
- *   the user cannot tell a complete file from a truncated one, and the
+ *   The native packages are offered for download next to the store channel
+ *   (`SHELL-124`, `REL-120`). A download entry that carries no checksum, no
+ *   version label or no source is worse than no entry at all: the user
+ *   cannot tell a complete file from a truncated one, and the
  *   AGPL-3.0-or-later obligation of `CORE-002a` is not met.
  *
  *   The gate therefore checks the manifest of the download area:
  *
  *   1. The manifest exists and parses.
- *   2. Every package of the three television tracks is either published
- *      (with its file) or named as pending — a package that is neither is a
- *      silent gap.
+ *   2. Every package of the native tracks is either published (with its
+ *      file) or named as pending — a package that is neither is a silent
+ *      gap.
  *   3. Every entry carries the file, the format, the version label, the
  *      size, the SHA-256 checksum, the download URL, the source URL, the
  *      signature and the installation instruction.
- *   4. The format matches the platform: an APK for webOS or for Tizen is
+ *   4. The format matches the platform: an APK for webOS or for macOS is
  *      refused, because neither platform accepts one.
  *   5. The download URL points at the release of the tag of the manifest and
  *      the source URL names the same tag.
@@ -51,16 +51,28 @@ const MANIFEST = 'public/downloads/releases.json';
 const INSTALLATION_GUIDE = 'docs/guides/INSTALL-SMART-TV.md';
 
 /**
- * The three television tracks and the formats their platform accepts.
+ * The native tracks and the formats their platform accepts.
  *
  * WHY the mapping is written down here and not read from the manifest: the
  * rule is the content of the decision ADR-0011, and a gate that takes the
  * rule from the file it checks would check nothing.
+ *
+ * WHY the television tracks and the desktop tracks stand in one table: the
+ * download area is the distribution channel of **every** native track
+ * (CR-0008 § 2.2), and the format follows the operating system of the
+ * platform — an `.apk` is wrong for macOS, an `.app` is wrong for Android.
+ *
+ * The Apple track is not in this table: iOS and iPadOS are delivered
+ * through the App Store and TestFlight, not through a downloadable file.
  */
 const PLATFORMS = {
   'tv-android': ['apk', 'aab'],
   'tv-webos': ['ipk'],
   'tv-tizen': ['tpk', 'wgt'],
+  android: ['apk', 'aab'],
+  'desktop-macos': ['app', 'dmg'],
+  'desktop-linux': ['appimage'],
+  'desktop-windows': ['msix'],
 };
 
 /** The fields every published package has to carry. */
@@ -179,26 +191,19 @@ function checkManifest() {
     return;
   }
 
-  const packages = Array.isArray(manifest.packages) ? manifest.packages : null;
+  const releases = Array.isArray(manifest.releases) ? manifest.releases : null;
   const pending = Array.isArray(manifest.pending) ? manifest.pending : null;
-  if (packages === null || pending === null) {
+  if (releases === null || pending === null) {
     fail(
       MANIFEST,
       'incomplete',
-      'The manifest needs the fields "packages" and "pending".'
+      'The manifest needs the fields "releases" and "pending".'
     );
     return;
   }
 
   // The empty state: nothing is published yet, and the manifest says so.
-  if (packages.length === 0) {
-    if (manifest.version !== null || manifest.tag !== null) {
-      fail(
-        MANIFEST,
-        'empty release',
-        'The manifest names a release but carries no package; either publish the packages or clear the fields "version" and "tag".'
-      );
-    }
+  if (releases.length === 0) {
     for (const platform of Object.keys(PLATFORMS)) {
       if (!pending.includes(platform)) {
         fail(
@@ -212,23 +217,35 @@ function checkManifest() {
   }
 
   // A published release needs its name and its tag.
-  if (!manifest.version || !manifest.tag) {
-    fail(
-      MANIFEST,
-      'incomplete',
-      'A published release needs the fields "version" and "tag".'
-    );
-  }
-  if (!manifest.publishedAt) {
-    fail(
-      MANIFEST,
-      'incomplete',
-      'A published release needs the field "publishedAt".'
-    );
+  for (const release of releases) {
+    if (!release?.version || !release?.tag) {
+      fail(
+        MANIFEST,
+        'incomplete',
+        'A published release needs the fields "version" and "tag".'
+      );
+    }
+    if (!release?.publishedAt) {
+      fail(
+        MANIFEST,
+        'incomplete',
+        'A published release needs the field "publishedAt".'
+      );
+    }
+    if (!Array.isArray(release?.packages) || release.packages.length === 0) {
+      fail(
+        MANIFEST,
+        'empty release',
+        `The release "${release?.tag ?? '(without a tag)'}" carries no package.`
+      );
+    }
   }
 
   const published = new Set();
-  for (const entry of packages) {
+  const packages = releases.flatMap((release) =>
+    (release?.packages ?? []).map((entry) => ({ entry, release }))
+  );
+  for (const { entry, release } of packages) {
     const where = `package ${entry?.file ?? '(without a file name)'}`;
     for (const field of REQUIRED_FIELDS) {
       const value = entry?.[field];
@@ -248,7 +265,7 @@ function checkManifest() {
       fail(
         where,
         'unknown platform',
-        `The platform "${platform}" is not a television track.`
+        `The platform "${platform}" is not a native track.`
       );
     } else if (!formats.includes(entry.format)) {
       fail(
@@ -273,8 +290,8 @@ function checkManifest() {
       fail(where, 'wrong size', 'The size is not a positive integer of bytes.');
     }
 
-    if (manifest.tag) {
-      const expectedRelease = `/releases/download/${manifest.tag}/`;
+    if (release?.tag) {
+      const expectedRelease = `/releases/download/${release.tag}/`;
       if (
         typeof entry.downloadUrl === 'string' &&
         !entry.downloadUrl.includes(expectedRelease)
@@ -282,7 +299,7 @@ function checkManifest() {
         fail(
           where,
           'wrong download URL',
-          `The download URL does not point at the release "${manifest.tag}".`
+          `The download URL does not point at the release "${release.tag}".`
         );
       }
       if (
@@ -297,12 +314,12 @@ function checkManifest() {
       }
       if (
         typeof entry.sourceUrl === 'string' &&
-        !entry.sourceUrl.includes(manifest.tag)
+        !entry.sourceUrl.includes(release.tag)
       ) {
         fail(
           where,
           'wrong source URL',
-          `The source URL does not name the tag "${manifest.tag}".`
+          `The source URL does not name the tag "${release.tag}".`
         );
       }
     }

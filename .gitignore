@@ -81,6 +81,14 @@ apps/webos/build/
 apps/tizen/build/
 apps/*/node_modules/
 
+# Die nativen Shells (P1, P3, P4, P5): die gebauten Artefakte sind keine
+# Quelle. Die SwiftPM-Build-Verzeichnisse und die Ausgabe der Paketierung.
+apps/macos/.build/
+apps/ios-ipados/.build/
+apps/*/.build-*/
+apps/linux/dist/
+apps/windows/dist/
+
 # Alte Next.js-Builds (Backup-Verzeichnis eines Builds)
 .next.old/
 

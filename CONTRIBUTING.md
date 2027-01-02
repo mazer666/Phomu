@@ -43,14 +43,14 @@ is the precondition for a claim like "it is done".
 
 Quality is secured on several layers:
 
-| Layer | What it covers | Tool |
-|---|---|---|
-| **Unit** | utilities, parsers, queue logic, store logic, components | Vitest |
-| **Static** | types, lint rules, formatting | `tsc`, ESLint, Prettier |
-| **Data** | schema and completeness of the catalogue | `validate-song-*.ts` |
-| **Structure** | module boundaries, file sizes, doc links, translation parity | `scripts/check-*.mjs` |
-| **E2E** | the complete flow in a real browser | Playwright |
-| **Build** | the production build must pass | `next build` |
+| Layer         | What it covers                                               | Tool                    |
+| ------------- | ------------------------------------------------------------ | ----------------------- |
+| **Unit**      | utilities, parsers, queue logic, store logic, components     | Vitest                  |
+| **Static**    | types, lint rules, formatting                                | `tsc`, ESLint, Prettier |
+| **Data**      | schema and completeness of the catalogue                     | `validate-song-*.ts`    |
+| **Structure** | module boundaries, file sizes, doc links, translation parity | `scripts/check-*.mjs`   |
+| **E2E**       | the complete flow in a real browser                          | Playwright              |
+| **Build**     | the production build must pass                               | `next build`            |
 
 ### What a test must prove
 
@@ -80,13 +80,13 @@ Documentation that your change makes obsolete is carried along **in the same
 commit**. The mapping is in
 [`docs/DOCUMENTATION_POLICY.md`](docs/DOCUMENTATION_POLICY.md). Concretely:
 
-| You change | Then you update |
-|---|---|
-| behaviour | `REQUIREMENTS.md`, `docs/user-guide/USER-GUIDE.en.md` |
-| structure or a boundary | `ARCHITECTURE.md`, and if needed an ADR in `docs/adr/` |
-| constants, defaults, limits | `src/config/`, `REQUIREMENTS.md` |
-| a milestone or its status | `ROADMAP.md`, `project/project.yaml` |
-| interface texts | `src/i18n/locales/de.json` **and** `en.json` |
+| You change                  | Then you update                                        |
+| --------------------------- | ------------------------------------------------------ |
+| behaviour                   | `REQUIREMENTS.md`, `docs/user-guide/USER-GUIDE.en.md`  |
+| structure or a boundary     | `ARCHITECTURE.md`, and if needed an ADR in `docs/adr/` |
+| constants, defaults, limits | `src/config/`, `REQUIREMENTS.md`                       |
+| a milestone or its status   | `ROADMAP.md`, `project/project.yaml`                   |
+| interface texts             | `src/i18n/locales/de.json` **and** `en.json`           |
 
 ### One truth per number
 
@@ -191,7 +191,73 @@ purpose.
 
 ---
 
-## 9. Questions
+## 9. The licence of your contribution and the consent to the App Store Exception
+
+Phomu is licensed under **AGPL-3.0-or-later**. Every contribution is licensed
+under the same licence. On top of that, the project needs **one** additional
+permission, because it ships an iOS/iPadOS application through the Apple App
+Store — TestFlight first — and the terms of an app-store distribution service
+would otherwise be read as further restrictions on the work.
+
+The text of that permission is
+[`LICENSES/APP-STORE-EXCEPTION.md`](LICENSES/APP-STORE-EXCEPTION.md). It is
+an **additional permission under section 7 of the AGPL** — not a change of
+licence.
+
+### What you grant
+
+By opening a pull request you confirm:
+
+1. You hold the copyright in your contribution, or you have the permission of
+   the holders to license it.
+2. You license your contribution under **AGPL-3.0-or-later**.
+3. You **grant the additional permission under §7** that is published in
+   [`LICENSES/APP-STORE-EXCEPTION.md`](LICENSES/APP-STORE-EXCEPTION.md) — the
+   permission to convey the covered work through app-store distribution
+   services, notwithstanding the terms of those services.
+4. You **confirm the same consent for the contributions you made to this
+   repository before 2027-01-02**, the date of the owner decision that
+   ratified the exception.
+
+Write the consent into the description of the pull request:
+
+```text
+App-Store-Exception-Consent: yes
+```
+
+and add the sign-off to your commits:
+
+```text
+Signed-off-by: Your Name <you@example.com>
+```
+
+### The condition of the publication
+
+The exception **may only be published** — and the work **may only be conveyed**
+through an app-store distribution service — once **every** copyright holder has
+consented to it.
+
+That consent is a **prerequisite for the first TestFlight upload**, not
+follow-up work. A contributor who has not consented cannot be bound by the
+exception, and the project will ask them. Until the last consent is recorded,
+the work is distributed under the terms of the AGPL alone and no app-store
+build is lawful.
+
+### The revocation and the limits
+
+- Section 7 gives **every recipient of a copy** the right to remove the
+  additional permission from that copy. The work as distributed from this
+  repository carries it.
+- A copyright holder may **withdraw the consent** for their own contributions.
+  From that moment, the exception no longer covers them.
+- The exception **does not change the licence of the work**. The core is not
+  relicensed, not dual-licensed and not made available under a weaker licence.
+  The source obligation, the licence notice and the prohibition on further
+  restrictions imposed by the project itself stay in force.
+
+---
+
+## 10. Questions
 
 - **Behaviour question:** `REQUIREMENTS.md` first, then an issue.
 - **Bug:** issue with reproduction steps, expected and actual behaviour, and the

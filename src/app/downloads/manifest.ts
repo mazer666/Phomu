@@ -2,8 +2,10 @@
  * The manifest of the download area
  *
  * WHAT: the reader of `public/downloads/releases.json` — the description of
- *   the published television packages and the links the download page needs
- *   (SHELL-124, REL-120).
+ *   the published native packages and the links the download page needs
+ *   (SHELL-124, REL-120). The download area carries every native track: the
+ *   television tracks, the Android phone track and the desktop tracks
+ *   (CR-0008 § 2.2).
  *
  * WHY the manifest is read at runtime: the release workflow rewrites the file
  *   when a television release is published. A page that baked the list into
@@ -43,13 +45,18 @@ export interface DownloadPackage {
   minimumVersion?: string;
 }
 
-/** The manifest of the download area. */
-export interface DownloadManifest {
+/** One published release of the download area. */
+export interface DownloadRelease {
   version: string | null;
   publishedAt: string | null;
   tag: string | null;
-  pending: string[];
   packages: DownloadPackage[];
+}
+
+/** The manifest of the download area. */
+export interface DownloadManifest {
+  releases: DownloadRelease[];
+  pending: string[];
 }
 
 /**
@@ -63,6 +70,10 @@ export const PENDING_PLATFORM_KEYS: Record<string, TranslationKey> = {
   'tv-android': 'downloads.pendingPlatforms.tv-android',
   'tv-webos': 'downloads.pendingPlatforms.tv-webos',
   'tv-tizen': 'downloads.pendingPlatforms.tv-tizen',
+  android: 'downloads.pendingPlatforms.android',
+  'desktop-macos': 'downloads.pendingPlatforms.desktop-macos',
+  'desktop-linux': 'downloads.pendingPlatforms.desktop-linux',
+  'desktop-windows': 'downloads.pendingPlatforms.desktop-windows',
 };
 
 /**
@@ -86,6 +97,25 @@ export async function loadManifest(): Promise<DownloadManifest> {
     throw new Error(`The manifest could not be loaded (${response.status})`);
   }
   return (await response.json()) as DownloadManifest;
+}
+
+/**
+ * Every published package of the download area, with the release it belongs to.
+ *
+ * WHY the packages are flattened: the page shows one list, and the tracks
+ * are released separately — the television packages carry the tag `tv-…`, the
+ * phone package the tag `android-…`. A reader has to see which release a
+ * package comes from, so the release travels with the package.
+ *
+ * @param {DownloadManifest} manifest - The manifest of the download area.
+ * @returns {object[]} The packages with their release.
+ */
+export function publishedPackages(
+  manifest: DownloadManifest
+): { package: DownloadPackage; release: DownloadRelease }[] {
+  return manifest.releases.flatMap((release) =>
+    release.packages.map((entry) => ({ package: entry, release }))
+  );
 }
 
 /**

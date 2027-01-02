@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Phomu
+Exec=phomu-linux --catalogue ${APPDIR}/usr/bin
+Icon=phomu
+Categories=Game;
+Terminal=false
+X-AppImage-Version=0.1.0

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The manifest of the MSIX package of the Windows shell.
+
+  WHY it carries the publisher of the owner: an MSIX package is signed with
+  the certificate of the publisher, and the publisher of the manifest has to
+  be the same name (SHELL-107, REL-118).
+
+  WHY the identity is not the identity of a person: the package belongs to
+  the product, not to a developer account.
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap rescap">
+  <Identity
+    Name="de.phomu.Phomu"
+    Publisher="CN=Phomu"
+    Version="0.1.0.0" />
+  <Properties>
+    <DisplayName>Phomu</DisplayName>
+    <PublisherDisplayName>Phomu</PublisherDisplayName>
+    <Description>Phomu</Description>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily
+      Name="Windows.Desktop"
+      MinVersion="10.0.17763.0"
+      MaxVersionTested="10.0.22621.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="de" />
+    <Resource Language="en" />
+  </Resources>
+  <Applications>
+    <Application
+      Id="Phomu"
+      Executable="Phomu.exe"
+      EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="Phomu"
+        Description="Phomu"
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
+      </uap:VisualElements>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

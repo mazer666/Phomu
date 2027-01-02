@@ -115,6 +115,39 @@ here. See
 
 ---
 
+## The other native apps
+
+The television is one of five native tracks. The programme names them all —
+the phone and the tablet, the laptop, the desktop and the television — and the
+owner activated the four that were still plans on 2027-01-02
+([`docs/cr/CR-0008-native-apps-for-android-desktop-and-apple.md`](docs/cr/CR-0008-native-apps-for-android-desktop-and-apple.md)).
+
+| Platform                 | Shell                                      | Package                        | State                                                                                  |
+| ------------------------ | ------------------------------------------ | ------------------------------ | -------------------------------------------------------------------------------------- |
+| Android phone and tablet | Kotlin + Compose (the flavour `phone`)     | `.apk`, `.aab` for Google Play | built and signed; the upload into the store needs the account of the owner             |
+| macOS                    | SwiftUI + AppKit over the shared Rust core | `.app`                         | built; the notarisation needs the certificate of the owner                             |
+| Linux                    | Rust + egui over the shared Rust core      | `.AppImage`                    | built and tested; the package is built **on Linux** — not here                         |
+| Windows                  | Rust + egui over the shared Rust core      | `.msix`                        | built and tested; the package is built and signed **on Windows** — not here            |
+| iOS and iPadOS           | SwiftUI over the shared Rust core          | `.ipa`                         | built and tested; the build needs **Xcode**, the upload the Apple account of the owner |
+
+The rules of the game stay in the shared Rust core in every one of them — a
+shell renders, it does not decide. The Apple track is distributed through the
+App Store with **TestFlight as the first step**; the licence of that track is
+the decision of
+[`docs/adr/ADR-0007-apple-distribution-and-licensing-strategy.md`](docs/adr/ADR-0007-apple-distribution-and-licensing-strategy.md)
+and its additional permission under AGPL-3.0 §7 is published in
+[`LICENSES/APP-STORE-EXCEPTION.md`](LICENSES/APP-STORE-EXCEPTION.md).
+
+The installation per platform — over ADB, the Gatekeeper, the AppImage, the
+MSIX installer, TestFlight — is in
+[`docs/guides/INSTALL-APPS.md`](docs/guides/INSTALL-APPS.md). What was not
+measured is named in
+[`docs/acceptance/P1-P5-NATIVE-ACCEPTANCE.md`](docs/acceptance/P1-P5-NATIVE-ACCEPTANCE.md):
+the walkthrough on a real device, the packages of the other operating systems
+and the uploads into the stores are **not measured** in this environment.
+
+---
+
 ## Features
 
 - **Lobby:** 1–24 players, solo play, fixed teams or teams reshuffled every

@@ -1,0 +1,51 @@
+[package]
+name = "phomu-linux"
+description = "The Linux desktop shell of Phomu: an egui window on the shared core."
+version.workspace = true
+edition.workspace = true
+# WHY not the version of the workspace: the window toolkit of the shell
+# (egui 0.38) asks for rustc 1.95, and cargo refuses a package whose own
+# `rust-version` is older than the one of its dependency.
+rust-version = "1.95"
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish = false
+
+[lib]
+name = "phomu_linux"
+path = "src/lib.rs"
+
+[[bin]]
+name = "phomu-linux"
+path = "src/main.rs"
+
+[dependencies]
+# The core: the shell reaches the rules through the facade and through
+# nothing else (docs/design/BUILD-CONTRACT.md § 1.1).
+phomu-core = { workspace = true }
+# The bridge: the shell reads the catalogue artefact and maps its choice to
+# the answer of the base — the bridge is the only channel for catalogue data
+# (BRIDGE-109).
+phomu-ffi = { workspace = true }
+# The window: egui draws, winit opens the window (docs/design/BUILD-CONTRACT.md § 1).
+eframe = { version = "0.38.1", default-features = false, features = [
+    "default_fonts",
+    "glow",
+    "wayland",
+    "x11",
+] }
+# The catalogue artefact is compressed; the shell only decompresses it and
+# hands the text to the bridge.
+flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
+# The manifest of the artefact carries its hash (SHELL-115).
+sha2 = "0.10"
+# The translation of the project is a JSON document.
+serde_json = "1.0"
+
+[build-dependencies]
+# The build script flattens the locale files of the project.
+serde_json = "1.0"
+
+[lints]
+workspace = true

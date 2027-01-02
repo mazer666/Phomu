@@ -999,8 +999,11 @@ top of it without duplicating a single rule.
 
 ### Release decision
 
-Pending. The web shell stays the production surface until a second shell has a
-green release candidate.
+**released with a documented limitation** — the web shell stays the production
+surface. The first native packages are published as prereleases
+(`tv-v0.1.0-alpha.1` and `android-v0.1.0-alpha.1`, both on 2027-01-02), but
+the walkthrough on a real device is still open — no native shell has a green
+release candidate yet.
 
 ## P1 — Android
 
@@ -1034,7 +1037,20 @@ The phone and tablet are where a party game actually gets played.
 
 ### Release decision
 
-Pending.
+**released with a documented limitation** — the release `android-v0.1.0-alpha.1`
+is public since 2027-01-02: the signed `.apk` of the phone and the tablet
+(10 688 911 bytes, application id `de.phomu`) and the `.aab` for the Play
+Console (10 821 051 bytes) with their checksums. The scope of the milestone is
+extended by
+[`docs/cr/CR-0008-native-apps-for-android-desktop-and-apple.md`](docs/cr/CR-0008-native-apps-for-android-desktop-and-apple.md),
+**accepted by the owner on 2027-01-02**: the track has two channels — the
+store as the primary one, the download area as the second one.
+
+**Open:** the walkthrough on a real phone, the submission into Google Play
+(the Play Console account of the owner) and the signature of the `.aab` with
+the upload key of the store — every one of them named as **NOT RUN** in
+[`docs/acceptance/P1-P5-NATIVE-ACCEPTANCE.md`](docs/acceptance/P1-P5-NATIVE-ACCEPTANCE.md)
+§ 3.
 
 ## P2 — Smart TV: Android TV, Google TV, Fire TV, LG webOS, Samsung Tizen
 
@@ -1138,7 +1154,15 @@ live.
 
 ### Release decision
 
-Pending.
+**released with a documented limitation** — the shells are implemented: the
+macOS shell builds and plays a round with the keyboard alone (`swift build` →
+"Build complete!", `swift test` → 2 tests, 0 failures); the Linux shell proves
+the journey in its test (`cargo test -p phomu-linux` → `completes_one_round
+... ok`).
+
+**Open:** the AppImage (it is built on a Linux host), the notarisation of the
+macOS bundle (the Developer ID certificate of the owner) and the walkthrough on
+a device.
 
 ## P4 — iPadOS and iOS
 
@@ -1171,8 +1195,25 @@ The tablet as the second screen and the phone as the remote.
 
 ### Release decision
 
-**Blocked.** Two prerequisites: an Apple Developer Program account (the owner
-will obtain one) and the licence decision above.
+**The licence question is settled — the owner accepted ADR-0007 as written on
+2027-01-02.** The project grants exactly one additional permission under
+AGPL-3.0 §7 — the _Phomu App Store Exception_
+([`LICENSES/APP-STORE-EXCEPTION.md`](LICENSES/APP-STORE-EXCEPTION.md)) — and
+the track is distributed through the App Store with **TestFlight as the first
+step**; the web app stays the primary and the fallback channel. The binding
+decision is
+[`docs/adr/ADR-0007-apple-distribution-and-licensing-strategy.md`](docs/adr/ADR-0007-apple-distribution-and-licensing-strategy.md)
+(status: accepted).
+
+The Swift shell compiles for the target of the track (`swift build --triple
+arm64-apple-ios` → "Build complete!") and the bridge of the core builds for
+`aarch64-apple-ios`.
+
+**Open:** the application bundle for TestFlight (an Xcode project with an
+application product is needed), the first upload (the consent of every
+copyright holder and the Apple Developer account of the owner are the
+prerequisites), the notarisation of the macOS bundle and the walkthrough on a
+device.
 
 ## P5 — Windows and further operating systems
 
@@ -1199,7 +1240,13 @@ The remaining desktop platforms.
 
 ### Release decision
 
-Pending.
+**released with a documented limitation** — the shell is implemented and proves
+the journey in its test (`cargo test -p phomu-windows` → `completes_one_round
+... ok`); the recipe of the MSIX package exists and names the tools it needs.
+
+**Open:** the MSIX (it is built and signed on a Windows host), the signature
+of the package (the code-signing certificate of the owner) and the walkthrough
+on a device.
 
 # The QA remediation as a work stream
 

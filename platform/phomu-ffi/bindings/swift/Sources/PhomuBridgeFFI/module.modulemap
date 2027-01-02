@@ -1,0 +1,21 @@
+// The module map of the generated FFI header.
+//
+// WHAT: it makes the generated header `PhomuBridgeFFI.h` importable as the
+// module `PhomuBridgeFFI`, which the generated Swift file expects.
+//
+// WHY the header is reached with a relative path: the header is a generated
+// artefact and stays in the root of the package, next to the Swift file that
+// imports it.
+//
+// WHY this file is hand-written while the header is not: the generator writes
+// `PhomuBridgeFFI.modulemap` into the root of the artefact, and the Swift
+// package needs the map inside the target directory under the name
+// `module.modulemap`. The content is the same.
+
+module PhomuBridgeFFI {
+    header "../../PhomuBridgeFFI.h"
+    export *
+    use "Darwin"
+    use "_Builtin_stdbool"
+    use "_Builtin_stdint"
+}

@@ -1,14 +1,19 @@
 # Publishing the Phomu apps
 
-**Status:** the publication path of the television tracks is implemented; the
-first public release of the television packages is **NOT RUN** in this
-repository — the reason is named in § 6.
+**Status:** the publication path of the television tracks is implemented and the
+first public release of the television packages is **published** (the tag
+`tv-v0.1.0-alpha.1`, 2027-01-02). The tracks of the request
+[`../cr/CR-0008-native-apps-for-android-desktop-and-apple.md`](../cr/CR-0008-native-apps-for-android-desktop-and-apple.md)
+— the Android phone, macOS, Linux, Windows, iOS and iPadOS — are added with
+§ 1 and § 2 of this document.
 **Owner:** Release Manager (`ROLE-06`), with ROLE-07 (Security & Privacy
 Manager) for the keys.
 **Basis:** [`./RELEASE-PLAN.md`](./RELEASE-PLAN.md) § 7, § 7.8,
 [`./RELEASE-SMART-TV.md`](./RELEASE-SMART-TV.md),
 [`../adr/ADR-0011-smart-tv-tracks-and-package-formats.md`](../adr/ADR-0011-smart-tv-tracks-and-package-formats.md),
-[`../guides/INSTALL-SMART-TV.md`](../guides/INSTALL-SMART-TV.md).
+[`../adr/ADR-0007-apple-distribution-and-licensing-strategy.md`](../adr/ADR-0007-apple-distribution-and-licensing-strategy.md),
+[`../guides/INSTALL-SMART-TV.md`](../guides/INSTALL-SMART-TV.md),
+[`../guides/INSTALL-APPS.md`](../guides/INSTALL-APPS.md).
 
 ---
 
@@ -16,25 +21,41 @@ Manager) for the keys.
 
 | Track                                 | Package                                    | Primary channel                                           | Second channel                           |
 | ------------------------------------- | ------------------------------------------ | --------------------------------------------------------- | ---------------------------------------- |
+| `T1` — Android phone, tablet          | `.apk` (store: `.aab`)                     | Google Play, as the application id `de.phomu`             | the GitHub release and the download page |
 | `T2` — Android TV, Google TV, Fire TV | `.apk` (store: `.aab`)                     | Google Play, as a **separate application id** (`REL-110`) | the GitHub release and the download page |
 | `T2a` — LG webOS                      | `.ipk`                                     | — (no third-party store route for consumer televisions)   | the GitHub release and the download page |
 | `T2b` — Samsung Tizen                 | `.wgt` (signed by the vendor tool: `.tpk`) | — (no third-party store route for consumer televisions)   | the GitHub release and the download page |
+| `T3a` — macOS                         | `.app` (image: `.dmg`)                     | — (no store for the desktop)                              | the GitHub release and the download page |
+| `T3b` — Linux                         | `.AppImage`                                | — (no store for the desktop)                              | the GitHub release and the download page |
+| `T4` — iOS, iPadOS                    | `.ipa`                                     | the App Store, **TestFlight as the first step**           | — (no public download of the App Store)  |
+| `T5` — Windows                        | `.msix`                                    | — (no store for the desktop)                              | the GitHub release and the download page |
 
 The store stays the primary channel where the platform has one; the download
-area serves the televisions without a store account and carries the source of
+area serves the platforms without a store account and carries the source of
 the version (`CORE-002a`). Both channels point at the same tag.
+
+**The package format follows the operating system** (`ADR-0011`,
+`SHELL-123`): no `.apk` for macOS, Linux, Windows, iOS or iPadOS, and no
+`.app`, `.AppImage` or `.msix` for Android.
 
 ---
 
 ## 2. What the owner has to provide
 
-| What                                                                                                                                        | Where it is used                                 | What happens without it                                                           |
-| ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------- |
-| A Google Play developer account, with the television application id registered                                                              | the submission of the Android-based televisions  | the `.aab` is built but not submitted; the download area still carries the `.apk` |
-| The release keystore (`PHOMU_RELEASE_KEYSTORE`, `PHOMU_RELEASE_KEYSTORE_PASSWORD`, `PHOMU_RELEASE_KEY_ALIAS`, `PHOMU_RELEASE_KEY_PASSWORD`) | the signature of the `.apk`                      | the workflow stops with a named error — **no unsigned artefact is published**     |
-| An LG developer account and the webOS SDK                                                                                                   | the signature of the `.ipk` with `ares-package`  | the `.ipk` is published **unsigned** and the release notes say so                 |
-| A Samsung account and the Tizen Studio                                                                                                      | the signature of the `.wgt` with `tizen-signing` | the `.wgt` is published **unsigned** and the release notes say so                 |
-| A self-hosted runner with the Android SDK, the NDK and the Rust toolchain                                                                   | the build of the packages                        | the workflow cannot run                                                           |
+| What                                                                                                                                        | Where it is used                                 | What happens without it                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| A Google Play developer account, with the television application id registered                                                              | the submission of the Android-based televisions  | the `.aab` is built but not submitted; the download area still carries the `.apk`    |
+| A Google Play developer account, with the phone application id `de.phomu` registered                                                        | the submission of the Android phone track        | the `.aab` is built but not submitted; the download area still carries the `.apk`    |
+| An Apple Developer Program account                                                                                                          | TestFlight and the App Store of the Apple track  | the shell is built and tested, but it is not uploaded; the web app stays the channel |
+| The consent of every copyright holder                                                                                                       | the publication of the App Store Exception       | the exception may not be published and the first TestFlight upload is not possible   |
+| A Developer ID certificate of Apple and the notarisation credentials                                                                        | the signature of the macOS application           | the `.app` is published unsigned; the release notes say so                           |
+| A code-signing certificate                                                                                                                  | the signature of the Windows package (`.msix`)   | the `.msix` is published unsigned; the release notes say so                          |
+| A build host with Linux                                                                                                                     | the AppImage of the Linux track                  | the shell is built and tested, the artefact is not; the release names it as open     |
+| A build host with Windows                                                                                                                   | the MSIX of the Windows track                    | the shell is built and tested, the artefact is not; the release names it as open     |
+| The release keystore (`PHOMU_RELEASE_KEYSTORE`, `PHOMU_RELEASE_KEYSTORE_PASSWORD`, `PHOMU_RELEASE_KEY_ALIAS`, `PHOMU_RELEASE_KEY_PASSWORD`) | the signature of the `.apk`                      | the workflow stops with a named error — **no unsigned artefact is published**        |
+| An LG developer account and the webOS SDK                                                                                                   | the signature of the `.ipk` with `ares-package`  | the `.ipk` is published **unsigned** and the release notes say so                    |
+| A Samsung account and the Tizen Studio                                                                                                      | the signature of the `.wgt` with `tizen-signing` | the `.wgt` is published **unsigned** and the release notes say so                    |
+| A self-hosted runner with the Android SDK, the NDK and the Rust toolchain                                                                   | the build of the packages                        | the workflow cannot run                                                              |
 
 The keys live outside the repository — in the secrets of the repository and in
 the secret store of the owner. No key, no password and no credential of a

@@ -1,51 +1,80 @@
 {
-  "$comment": "The manifest of the download area of Phomu — the second distribution channel of the native tracks (SHELL-124, REL-120). The gate scripts/check-download-area.mjs checks it: every published package carries its checksum, its version label, its source and its installation instruction, and the format matches the platform. The release workflow .github/workflows/release-tv.yml writes this file when a television release is published.",
-  "version": "0.1.0-alpha.1",
-  "publishedAt": "2027-01-01",
-  "tag": "tv-v0.1.0-alpha.1",
-  "pending": [],
-  "packages": [
+  "$comment": "The manifest of the download area of Phomu — the second distribution channel of the native tracks (SHELL-124, REL-120). The gate scripts/check-download-area.mjs checks it: every published package carries its checksum, its version label, its source and its installation instruction, and the format matches the platform. The release workflows .github/workflows/release-tv.yml and .github/workflows/release.yml write this file when a release is published.",
+  "releases": [
     {
-      "platform": "tv-android",
-      "label": "Android TV, Google TV, Fire TV",
-      "file": "phomu-tv-0.1.0-alpha.1+0.9.0.tv.apk",
-      "format": "apk",
-      "versionLabel": "0.1.0-alpha.1+0.9.0.tv",
-      "downloadUrl": "https://github.com/mazer666/Phomu/releases/download/tv-v0.1.0-alpha.1/phomu-tv-0.1.0-alpha.1+0.9.0.tv.apk",
-      "sourceUrl": "https://github.com/mazer666/Phomu/archive/refs/tags/tv-v0.1.0-alpha.1.tar.gz",
-      "signature": "signed with the release key - verify with `apksigner verify --print-certs`",
-      "installation": "docs/guides/INSTALL-SMART-TV.md#2-android-tv--google-tv--fire-tv-apk",
-      "minimumVersion": "Android TV (leanback) / Fire OS",
-      "size": 10672573,
-      "sha256": "0c6821fe86f7175e7c32226cf154d8b2cf80d9e1dacb3ba902a506dc06398831"
+      "version": "0.1.0-alpha.1",
+      "tag": "tv-v0.1.0-alpha.1",
+      "publishedAt": "2027-01-02",
+      "packages": [
+        {
+          "platform": "tv-android",
+          "label": "Android TV, Google TV, Fire TV",
+          "file": "phomu-tv-0.1.0-alpha.1+0.9.0.tv.apk",
+          "format": "apk",
+          "versionLabel": "0.1.0-alpha.1+0.9.0.tv",
+          "downloadUrl": "https://github.com/mazer666/Phomu/releases/download/tv-v0.1.0-alpha.1/phomu-tv-0.1.0-alpha.1+0.9.0.tv.apk",
+          "sourceUrl": "https://github.com/mazer666/Phomu/archive/refs/tags/tv-v0.1.0-alpha.1.tar.gz",
+          "signature": "signed with the release key - verify with `apksigner verify --print-certs`",
+          "installation": "docs/guides/INSTALL-SMART-TV.md#2-android-tv--google-tv--fire-tv-apk",
+          "minimumVersion": "Android TV (leanback) / Fire OS",
+          "size": 10672573,
+          "sha256": "0c6821fe86f7175e7c32226cf154d8b2cf80d9e1dacb3ba902a506dc06398831"
+        },
+        {
+          "platform": "tv-webos",
+          "label": "LG webOS 6.0 and newer",
+          "file": "phomu-webos.ipk",
+          "format": "ipk",
+          "versionLabel": "0.1.0-alpha.1",
+          "downloadUrl": "https://github.com/mazer666/Phomu/releases/download/tv-v0.1.0-alpha.1/phomu-webos.ipk",
+          "sourceUrl": "https://github.com/mazer666/Phomu/archive/refs/tags/tv-v0.1.0-alpha.1.tar.gz",
+          "signature": "unsigned - the signing tool of the vendor is not installed on the runner",
+          "installation": "docs/guides/INSTALL-SMART-TV.md#3-lg-webos-ipk",
+          "minimumVersion": "webOS 6.0",
+          "size": 1161550,
+          "sha256": "de34c2174aa7093ff54de0e10231acb2f7b6c8c7e4f1e5a9d28e34e613ce2e01"
+        },
+        {
+          "platform": "tv-tizen",
+          "label": "Samsung Tizen 5.0 and newer",
+          "file": "phomu-tizen.wgt",
+          "format": "wgt",
+          "versionLabel": "0.1.0-alpha.1",
+          "downloadUrl": "https://github.com/mazer666/Phomu/releases/download/tv-v0.1.0-alpha.1/phomu-tizen.wgt",
+          "sourceUrl": "https://github.com/mazer666/Phomu/archive/refs/tags/tv-v0.1.0-alpha.1.tar.gz",
+          "signature": "unsigned - the signing tool of the vendor is not installed on the runner",
+          "installation": "docs/guides/INSTALL-SMART-TV.md#4-samsung-tizen-tpk--wgt",
+          "minimumVersion": "Tizen 5.0",
+          "size": 1162924,
+          "sha256": "64978041b0a9ac54f0b54eb991d0e300e126122828674e13d8d88eb43e9458a7"
+        }
+      ]
     },
     {
-      "platform": "tv-webos",
-      "label": "LG webOS 6.0 and newer",
-      "file": "phomu-webos.ipk",
-      "format": "ipk",
-      "versionLabel": "0.1.0-alpha.1",
-      "downloadUrl": "https://github.com/mazer666/Phomu/releases/download/tv-v0.1.0-alpha.1/phomu-webos.ipk",
-      "sourceUrl": "https://github.com/mazer666/Phomu/archive/refs/tags/tv-v0.1.0-alpha.1.tar.gz",
-      "signature": "unsigned - the signing tool of the vendor is not installed on the runner",
-      "installation": "docs/guides/INSTALL-SMART-TV.md#3-lg-webos-ipk",
-      "minimumVersion": "webOS 6.0",
-      "size": 1161550,
-      "sha256": "de34c2174aa7093ff54de0e10231acb2f7b6c8c7e4f1e5a9d28e34e613ce2e01"
-    },
-    {
-      "platform": "tv-tizen",
-      "label": "Samsung Tizen 5.0 and newer",
-      "file": "phomu-tizen.wgt",
-      "format": "wgt",
-      "versionLabel": "0.1.0-alpha.1",
-      "downloadUrl": "https://github.com/mazer666/Phomu/releases/download/tv-v0.1.0-alpha.1/phomu-tizen.wgt",
-      "sourceUrl": "https://github.com/mazer666/Phomu/archive/refs/tags/tv-v0.1.0-alpha.1.tar.gz",
-      "signature": "unsigned - the signing tool of the vendor is not installed on the runner",
-      "installation": "docs/guides/INSTALL-SMART-TV.md#4-samsung-tizen-tpk--wgt",
-      "minimumVersion": "Tizen 5.0",
-      "size": 1162924,
-      "sha256": "64978041b0a9ac54f0b54eb991d0e300e126122828674e13d8d88eb43e9458a7"
+      "version": "0.1.0-alpha.1",
+      "tag": "android-v0.1.0-alpha.1",
+      "publishedAt": "2027-01-02",
+      "packages": [
+        {
+          "platform": "android",
+          "label": "Android phone and tablet",
+          "file": "phomu-android-0.1.0-alpha.1+0.9.0.phone.apk",
+          "format": "apk",
+          "versionLabel": "0.1.0-alpha.1+0.9.0.phone",
+          "downloadUrl": "https://github.com/mazer666/Phomu/releases/download/android-v0.1.0-alpha.1/phomu-android-0.1.0-alpha.1+0.9.0.phone.apk",
+          "sourceUrl": "https://github.com/mazer666/Phomu/archive/refs/tags/android-v0.1.0-alpha.1.tar.gz",
+          "signature": "signed with the release key of the Android platform - verify with `apksigner verify --print-certs`",
+          "installation": "docs/guides/INSTALL-APPS.md#2-android-phone-and-tablet",
+          "minimumVersion": "Android 7.0 (API 24)",
+          "size": 10688911,
+          "sha256": "e484df58a25cc4c84017fc2abcad6433036f148f10007555b2154adceb152f5c"
+        }
+      ]
     }
+  ],
+  "pending": [
+    "desktop-macos",
+    "desktop-linux",
+    "desktop-windows"
   ]
 }

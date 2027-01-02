@@ -15,7 +15,13 @@
  *   2. The empty state — nothing published, all three platforms named as
  *      pending — stays green.
  *   3. An APK for webOS turns the gate red: the platform accepts no APK.
+ *   3b. An APK for macOS turns the gate red: the desktop platform accepts no
+ *      APK either — the format follows the operating system.
+ *   3c. An AppImage for Windows turns the gate red.
  *   4. A package without a checksum turns the gate red.
+ *   4b. A package that points at another release turns the gate red: the
+ *       download area holds several releases, and every package belongs to
+ *       the one whose tag its URL names.
  *   5. A platform that is neither published nor pending turns the gate red.
  *   6. An installation instruction with an anchor that does not exist turns
  *      the gate red.
@@ -65,26 +71,37 @@ function assert(name, holds, detail) {
  */
 function completeManifest() {
   return {
-    version: '0.1.0-alpha.1',
-    publishedAt: '2027-01-01',
-    tag: 'tv-v0.1.0-alpha.1',
-    pending: ['tv-webos', 'tv-tizen'],
-    packages: [
+    pending: [
+      'tv-webos',
+      'tv-tizen',
+      'android',
+      'desktop-macos',
+      'desktop-linux',
+      'desktop-windows',
+    ],
+    releases: [
       {
-        platform: 'tv-android',
-        label: 'Android TV, Google TV, Fire TV',
-        file: 'phomu-tv-0.1.0+0.9.0.tv.apk',
-        format: 'apk',
-        versionLabel: '0.1.0+0.9.0.tv.apk',
-        size: 12_345_678,
-        sha256: 'a'.repeat(64),
-        downloadUrl:
-          'https://github.com/mazer666/Phomu/releases/download/tv-v0.1.0-alpha.1/phomu-tv-0.1.0+0.9.0.tv.apk',
-        sourceUrl:
-          'https://github.com/mazer666/Phomu/archive/refs/tags/tv-v0.1.0-alpha.1.tar.gz',
-        signature: 'apksigner verify --print-certs',
-        installation:
-          'docs/guides/INSTALL-SMART-TV.md#2-android-tv--google-tv--fire-tv-apk',
+        version: '0.1.0-alpha.1',
+        publishedAt: '2027-01-01',
+        tag: 'tv-v0.1.0-alpha.1',
+        packages: [
+          {
+            platform: 'tv-android',
+            label: 'Android TV, Google TV, Fire TV',
+            file: 'phomu-tv-0.1.0+0.9.0.tv.apk',
+            format: 'apk',
+            versionLabel: '0.1.0+0.9.0.tv.apk',
+            size: 12_345_678,
+            sha256: 'a'.repeat(64),
+            downloadUrl:
+              'https://github.com/mazer666/Phomu/releases/download/tv-v0.1.0-alpha.1/phomu-tv-0.1.0+0.9.0.tv.apk',
+            sourceUrl:
+              'https://github.com/mazer666/Phomu/archive/refs/tags/tv-v0.1.0-alpha.1.tar.gz',
+            signature: 'apksigner verify --print-certs',
+            installation:
+              'docs/guides/INSTALL-SMART-TV.md#2-android-tv--google-tv--fire-tv-apk',
+          },
+        ],
       },
     ],
   };
@@ -153,11 +170,16 @@ function runGate(manifest) {
 // 2. The empty state stays green.
 {
   const manifest = {
-    version: null,
-    publishedAt: null,
-    tag: null,
-    pending: ['tv-android', 'tv-webos', 'tv-tizen'],
-    packages: [],
+    pending: [
+      'tv-android',
+      'tv-webos',
+      'tv-tizen',
+      'android',
+      'desktop-macos',
+      'desktop-linux',
+      'desktop-windows',
+    ],
+    releases: [],
   };
   const result = runGate(manifest);
   assert(
@@ -170,15 +192,21 @@ function runGate(manifest) {
 // 3. An APK for webOS turns the gate red.
 {
   const manifest = completeManifest();
-  manifest.packages.push({
-    ...manifest.packages[0],
+  manifest.releases[0].packages.push({
+    ...manifest.releases[0].packages[0],
     platform: 'tv-webos',
     file: 'phomu-tv-0.1.0+0.9.0.webos.apk',
     format: 'apk',
     downloadUrl:
       'https://github.com/mazer666/Phomu/releases/download/tv-v0.1.0-alpha.1/phomu-tv-0.1.0+0.9.0.webos.apk',
   });
-  manifest.pending = ['tv-tizen'];
+  manifest.pending = [
+    'tv-tizen',
+    'android',
+    'desktop-macos',
+    'desktop-linux',
+    'desktop-windows',
+  ];
   const result = runGate(manifest);
   assert(
     'An APK for webOS turns the gate red',
@@ -187,14 +215,80 @@ function runGate(manifest) {
   );
 }
 
+// 3b. An APK for macOS turns the gate red.
+{
+  const manifest = completeManifest();
+  manifest.releases[0].packages.push({
+    ...manifest.releases[0].packages[0],
+    platform: 'desktop-macos',
+    file: 'phomu-desktop-0.1.0-alpha.1+0.9.0.macos.apk',
+    format: 'apk',
+    downloadUrl:
+      'https://github.com/mazer666/Phomu/releases/download/tv-v0.1.0-alpha.1/phomu-desktop-0.1.0-alpha.1+0.9.0.macos.apk',
+  });
+  manifest.pending = [
+    'tv-webos',
+    'tv-tizen',
+    'android',
+    'desktop-linux',
+    'desktop-windows',
+  ];
+  const result = runGate(manifest);
+  assert(
+    'An APK for macOS turns the gate red',
+    result.status === 1 && result.output.includes('accepts app, dmg'),
+    `exit code ${result.status}`
+  );
+}
+
+// 3c. An AppImage for Windows turns the gate red.
+{
+  const manifest = completeManifest();
+  manifest.releases[0].packages.push({
+    ...manifest.releases[0].packages[0],
+    platform: 'desktop-windows',
+    file: 'phomu-desktop-0.1.0-alpha.1+0.9.0.windows.AppImage',
+    format: 'appimage',
+    downloadUrl:
+      'https://github.com/mazer666/Phomu/releases/download/tv-v0.1.0-alpha.1/phomu-desktop-0.1.0-alpha.1+0.9.0.windows.AppImage',
+  });
+  manifest.pending = [
+    'tv-webos',
+    'tv-tizen',
+    'android',
+    'desktop-macos',
+    'desktop-linux',
+  ];
+  const result = runGate(manifest);
+  assert(
+    'An AppImage for Windows turns the gate red',
+    result.status === 1 && result.output.includes('accepts msix'),
+    `exit code ${result.status}`
+  );
+}
+
 // 4. A package without a checksum turns the gate red.
 {
   const manifest = completeManifest();
-  delete manifest.packages[0].sha256;
+  delete manifest.releases[0].packages[0].sha256;
   const result = runGate(manifest);
   assert(
     'A package without a checksum turns the gate red',
     result.status === 1 && result.output.includes('sha256'),
+    `exit code ${result.status}`
+  );
+}
+
+// 4b. A package that points at another release turns the gate red.
+{
+  const manifest = completeManifest();
+  manifest.releases[0].packages[0].downloadUrl =
+    'https://github.com/mazer666/Phomu/releases/download/android-v0.1.0-alpha.1/phomu-tv-0.1.0+0.9.0.tv.apk';
+  const result = runGate(manifest);
+  assert(
+    'A package that points at another release turns the gate red',
+    result.status === 1 &&
+      result.output.includes('does not point at the release "tv-v0.1.0-alpha.1"'),
     `exit code ${result.status}`
   );
 }
@@ -214,7 +308,7 @@ function runGate(manifest) {
 // 6. An installation anchor that does not exist turns the gate red.
 {
   const manifest = completeManifest();
-  manifest.packages[0].installation =
+  manifest.releases[0].packages[0].installation =
     'docs/guides/INSTALL-SMART-TV.md#a-section-that-does-not-exist';
   const result = runGate(manifest);
   assert(
@@ -227,7 +321,7 @@ function runGate(manifest) {
 // 7. A percent-encoded download URL stays green.
 {
   const manifest = completeManifest();
-  manifest.packages[0].downloadUrl =
+  manifest.releases[0].packages[0].downloadUrl =
     'https://github.com/mazer666/Phomu/releases/download/tv-v0.1.0-alpha.1/phomu-tv-0.1.0%2B0.9.0.tv.apk';
   const result = runGate(manifest);
   assert(
@@ -240,7 +334,7 @@ function runGate(manifest) {
 // 8. A download URL that names another file turns the gate red.
 {
   const manifest = completeManifest();
-  manifest.packages[0].downloadUrl =
+  manifest.releases[0].packages[0].downloadUrl =
     'https://github.com/mazer666/Phomu/releases/download/tv-v0.1.0-alpha.1/phomu-tv-0.9.0+0.9.0.tv.apk';
   const result = runGate(manifest);
   assert(

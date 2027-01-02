@@ -14,8 +14,8 @@
     "footerTerms": "Terms of Service"
   },
   "downloads": {
-    "title": "TV downloads",
-    "subtitle": "The television packages of Phomu — next to the store channel.",
+    "title": "Downloads",
+    "subtitle": "The native apps of Phomu — next to the store channel.",
     "platform": "Platform",
     "version": "Version",
     "size": "Size",
@@ -27,8 +27,8 @@
     "installation": "Installation instructions",
     "minimumVersion": "Minimum version",
     "release": "Release notes",
-    "noReleaseTitle": "No television release yet",
-    "noReleaseDescription": "No package has been published for the television platforms yet. The packages appear here as soon as a release is published.",
+    "noReleaseTitle": "No release yet",
+    "noReleaseDescription": "No package has been published for the native platforms yet. The packages appear here as soon as a release is published.",
     "publishedAt": "Published on",
     "pendingTitle": "In progress",
     "pendingDescription": "These platforms are still being built:",
@@ -36,7 +36,11 @@
     "pendingPlatforms": {
       "tv-android": "Android TV, Google TV, Fire TV",
       "tv-webos": "LG webOS",
-      "tv-tizen": "Samsung Tizen"
+      "tv-tizen": "Samsung Tizen",
+      "android": "Android (phone and tablet)",
+      "desktop-macos": "macOS",
+      "desktop-linux": "Linux",
+      "desktop-windows": "Windows"
     },
     "loadFailed": "The download overview could not be loaded."
   },

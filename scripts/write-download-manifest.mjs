@@ -24,26 +24,36 @@
  *
  * The description:
  *   {
- *     "version": "0.1.0-alpha.1",
- *     "tag": "tv-v0.1.0-alpha.1",
- *     "publishedAt": "2027-01-01",
- *     "pending": ["tv-tizen"],
- *     "packages": [
+ *     "releases": [
  *       {
- *         "platform": "tv-android",
- *         "label": "Android TV, Google TV, Fire TV",
- *         "file": "phomu-tv-0.1.0+0.9.0.tv.apk",
- *         "path": "/tmp/build/phomu-tv.apk",
- *         "format": "apk",
- *         "versionLabel": "0.1.0+0.9.0.tv.apk",
- *         "downloadUrl": "https://github.com/<owner>/<repo>/releases/download/<tag>/<file>",
- *         "sourceUrl": "https://github.com/<owner>/<repo>/archive/refs/tags/<tag>.tar.gz",
- *         "signature": "apksigner verify --print-certs",
- *         "installation": "docs/guides/INSTALL-SMART-TV.md#2-android-tv--google-tv--fire-tv-apk",
- *         "minimumVersion": "Android TV (leanback) / Fire OS"
+ *         "version": "0.1.0-alpha.1",
+ *         "tag": "tv-v0.1.0-alpha.1",
+ *         "publishedAt": "2027-01-01",
+ *         "packages": [
+ *           {
+ *             "platform": "tv-android",
+ *             "label": "Android TV, Google TV, Fire TV",
+ *             "file": "phomu-tv-0.1.0+0.9.0.tv.apk",
+ *             "path": "/tmp/build/phomu-tv.apk",
+ *             "format": "apk",
+ *             "versionLabel": "0.1.0+0.9.0.tv.apk",
+ *             "downloadUrl": "https://github.com/<owner>/<repo>/releases/download/<tag>/<file>",
+ *             "sourceUrl": "https://github.com/<owner>/<repo>/archive/refs/tags/<tag>.tar.gz",
+ *             "signature": "apksigner verify --print-certs",
+ *             "installation": "docs/guides/INSTALL-SMART-TV.md#2-android-tv--google-tv--fire-tv-apk",
+ *             "minimumVersion": "Android TV (leanback) / Fire OS"
+ *           }
+ *         ]
  *       }
- *     ]
+ *     ],
+ *     "pending": ["desktop-windows"]
  *   }
+ *
+ * WHY the description carries a list of releases and not one release: the
+ *   download area holds every published package of every native track, and
+ *   the tracks are released separately — the television packages carry the
+ *   tag `tv-…`, the phone package the tag `android-…`. One release per
+ *   manifest would hide every package but the last one.
  */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -57,10 +67,11 @@ const args = process.argv.slice(2);
 const releaseArg = args.find((argument) => argument.startsWith('--release='));
 const outArg = args.find((argument) => argument.startsWith('--out='));
 const checkOnly = args.includes('--check');
+const merge = args.includes('--merge');
 
 if (!releaseArg || !outArg) {
   console.error(
-    'Usage: node scripts/write-download-manifest.mjs --release=<description.json> --out=<manifest.json> [--check]'
+    'Usage: node scripts/write-download-manifest.mjs --release=<description.json> --out=<manifest.json> [--merge] [--check]'
   );
   process.exit(2);
 }
@@ -90,31 +101,83 @@ try {
   process.exit(1);
 }
 
-const packages = [];
-for (const entry of description.packages ?? []) {
-  const artefact = entry.path ? path.resolve(entry.path) : null;
-  if (!artefact || !fs.existsSync(artefact)) {
-    console.error(
-      `The artefact of "${entry.file}" does not exist: ${artefact}`
-    );
-    process.exit(1);
+/**
+ * Measures every package of a release.
+ *
+ * @param {object[]} entries - The packages of the release.
+ * @returns {object[]} The packages with their size and their checksum.
+ */
+function measurePackages(entries) {
+  const measured = [];
+  for (const entry of entries) {
+    const artefact = entry.path ? path.resolve(entry.path) : null;
+    if (!artefact || !fs.existsSync(artefact)) {
+      console.error(
+        `The artefact of "${entry.file}" does not exist: ${artefact}`
+      );
+      process.exit(1);
+    }
+    const { path: _ignored, ...rest } = entry;
+    measured.push({
+      ...rest,
+      size: fs.statSync(artefact).size,
+      sha256: sha256Of(artefact),
+    });
   }
-  const { path: _ignored, ...rest } = entry;
-  packages.push({
-    ...rest,
-    size: fs.statSync(artefact).size,
-    sha256: sha256Of(artefact),
-  });
+  return measured;
 }
+
+/**
+ * The releases that are already in the manifest.
+ *
+ * WHY the existing manifest is read: the download area holds every native
+ * track, and the tracks are released separately. A release of one track
+ * must not remove the packages of the other tracks — the new release is
+ * merged into the manifest, and a release with the same tag replaces its
+ * predecessor.
+ *
+ * @param {string} path - The path of the manifest.
+ * @returns {object[]} The releases of the manifest.
+ */
+function existingReleases(path) {
+  if (!merge || !fs.existsSync(path)) return [];
+  try {
+    const manifest = JSON.parse(fs.readFileSync(path, 'utf8'));
+    return Array.isArray(manifest.releases) ? manifest.releases : [];
+  } catch {
+    return [];
+  }
+}
+
+const newReleases = (description.releases ?? []).map((release) => ({
+  version: release.version ?? null,
+  tag: release.tag ?? null,
+  publishedAt: release.publishedAt ?? null,
+  packages: measurePackages(release.packages ?? []),
+}));
+
+const previous = existingReleases(outPath);
+const releases = [
+  ...previous.filter(
+    (release) => !newReleases.some((entry) => entry.tag === release.tag)
+  ),
+  ...newReleases,
+];
+
+const packages = releases.flatMap((release) => release.packages);
+
+// The pending list names the platforms that are being built. A platform
+// that a release publishes leaves the list — it is published now.
+const publishedPlatforms = new Set(packages.map((entry) => entry.platform));
+const pending = [...new Set([...(description.pending ?? [])])].filter(
+  (platform) => !publishedPlatforms.has(platform)
+);
 
 const manifest = {
   $comment:
-    'The manifest of the download area of Phomu — the second distribution channel of the native tracks (SHELL-124, REL-120). The gate scripts/check-download-area.mjs checks it: every published package carries its checksum, its version label, its source and its installation instruction, and the format matches the platform. The release workflow .github/workflows/release-tv.yml writes this file when a television release is published.',
-  version: description.version ?? null,
-  publishedAt: description.publishedAt ?? null,
-  tag: description.tag ?? null,
-  pending: description.pending ?? [],
-  packages,
+    'The manifest of the download area of Phomu — the second distribution channel of the native tracks (SHELL-124, REL-120). The gate scripts/check-download-area.mjs checks it: every published package carries its checksum, its version label, its source and its installation instruction, and the format matches the platform. The release workflows .github/workflows/release-tv.yml and .github/workflows/release.yml write this file when a release is published.',
+  releases,
+  pending,
 };
 
 const content = `${JSON.stringify(manifest, null, 2)}\n`;
@@ -136,7 +199,7 @@ if (checkOnly) {
 fs.mkdirSync(path.dirname(outPath), { recursive: true });
 fs.writeFileSync(outPath, content);
 console.log(
-  `Wrote ${outPath} — ${packages.length} package(s), ${packages.length > 0 ? packages.map((entry) => entry.file).join(', ') : 'none'}.`
+  `Wrote ${outPath} — ${releases.length} release(s), ${packages.length} package(s), ${packages.length > 0 ? packages.map((entry) => entry.file).join(', ') : 'none'}.`
 );
 for (const entry of packages) {
   console.log(`  ${entry.file} — ${entry.size} bytes — sha256 ${entry.sha256}`);

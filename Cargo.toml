@@ -17,6 +17,8 @@
 [workspace]
 resolver = "2"
 members = [
+    "apps/linux",
+    "apps/windows",
     "core/phomu-catalog",
     "core/phomu-conformance",
     "core/phomu-config",

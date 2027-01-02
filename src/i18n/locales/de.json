@@ -14,8 +14,8 @@
     "footerTerms": "Nutzungsbedingungen"
   },
   "downloads": {
-    "title": "Downloads für Fernseher",
-    "subtitle": "Die Fernseher-Pakete von Phomu – zusätzlich zum Store-Kanal.",
+    "title": "Downloads",
+    "subtitle": "Die nativen Apps von Phomu – zusätzlich zum Store-Kanal.",
     "platform": "Plattform",
     "version": "Version",
     "size": "Größe",
@@ -27,8 +27,8 @@
     "installation": "Installationsanleitung",
     "minimumVersion": "Mindestversion",
     "release": "Release-Notes",
-    "noReleaseTitle": "Noch kein Fernseher-Release",
-    "noReleaseDescription": "Für die Fernseher-Plattformen ist noch kein Paket veröffentlicht. Die Pakete erscheinen hier, sobald ein Release veröffentlicht wird.",
+    "noReleaseTitle": "Noch kein Release",
+    "noReleaseDescription": "Für die nativen Plattformen ist noch kein Paket veröffentlicht. Die Pakete erscheinen hier, sobald ein Release veröffentlicht wird.",
     "publishedAt": "Veröffentlicht am",
     "pendingTitle": "In Arbeit",
     "pendingDescription": "Für diese Plattformen wird noch gebaut:",
@@ -36,7 +36,11 @@
     "pendingPlatforms": {
       "tv-android": "Android TV, Google TV, Fire TV",
       "tv-webos": "LG webOS",
-      "tv-tizen": "Samsung Tizen"
+      "tv-tizen": "Samsung Tizen",
+      "android": "Android (Telefon und Tablet)",
+      "desktop-macos": "macOS",
+      "desktop-linux": "Linux",
+      "desktop-windows": "Windows"
     },
     "loadFailed": "Die Download-Übersicht konnte nicht geladen werden."
   },

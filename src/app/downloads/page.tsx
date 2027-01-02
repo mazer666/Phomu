@@ -1,12 +1,14 @@
 'use client';
 
 /**
- * DownloadsPage — the download area of the native television packages
+ * DownloadsPage — the download area of the native packages
  *
  * WHAT: renders the manifest of the download area. Every published package
  *   appears with its platform, its version label, its size, its checksum, its
  *   signature, the download itself, the source and the installation
- *   instruction (SHELL-124, REL-120).
+ *   instruction (SHELL-124, REL-120). The area carries every native track:
+ *   the television tracks, the Android phone track and the desktop tracks
+ *   (CR-0008 § 2.2).
  *
  * WHY the page shows the empty state honestly: nothing is published yet. A
  *   page that dressed an empty download area up as an available package
@@ -18,9 +20,11 @@ import {
   PENDING_PLATFORM_KEYS,
   installationUrl,
   loadManifest,
+  publishedPackages,
   releasePageUrl,
   type DownloadManifest,
   type DownloadPackage,
+  type DownloadRelease,
 } from './manifest';
 
 /** The three states of the manifest on the page. */
@@ -68,10 +72,8 @@ export default function DownloadsPage() {
   }, []);
 
   const manifest = state.status === 'ready' ? state.manifest : null;
-  const packages = manifest?.packages ?? [];
+  const packages = manifest ? publishedPackages(manifest) : [];
   const pending = manifest?.pending ?? [];
-  const tag = manifest?.tag ?? null;
-  const hasRelease = Boolean(manifest?.version && tag);
 
   return (
     <main className="flex-1 min-h-0 overflow-y-auto max-w-5xl mx-auto p-4 md:p-8 space-y-6">
@@ -98,29 +100,6 @@ export default function DownloadsPage() {
 
       {manifest && (
         <>
-          {hasRelease && (
-            <section
-              aria-labelledby="downloads-release-heading"
-              className="rounded-2xl border border-white/10 bg-white/5 p-5"
-            >
-              <h2 id="downloads-release-heading" className="text-lg font-black">
-                {manifest.version}
-              </h2>
-              <dl className="text-sm grid sm:grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
-                <dt className="font-bold">{t('downloads.publishedAt')}</dt>
-                <dd>{manifest.publishedAt}</dd>
-              </dl>
-              {tag && (
-                <a
-                  href={releasePageUrl(tag)}
-                  className="inline-flex items-center min-h-[44px] mt-3 underline hover:opacity-100"
-                >
-                  {`${t('downloads.release')} (${tag})`}
-                </a>
-              )}
-            </section>
-          )}
-
           {packages.length === 0 ? (
             <section
               aria-labelledby="downloads-empty-heading"
@@ -134,8 +113,8 @@ export default function DownloadsPage() {
               </p>
             </section>
           ) : (
-            packages.map((entry) => (
-              <PackageCard key={entry.file} entry={entry} />
+            packages.map(({ package: entry, release }) => (
+              <PackageCard key={entry.file} entry={entry} release={release} />
             ))
           )}
 
@@ -177,7 +156,13 @@ export default function DownloadsPage() {
  * WHY the checksum is in its own block: the reader has to copy it and
  * compare it with the file — a checksum in a running text is unreadable.
  */
-function PackageCard({ entry }: { entry: DownloadPackage }) {
+function PackageCard({
+  entry,
+  release,
+}: {
+  entry: DownloadPackage;
+  release: DownloadRelease;
+}) {
   const { t, i18n } = useTranslation();
 
   return (
@@ -198,6 +183,27 @@ function PackageCard({ entry }: { entry: DownloadPackage }) {
 
         <dt className="font-bold">{t('downloads.size')}</dt>
         <dd>{formatSize(entry.size, i18n.language)}</dd>
+
+        {release.tag && (
+          <>
+            <dt className="font-bold">{t('downloads.release')}</dt>
+            <dd>
+              <a
+                href={releasePageUrl(release.tag)}
+                className="underline hover:opacity-100"
+              >
+                {release.tag}
+              </a>
+            </dd>
+          </>
+        )}
+
+        {release.publishedAt && (
+          <>
+            <dt className="font-bold">{t('downloads.publishedAt')}</dt>
+            <dd>{release.publishedAt}</dd>
+          </>
+        )}
 
         {entry.minimumVersion && (
           <>

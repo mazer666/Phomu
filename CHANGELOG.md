@@ -77,6 +77,48 @@ document state, not as a version history.
   machine breaks the build of the Android plugin with a message that names
   only the version number. (`docs/releases/PUBLISHING.md` § 3.2)
 
+### Added — The five native tracks of the platform programme
+
+The owner activated the four tracks that were still plans on 2027-01-02
+([`docs/cr/CR-0008-native-apps-for-android-desktop-and-apple.md`](docs/cr/CR-0008-native-apps-for-android-desktop-and-apple.md)):
+the **Android phone and tablet**, **macOS**, **Linux**, **Windows** and
+**iOS/iPadOS**.
+
+- **The Android phone track** is published: the release
+  `android-v0.1.0-alpha.1` carries the signed `.apk` (10 688 911 bytes,
+  application id `de.phomu`) and the `.aab` for the Play Console with their
+  checksums. The signature is the certificate of the **same key** as the
+  television package — one key for the Android platform, so that both
+  applications of the platform can be updated later.
+- **The desktop shells** (`apps/linux`, `apps/windows`) are new Rust crates
+  over the shared Rust core with egui: the journey of the core is proven in
+  their tests (`completes_one_round`), the keyboard is sufficient, and the
+  catalogue is the artefact of the repository. The AppImage and the MSIX are
+  built on their own operating systems — **NOT RUN** here.
+- **The Apple shells** (`apps/macos`, `apps/ios-ipados`) are new Swift
+  packages over the UniFFI bridge: the macOS shell builds and plays a round
+  with the keyboard alone, the shell compiles for the iOS target. The
+  application bundle for TestFlight needs an Xcode project — **NOT RUN** here.
+- **The Apple licence is decided**: ADR-0007 is accepted, and the project
+  grants exactly one additional permission under AGPL-3.0 §7 — the _Phomu App
+  Store Exception_ in `LICENSES/APP-STORE-EXCEPTION.md`. TestFlight is the
+  first distribution step.
+- The **download area** carries the native tracks now: the manifest holds
+  several releases, every package names the release it belongs to, and the
+  gate refuses a package whose format or whose release does not fit.
+- The **installation instruction** exists per platform:
+  [`docs/guides/INSTALL-APPS.md`](docs/guides/INSTALL-APPS.md).
+
+### Fixed — The CI of the Rust jobs
+
+The Rust jobs of the CI used the cargo of the package manager, which knows
+neither the WebAssembly target nor the Android targets; the step
+`cargo clippy --target wasm32-unknown-unknown` failed with "can't find crate
+for `core`". The nine places of the workflows that install a toolchain now
+call one script, which puts the pinned rustup installation in front of the
+PATH and installs the toolchain of `rust-toolchain.toml` with its components
+and its targets.
+
 ### Documentation — The project describes what it publishes
 
 - The **README** names the television apps: the five platforms with their

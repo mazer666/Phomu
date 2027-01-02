@@ -26,37 +26,38 @@ import DownloadsPage from './page';
 
 /** A manifest with one published package. */
 const PUBLISHED_MANIFEST = {
-  version: '0.1.0-alpha.1',
-  publishedAt: '2027-01-01',
-  tag: 'tv-v0.1.0-alpha.1',
   pending: ['tv-webos', 'tv-tizen'],
-  packages: [
+  releases: [
     {
-      platform: 'tv-android',
-      label: 'Android TV, Google TV, Fire TV',
-      file: 'phomu-tv-0.1.0+0.9.0.tv.apk',
-      format: 'apk',
-      versionLabel: '0.1.0+0.9.0.tv.apk',
-      size: 12_345_678,
-      sha256: 'a'.repeat(64),
-      downloadUrl:
-        'https://github.com/mazer666/Phomu/releases/download/tv-v0.1.0-alpha.1/phomu-tv-0.1.0+0.9.0.tv.apk',
-      sourceUrl:
-        'https://github.com/mazer666/Phomu/archive/refs/tags/tv-v0.1.0-alpha.1.tar.gz',
-      signature: 'apksigner verify --print-certs',
-      installation:
-        'docs/guides/INSTALL-SMART-TV.md#2-android-tv--google-tv--fire-tv-apk',
+      version: '0.1.0-alpha.1',
+      publishedAt: '2027-01-01',
+      tag: 'tv-v0.1.0-alpha.1',
+      packages: [
+        {
+          platform: 'tv-android',
+          label: 'Android TV, Google TV, Fire TV',
+          file: 'phomu-tv-0.1.0+0.9.0.tv.apk',
+          format: 'apk',
+          versionLabel: '0.1.0+0.9.0.tv.apk',
+          size: 12_345_678,
+          sha256: 'a'.repeat(64),
+          downloadUrl:
+            'https://github.com/mazer666/Phomu/releases/download/tv-v0.1.0-alpha.1/phomu-tv-0.1.0+0.9.0.tv.apk',
+          sourceUrl:
+            'https://github.com/mazer666/Phomu/archive/refs/tags/tv-v0.1.0-alpha.1.tar.gz',
+          signature: 'apksigner verify --print-certs',
+          installation:
+            'docs/guides/INSTALL-SMART-TV.md#2-android-tv--google-tv--fire-tv-apk',
+        },
+      ],
     },
   ],
 };
 
 /** The manifest of the empty state: nothing is published yet. */
 const EMPTY_MANIFEST = {
-  version: null,
-  publishedAt: null,
-  tag: null,
   pending: ['tv-android', 'tv-webos', 'tv-tizen'],
-  packages: [],
+  releases: [],
 };
 
 describe('DownloadsPage', () => {
@@ -120,8 +121,8 @@ describe('DownloadsPage', () => {
     expect(container.textContent).toContain('a'.repeat(64));
 
     const targets = links().map((link) => link.href);
-    expect(targets).toContain(PUBLISHED_MANIFEST.packages[0].downloadUrl);
-    expect(targets).toContain(PUBLISHED_MANIFEST.packages[0].sourceUrl);
+    expect(targets).toContain(PUBLISHED_MANIFEST.releases[0].packages[0].downloadUrl);
+    expect(targets).toContain(PUBLISHED_MANIFEST.releases[0].packages[0].sourceUrl);
     expect(targets).toContain(
       'https://github.com/mazer666/Phomu/blob/main/docs/guides/INSTALL-SMART-TV.md#2-android-tv--google-tv--fire-tv-apk'
     );

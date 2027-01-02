@@ -1,0 +1,9 @@
+#!/bin/sh
+# The launcher of the AppImage of the Linux shell.
+#
+# WHY the catalogue is named: the artefact of the catalogue travels with the
+# package, and the shell reads it from the directory of the program
+# (SHELL-115, SHELL-116).
+set -e
+HERE="$(dirname "$(readlink -f "$0")")"
+exec "$HERE/usr/bin/phomu-linux" --catalogue "$HERE/usr/bin" "$@"
