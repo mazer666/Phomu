@@ -47,7 +47,7 @@ export function phomu_catalog_browse(handle: bigint): string;
  * # Errors
  * Returns the failure of the base when the artefact cannot be read.
  */
-export function phomu_catalog_open(compressed: Uint8Array): bigint;
+export function phomu_catalog_open(compressed: Uint8Array | number[]): bigint;
 
 /**
  * The packs of an open catalogue.
@@ -232,7 +232,7 @@ export function phomu_session_from_state(state_json: string, catalogue?: bigint 
  * Returns the failure of the base when the handle is unknown or when the
  * years are not three distinct numbers.
  */
-export function phomu_session_init_timeline(handle: bigint, years: Int32Array): string;
+export function phomu_session_init_timeline(handle: bigint, years: Int32Array | number[]): string;
 
 /**
  * Lock the answers of the round in.
