@@ -13,6 +13,33 @@
     "footerGuide": "Spielhilfe",
     "footerTerms": "Nutzungsbedingungen"
   },
+  "downloads": {
+    "title": "Downloads für Fernseher",
+    "subtitle": "Die Fernseher-Pakete von Phomu – zusätzlich zum Store-Kanal.",
+    "platform": "Plattform",
+    "version": "Version",
+    "size": "Größe",
+    "checksum": "Prüfsumme",
+    "checksumLabel": "SHA-256-Prüfsumme der Datei",
+    "download": "Paket herunterladen",
+    "source": "Quelltext",
+    "signature": "Signatur",
+    "installation": "Installationsanleitung",
+    "minimumVersion": "Mindestversion",
+    "release": "Release-Notes",
+    "noReleaseTitle": "Noch kein Fernseher-Release",
+    "noReleaseDescription": "Für die Fernseher-Plattformen ist noch kein Paket veröffentlicht. Die Pakete erscheinen hier, sobald ein Release veröffentlicht wird.",
+    "publishedAt": "Veröffentlicht am",
+    "pendingTitle": "In Arbeit",
+    "pendingDescription": "Für diese Plattformen wird noch gebaut:",
+    "pendingPlatform": "Plattform",
+    "pendingPlatforms": {
+      "tv-android": "Android TV, Google TV, Fire TV",
+      "tv-webos": "LG webOS",
+      "tv-tizen": "Samsung Tizen"
+    },
+    "loadFailed": "Die Download-Übersicht konnte nicht geladen werden."
+  },
   "settings": {
     "language": "Sprache",
     "theme": "Design",
@@ -1536,6 +1563,7 @@
     "nav": {
       "lobby": "Lobby",
       "browse": "Browse",
+      "downloads": "Downloads",
       "admin": "Admin →"
     }
   },

@@ -146,7 +146,9 @@ function findWasmBindgen(version) {
   });
   if (checksum.status === 0) {
     const expected = checksum.stdout.trim().split(/\s+/)[0];
-    const actual = createHash('sha256').update(fs.readFileSync(archive)).digest('hex');
+    const actual = createHash('sha256')
+      .update(fs.readFileSync(archive))
+      .digest('hex');
     if (expected !== actual) {
       throw new Error(
         `the checksum of wasm-bindgen ${version} does not match (${actual} != ${expected})`
@@ -178,25 +180,98 @@ function readAbiVersion() {
   const minor = source.match(/ABI_VERSION_MINOR: u\d+ = (\d+)/);
   const patch = source.match(/ABI_VERSION_PATCH: u\d+ = (\d+)/);
   if (!major || !minor || !patch) {
-    throw new Error('the version of the surface is not in core/phomu-core/src/abi.rs');
+    throw new Error(
+      'the version of the surface is not in core/phomu-core/src/abi.rs'
+    );
   }
   return `${major[1]}.${minor[1]}.${patch[1]}`;
+}
+
+/**
+ * The cargo that can build the WebAssembly target.
+ *
+ * WHY this is resolved and not simply taken from the PATH: a machine can
+ * carry two Rust installations — a package manager build and a rustup build.
+ * The package manager build does not know the WebAssembly target, and the
+ * build then fails with `can't find crate for core` — a message that names
+ * a compiler error and not the cause. The rustup build carries the target
+ * when it was added.
+ *
+ * WHY the error is thrown here and not left to the compiler: the fix is two
+ * commands, and a build that names them saves the reader from the search.
+ *
+ * WHY THE DIRECTORY OF THE CARGO IS RETURNED WITH IT: a cargo that is
+ * installed by a package manager finds its `rustc` in the PATH — and the
+ * PATH can hold the `rustc` of another installation. The rustup
+ * installation is the one that knows the WebAssembly target, and its `rustc`
+ * is the one that has to compile the module. The directory of the chosen
+ * cargo therefore goes in front of the PATH of the build.
+ *
+ * @returns {{command: string, directory: string}} The cargo to call and the
+ *   directory that has to come first in the PATH of the build.
+ */
+function resolveCargo() {
+  const candidates = ['cargo'];
+  // The rustup installation lives in the home directory of the user; it is
+  // added as a candidate because it is the installation that knows the
+  // target, even when the PATH points at another one.
+  const rustupCargo = path.join(
+    process.env.HOME ?? '',
+    '.cargo',
+    'bin',
+    'cargo'
+  );
+  if (rustupCargo && fs.existsSync(rustupCargo)) {
+    candidates.push(rustupCargo);
+  }
+
+  for (const candidate of candidates) {
+    const probe = spawnSync(candidate, ['--version'], { encoding: 'utf8' });
+    if (probe.status !== 0) continue;
+    // WHY the rustc of the same directory: the target belongs to the
+    // toolchain of the cargo, and a cargo that finds another rustc on the
+    // PATH would answer for a different toolchain than the one it builds
+    // with.
+    const rustc = path.join(path.dirname(candidate), 'rustc');
+    const libdir = spawnSync(
+      fs.existsSync(rustc) ? rustc : 'rustc',
+      ['--print', 'target-libdir', '--target', TARGET],
+      { encoding: 'utf8' }
+    );
+    if (libdir.status === 0 && fs.existsSync(libdir.stdout.trim())) {
+      return { command: candidate, directory: path.dirname(candidate) };
+    }
+  }
+
+  throw new Error(
+    [
+      `no cargo on this machine can build the target ${TARGET}.`,
+      'Install the target and try again:',
+      '  rustup target add ' + TARGET,
+      'or put the rustup installation first on the PATH:',
+      '  export PATH="$HOME/.cargo/bin:$PATH"',
+    ].join('\n')
+  );
 }
 
 function main() {
   const version = wasmBindgenVersion();
   const cli = findWasmBindgen(version);
+  const cargo = resolveCargo();
 
   console.log('Building the WebAssembly module of the base');
   console.log('='.repeat(72));
-  run('cargo', [
-    'build',
-    '--release',
-    '--target',
-    TARGET,
-    '-p',
-    'phomu-wasm',
-  ]);
+  console.log(`cargo: ${cargo.command}`);
+  run(
+    cargo.command,
+    ['build', '--release', '--target', TARGET, '-p', 'phomu-wasm'],
+    {
+      env: {
+        ...process.env,
+        PATH: `${cargo.directory}${path.delimiter}${process.env.PATH ?? ''}`,
+      },
+    }
+  );
 
   const artefact = path.join(
     REPO_ROOT,

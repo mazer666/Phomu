@@ -17,11 +17,20 @@ Manager) for § 6.
 The package format follows the operating system of the television. **webOS and
 Tizen are not Android and accept no APK.**
 
-| Your television                                                  | The file you need                                               | The section of this guide                    |
-| ---------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------- |
-| Android TV, Google TV, Fire TV                                   | `phomu-tv-<version>.apk`                                        | [§ 2](#2-android-tv--google-tv--fire-tv-apk) |
-| LG Smart TV with webOS 6.0 or newer (2021 models and newer)      | `phomu-tv-<version>.ipk`                                        | [§ 3](#3-lg-webos-ipk)                       |
-| Samsung Smart TV with Tizen 5.0 or newer (2018 models and newer) | `phomu-tv-<version>.tpk` (the `.wgt` web application inside it) | [§ 4](#4-samsung-tizen-tpk--wgt)             |
+| Your television                                                  | The file you need                                                | The section of this guide                    |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------- |
+| Android TV, Google TV, Fire TV                                   | `phomu-tv-<version>.apk` — the flavour `tv` of the Android shell | [§ 2](#2-android-tv--google-tv--fire-tv-apk) |
+| LG Smart TV with webOS 6.0 or newer (2021 models and newer)      | `phomu-webos.ipk` — the package of the shell `apps/tenfoot`      | [§ 3](#3-lg-webos-ipk)                       |
+| Samsung Smart TV with Tizen 5.0 or newer (2018 models and newer) | `phomu-tizen.wgt` — the web application of `apps/tenfoot`        | [§ 4](#4-samsung-tizen-tpk--wgt)             |
+
+The file names carry the version of the release; the download entry of the
+release names every file, its checksum and its size.
+
+The packages of the two web platforms are built **without** the signing tools
+of the vendors — the webOS SDK and the Tizen Studio are not installed on the
+runner of the project. They are published unsigned, and the release notes say
+so. The package of the Android-based televisions is signed with the release
+key.
 
 If you are not sure which operating system your television runs, look at the
 model name and the year of purchase: the minimum generations are in
@@ -44,9 +53,9 @@ You need:
 
 ```bash
 # macOS and Linux
-shasum -a 256 phomu-tv-1.4.0+0.9.0.tv.apk
+shasum -a 256 phomu-tv-0.1.0-alpha.1+0.9.0.tv.apk
 # Windows
-certutil -hashfile phomu-tv-1.4.0+0.9.0.tv.apk SHA256
+certutil -hashfile phomu-tv-0.1.0-alpha.1+0.9.0.tv.apk SHA256
 ```
 
 The output must be **identical** to the checksum on the download entry. If it

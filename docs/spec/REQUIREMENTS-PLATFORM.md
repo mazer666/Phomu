@@ -49,12 +49,13 @@ This document specifies the **extension**: how the same product behaviour is car
 | **Optional** | Exists in the target design, but not enabled by default or not selectable by the user      |
 | **Later**    | Deliberately deferred; the code contains deliberately no usable path                       |
 
-| Marker                     | Meaning                                                                                                         |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| **Track**                  | The track(s) the requirement applies to — see §0.4                                                              |
-| **Status: Planned**        | Not yet implemented. No acceptance is possible yet.                                                             |
-| **Status: Existing (Web)** | Satisfied today by the web application at the repository root; cited so the extension does not silently drop it |
-| **Status: Partial**        | Exists in the web application but does not yet satisfy the requirement on the target design                     |
+| Marker                       | Meaning                                                                                                                                                                                                  |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Track**                    | The track(s) the requirement applies to — see §0.4                                                                                                                                                       |
+| **Status: Planned**          | Not yet implemented. No acceptance is possible yet.                                                                                                                                                      |
+| **Status: Existing (Web)**   | Satisfied today by the web application at the repository root; cited so the extension does not silently drop it                                                                                          |
+| **Status: Partial**          | Exists in the web application but does not yet satisfy the requirement on the target design                                                                                                              |
+| **Status: Implemented (TV)** | The code of the television track exists and is covered by a test; what is not proven on a real television is named in the acceptance document of the track (`docs/acceptance/T2-TV-ALPHA-ACCEPTANCE.md`) |
 
 ### 0.4 Tracks
 
@@ -271,11 +272,11 @@ A requirement may name a subset. The per-track acceptance matrices in §8 cover 
 
 ### SHELL-104 — The TV shell is a ten-foot application on the shared core
 
-**Preset:** Preset · **Track:** T2 · **Status:** Planned
+**Preset:** Preset · **Track:** T2 · **Status:** Implemented (TV)
 **Requirement:** The Android TV, Google TV and Fire TV shell is built with Kotlin and Compose from the **same source tree as the Android phone shell** (`apps/android`), is fully operable with a remote control or D-pad, and renders the projector surface of the game. It links the same core as the Android shell and ships as an Android package (`.apk` for the download channel, `.aab` for the store).
 **Rationale:** A ten-foot UI has different rules from a touch UI: no hover, no right-click, focus instead of pointer, and a much larger viewing distance. The three platforms share the operating system, so they share the source tree and the package format; the webOS and the Tizen shell are separate tracks (`SHELL-121`, `SHELL-122`) because their platforms accept no APK.
 **Acceptance:** _(Functional, Usability)_ Every action of the core journey is reachable with a D-pad alone; the projector view shows mode, round, phase, score and progress but never title, artist, cover or year (`UI-006`); the package declares the leanback feature and the leanback launcher intent.
-**Verification:** `to be written:` `apps/tv/app/src/test/kotlin/de/phomu/tv/RemoteNavigationTest.kt::completes_one_round_with_dpad_only`; `acceptance:` documented remote-control walkthrough in the track acceptance document.
+**Verification:** `existing:` `apps/android/app/src/testTv/kotlin/de/phomu/tv/RemoteNavigationTest.kt` — the journey with the remote alone (`core_journey_without_touch`) and the movement of the focus (`the_focus_moves_with_the_arrow_keys`); `command:` `./gradlew :app:testTvDebugUnitTest :app:assembleTvRelease`; `NOT RUN:` the walkthrough on a real television — `acceptance:` [`../acceptance/T2-TV-ALPHA-ACCEPTANCE.md`](../acceptance/T2-TV-ALPHA-ACCEPTANCE.md).
 
 ### SHELL-105 — The desktop shell covers macOS and Linux from one source tree
 
@@ -407,27 +408,27 @@ A requirement may name a subset. The per-track acceptance matrices in §8 cover 
 
 ### SHELL-121 — The webOS shell is a webOS application on the shared core
 
-**Preset:** Preset · **Track:** T2a · **Status:** Planned
+**Preset:** Preset · **Track:** T2a · **Status:** Implemented (TV)
 **Requirement:** The LG webOS shell is a webOS application that reaches the shared core through the WASM bridge (`platform/phomu-wasm`), renders the ten-foot layout and the projector surface, is fully operable with the Magic Remote, and ships as an `.ipk` package. It contains no rule of the game and implements no platform-specific rule.
 **Rationale:** webOS is not Android: it accepts no APK, its application format is `.ipk` and its installation runs over the developer mode of the television. The shell is therefore a web shell with the ten-foot layout — the same rendering as the web application, the same core through the same WASM bridge, and no second implementation of anything.
 **Acceptance:** _(Functional, Technical)_ The shell completes the core journey on a webOS 6.0 television with the remote only; the projector view carries no solution before the reveal (`CORE-106`); the package installs over the webOS developer mode and starts from the home screen of the television.
-**Verification:** `to be written:` `apps/webos/tests/remote_journey.spec.ts::core_journey_without_pointer`; `command:` `ares-install --device <device> apps/webos/build/phomu-webos.ipk`; `acceptance:` the walkthrough on a real television in the track acceptance document.
+**Verification:** `existing:` `apps/webos/tests/remote_journey.spec.ts` — the journey with the remote alone, the pointer test, the spoiler test and the test of the package; `command:` `node apps/webos/scripts/build-ipk.mjs`; `NOT RUN:` the installation on a real television (no LG television in this environment) — `acceptance:` [`../acceptance/T2-TV-ALPHA-ACCEPTANCE.md`](../acceptance/T2-TV-ALPHA-ACCEPTANCE.md).
 
 ### SHELL-122 — The Tizen shell is a Tizen application on the shared core
 
-**Preset:** Preset · **Track:** T2b · **Status:** Planned
+**Preset:** Preset · **Track:** T2b · **Status:** Implemented (TV)
 **Requirement:** The Samsung Tizen shell is a Tizen **web application** that reaches the shared core through the WASM bridge (`platform/phomu-wasm`), renders the ten-foot layout and the projector surface, is fully operable with the Samsung remote, and ships as a signed Tizen package (the `.tpk` that the Tizen Studio builds, containing the `.wgt` web application). It contains no rule of the game and implements no platform-specific rule.
 **Rationale:** Tizen is not Android: it accepts no APK and its consumer televisions accept web applications (`.wgt`), not native applications — the FAQ of the vendor states this for the television platform. The shell is therefore a web shell with the ten-foot layout, exactly like the webOS shell, over the same core.
 **Acceptance:** _(Functional, Technical)_ The shell completes the core journey on a Tizen 5.0 television with the remote only; the projector view carries no solution before the reveal (`CORE-106`); the package installs through the Tizen developer mode and starts from the application list of the television.
-**Verification:** `to be written:` `apps/tizen/tests/remote_journey.spec.ts::core_journey_without_pointer`; `command:` the Tizen Studio installation of `apps/tizen/build/phomu-tizen.tpk`; `acceptance:` the walkthrough on a real television in the track acceptance document.
+**Verification:** `existing:` `apps/tizen/tests/remote_journey.spec.ts` — the journey with the remote alone, the pointer test, the spoiler test, the test of the package and the determinism of the build; `command:` `node apps/tizen/scripts/build-wgt.mjs`; `NOT RUN:` the installation on a real television and the signature with the tool of the vendor — `acceptance:` [`../acceptance/T2-TV-ALPHA-ACCEPTANCE.md`](../acceptance/T2-TV-ALPHA-ACCEPTANCE.md).
 
 ### SHELL-123 — Every television platform ships a signed package in its native format
 
-**Preset:** Preset · **Track:** T2, T2a, T2b · **Status:** Planned
+**Preset:** Preset · **Track:** T2, T2a, T2b · **Status:** Partial
 **Requirement:** Every television platform receives an installable package in the format the platform accepts — `.apk` for Android TV, Google TV and Fire TV, `.ipk` for webOS, the signed Tizen web application (`.tpk` / `.wgt`) for Tizen — signed with the key of the platform. The product does not promise a format the platform rejects: no APK is offered for webOS or for Tizen.
 **Rationale:** The format is a property of the operating system, not a product decision. A download area that carries an APK for a television that cannot install it is a broken promise, not a distribution.
 **Acceptance:** _(Technical, Interoperability)_ The signature of every package verifies with the verification command of its platform; the installation succeeds on a device of the declared platform generation; the artefact name carries the platform and the version.
-**Verification:** `to be written:` per platform, the verification command of § 7 of [`../releases/RELEASE-PLAN.md`](../releases/RELEASE-PLAN.md); `command:` `apksigner verify --print-certs` for the Android-based platforms.
+**Verification:** `existing:` the packages are built per platform — `apps/android/app/build/outputs/apk/tv/release/app-tv-release.apk` (the `.apk`), `apps/webos/build/phomu-webos.ipk` (the `.ipk`), `apps/tizen/build/phomu-tizen.wgt` (the `.wgt`); `command:` `apksigner verify --print-certs` for the Android-based platforms; `NOT RUN:` the signature of the `.ipk` and of the `.tpk` — the tools of the vendors are not installed.
 
 ### SHELL-124 — Every television package is offered for download next to the store channel
 
@@ -461,11 +462,11 @@ A requirement may name a subset. The per-track acceptance matrices in §8 cover 
 
 ### PLAT-103 — The TV shell is fully operable with a remote control
 
-**Preset:** Preset · **Track:** T2, T2a, T2b · **Status:** Planned
+**Preset:** Preset · **Track:** T2, T2a, T2b · **Status:** Implemented (TV)
 **Requirement:** Every action of every TV shell — start, lobby, mode selection, answering, reveal, end — is reachable with the remote control alone: the D-pad of the Android-based televisions, the Magic Remote of webOS, the Samsung remote of Tizen. No action requires a touch screen, a mouse or a pointer.
 **Rationale:** A ten-foot device is used from a couch. The TV tracks are where this is decisive, and the three remote models differ in their keys, so the requirement is per platform.
 **Acceptance:** _(Usability, Functional)_ The focus order is linear and visible; every screen has a reachable default action; the journey test is executed with the remote only.
-**Verification:** `to be written:` `apps/tv/app/src/test/kotlin/de/phomu/tv/RemoteNavigationTest.kt::core_journey_without_touch`; `to be written:` `apps/webos/tests/remote_journey.spec.ts::core_journey_without_pointer`; `to be written:` `apps/tizen/tests/remote_journey.spec.ts::core_journey_without_pointer`.
+**Verification:** `existing:` `apps/android/app/src/testTv/kotlin/de/phomu/tv/RemoteNavigationTest.kt::core_journey_without_touch`; `existing:` `apps/webos/tests/remote_journey.spec.ts` and `apps/tizen/tests/remote_journey.spec.ts` — the journey with the remote alone and the negative test that the pointer alone does not move the shell.
 
 ### PLAT-104 — The desktop shell is fully operable with the keyboard
 
@@ -629,11 +630,11 @@ A requirement may name a subset. The per-track acceptance matrices in §8 cover 
 
 ### PLAT-124 — The input model of every television platform is declared before implementation
 
-**Preset:** Preset · **Track:** T2, T2a, T2b · **Status:** Planned
+**Preset:** Preset · **Track:** T2, T2a, T2b · **Status:** Implemented (TV)
 **Requirement:** Every television platform declares its input model before the shell is built: the keys of the remote, the focus behaviour, the way a text is entered (if one is), the behaviour of the back and home keys and the way the application leaves the foreground. The declaration names the platform generation it applies to.
 **Rationale:** The three remote models differ — the Android-based televisions have a D-pad and a back key, the Magic Remote has a pointer and a wheel, the Samsung remote has a directional pad and a return key. `PLAT-101` asks for the declaration per track; on the television tracks it is the difference between an operable shell and an unusable one.
 **Acceptance:** _(Usability, Documentation)_ A declaration exists per platform in the track documentation; every key of the declaration is implemented in the shell; the declaration names the firmware generation it was checked on.
-**Verification:** `to be written:` `apps/tv/INPUT-MODEL.md`, `apps/webos/INPUT-MODEL.md`, `apps/tizen/INPUT-MODEL.md` (to be written) — one declaration per platform; `acceptance:` the key-by-key walkthrough in the acceptance document of the track.
+**Verification:** `existing:` `apps/webos/INPUT-MODEL.md`, `apps/tizen/INPUT-MODEL.md` — one declaration per platform; `acceptance:` the key-by-key walkthrough in [`../acceptance/T2-TV-ALPHA-ACCEPTANCE.md`](../acceptance/T2-TV-ALPHA-ACCEPTANCE.md).
 
 ---
 
@@ -926,23 +927,23 @@ A requirement may name a subset. The per-track acceptance matrices in §8 cover 
 
 ### REL-119 — Television packages are signed per platform and the signature is verifiable
 
-**Preset:** Preset · **Track:** T2, T2a, T2b · **Status:** Planned
+**Preset:** Preset · **Track:** T2, T2a, T2b · **Status:** Partial
 **Requirement:** Every television package is signed with the key of its platform, and the signature is verified before the package is published. There is **one key per platform** — three keys for the three television tracks; the separation between the test and the release environment happens at the store level (a separate app id and a separate listing), not through a second key. The verification command of the platform is part of the release pipeline and its output is part of the release record. A key that is compromised on one platform does not unlock another platform.
 **Rationale:** An unsigned or wrongly signed package cannot be installed, and a package that is installed without a check cannot be distinguished from a manipulated one. The signature is the only technical difference between the download channel and the store channel.
 **Acceptance:** _(Security/Privacy, Technical)_ The verification command of the platform exits 0 on the published artefact; the key custody and the rotation path are documented; the negative test — an installation of an unsigned or foreign-signed package — fails with a comprehensible message.
-**Verification:** `to be written:` `apps/tv/scripts/verify-signature.sh::apk_signature_verifies`, `apps/webos/scripts/verify-signature.sh::ipk_signature_verifies`, `apps/tizen/scripts/verify-signature.sh::tpk_signature_verifies`; `command:` `apksigner verify --print-certs` for the Android-based platforms.
+**Verification:** `existing:` `apps/webos/scripts/verify-signature.sh` and `apps/tizen/scripts/verify-signature.sh` — both **fail with a comprehensible message** when the tool of the vendor is missing and never report a success they did not measure; `existing:` the signature of the `.apk` was verified with `apksigner verify --print-certs`; `NOT RUN:` the signature of the `.ipk` and of the `.tpk`.
 
 ### REL-120 — Every published package carries a checksum and a version label
 
-**Preset:** Preset · **Track:** T2, T2a, T2b · **Status:** Planned
+**Preset:** Preset · **Track:** T2, T2a, T2b · **Status:** Implemented (TV)
 **Requirement:** Every published package carries a SHA-256 checksum and a version label that names the shell version, the core version and the platform. The checksum of the download entry is the checksum of the published file; the two are compared before the entry is published.
 **Rationale:** The user downloads a file from a public area and installs it on a television. Without a checksum the user cannot tell a complete download from a truncated one, and without a version label the user cannot tell which build is on the television.
 **Acceptance:** _(Documentation, Technical)_ The download entry of every package carries the checksum and the version label; the negative test — a package whose checksum does not match the entry — is refused by the check.
-**Verification:** `to be written:` `scripts/check-download-area.mjs::checksum_of_the_published_file_matches_the_entry`; `command:` `shasum -a 256 <artefact>`.
+**Verification:** `existing:` `scripts/write-download-manifest.mjs` measures every artefact; `scripts/check-download-area.mjs` and its negative self-test `scripts/check-download-area.test.mjs` check the manifest; `command:` `npm run check:download-area`.
 
 ### REL-121 — The installation instructions exist per platform and are proven on a device
 
-**Preset:** Preset · **Track:** T2, T2a, T2b · **Status:** Planned
+**Preset:** Preset · **Track:** T2, T2a, T2b · **Status:** Partial
 **Requirement:** Every television platform has an installation instruction that names the device preparation, the installation steps, the verification of the installation and the removal. The instruction is executed on a real device of the declared platform generation at least once per release and the result is recorded.
 **Rationale:** A package without an installation path is an artefact, not a distribution. The menu paths of the platforms differ between firmware generations, so an instruction that was not executed is a guess.
 **Acceptance:** _(Documentation, Usability)_ The instruction exists for every platform ([`../guides/INSTALL-SMART-TV.md`](../guides/INSTALL-SMART-TV.md)), the executed walkthrough is recorded in the release record, and the instruction names the firmware generation it was checked on.

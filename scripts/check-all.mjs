@@ -101,6 +101,8 @@ const GATES = [
   },
   { name: 'Licence consistency', script: 'check-license.mjs' },
   { name: 'Licence consistency (self-test)', script: 'check-license.test.mjs' },
+  { name: 'Download area', script: 'check-download-area.mjs' },
+  { name: 'Download area (self-test)', script: 'check-download-area.test.mjs' },
   {
     name: 'Cloudflare headers',
     script: 'generate-cloudflare-headers.mjs',

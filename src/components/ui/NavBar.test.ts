@@ -84,6 +84,7 @@ describe('NavBar', () => {
       '/',
       '/lobby',
       '/browse',
+      '/downloads',
     ]);
 
     const lobbyLink = links[1] as HTMLAnchorElement;

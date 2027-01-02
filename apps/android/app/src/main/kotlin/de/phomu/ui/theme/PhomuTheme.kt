@@ -126,6 +126,25 @@ private val phomuTypography = Typography(
 )
 
 /**
+ * The typography of the television.
+ *
+ * WHY a second type scale: a television is read from three metres away and
+ * a telephone from thirty centimetres. The type of the phone is unreadable
+ * at the distance of the sofa, so the ten-foot presentation has its own
+ * scale — the same hierarchy, with every size at least one and a half times
+ * as large (docs/spec/REQUIREMENTS-PLATFORM.md, SHELL-104).
+ */
+private val televisionTypography = Typography(
+    headlineLarge = TextStyle(fontSize = 56.sp, lineHeight = 68.sp),
+    headlineMedium = TextStyle(fontSize = 44.sp, lineHeight = 56.sp),
+    titleLarge = TextStyle(fontSize = 38.sp, lineHeight = 50.sp),
+    titleMedium = TextStyle(fontSize = 30.sp, lineHeight = 42.sp),
+    bodyLarge = TextStyle(fontSize = 28.sp, lineHeight = 40.sp),
+    bodyMedium = TextStyle(fontSize = 25.sp, lineHeight = 36.sp),
+    labelLarge = TextStyle(fontSize = 25.sp, lineHeight = 34.sp),
+)
+
+/**
  * The theme of the shell.
  *
  * WHY the system appearance is not a fifth theme: the requirement PLAT-121
@@ -196,7 +215,7 @@ fun PhomuTheme(
     }
     MaterialTheme(
         colorScheme = scheme,
-        typography = phomuTypography,
+        typography = if (isTelevision) televisionTypography else phomuTypography,
         content = content,
     )
 }

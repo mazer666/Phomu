@@ -8,6 +8,13 @@
   this milestone because the bridge exports no entry point for the intent of
   a card. A permission that nothing uses would be a permission the store
   asks about.
+
+  WHY the activity is not declared here: the launcher intent of the shell
+  differs between the two flavours of the module. The phone starts from the
+  launcher of the phone (category LAUNCHER), the television starts from the
+  row of applications of the television (category LEANBACK_LAUNCHER). The
+  declaration therefore lives in the manifest of the flavour:
+  `src/phone/AndroidManifest.xml` and `src/tv/AndroidManifest.xml`.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
@@ -26,18 +33,6 @@
         android:label="Phomu"
         android:supportsRtl="true"
         android:theme="@style/Theme.Phomu">
-
-        <activity
-            android:name=".MainActivity"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
-            android:exported="true"
-            android:label="Phomu"
-            android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
     </application>
 
 </manifest>

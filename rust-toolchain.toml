@@ -1,0 +1,18 @@
+# The Rust toolchain of the project.
+#
+# WHY the version is pinned: the repository tracks the built WebAssembly
+# module (`public/wasm/phomu_core_bg.wasm`). With a moving toolchain the
+# module changes on every update of "stable", and the artefact of the
+# repository and the artefact of the release are two different files. With a
+# pinned version the module is a function of the source.
+#
+# WHY the target is named here: the WebAssembly target is not part of the
+# default installation of a toolchain, and the build of the module needs it
+# (docs/design/BUILD-CONTRACT.md § 2.4).
+#
+# WHY the profile is minimal: the build needs the compiler and the standard
+# library — nothing else.
+[toolchain]
+channel = "1.101.0"
+targets = ["wasm32-unknown-unknown"]
+profile = "minimal"

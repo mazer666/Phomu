@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The shell runs on a television in this flavour.
+
+  WHY the flag is a resource and not a constant in the code: the shell has
+  one source tree and two products (docs/spec/REQUIREMENTS-PLATFORM.md,
+  SHELL-104). The resource is the switch between the touch presentation and
+  the ten-foot presentation; it is declared per flavour, so that the phone
+  build cannot read a value that does not exist.
+-->
+<resources>
+    <bool name="is_television">true</bool>
+</resources>

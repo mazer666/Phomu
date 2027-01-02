@@ -455,27 +455,47 @@ jobs:
       - name: Install the dependencies
         run: npm ci
       - name: Build the shell and run its unit tests
+        # WHY both flavours are built: the module has two flavours — the
+        # phone and the television — and a flavour that is never built is a
+        # flavour that is never tested (docs/spec/REQUIREMENTS-PLATFORM.md,
+        # SHELL-104). The task names carry the flavour, because a name
+        # without a flavour is ambiguous as soon as a second flavour exists.
         working-directory: apps/android
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.3.13750724
-        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:jacocoTestReport :app:assembleDebug :app:bundleRelease
+        run: >-
+          ./gradlew --no-daemon
+          :app:testPhoneDebugUnitTest
+          :app:testTvDebugUnitTest
+          :app:jacocoTestReport
+          :app:assemblePhoneDebug
+          :app:assembleTvDebug
+          :app:bundlePhoneRelease
+          :app:bundleTvRelease
       - name: Self-test of the 16 KB alignment check
         # WHY the self-test runs before the check itself: the check reads the
         # program headers of a shared library with the awk of the host, and
         # the awk of macOS rejects the regular expression of the reader that
         # the Linux runner never sees. The self-test needs nothing but awk.
         run: ./apps/android/scripts/check-16kb-alignment.sh --self-test
-      - name: Verify 16 KB ELF alignment of debug APK and release AAB
+      - name: Verify 16 KB ELF alignment of the APKs and the AABs
+        # WHY four artefacts: the module has two flavours, and each of them
+        # ships an APK and an AAB. The paths carry the flavour, because the
+        # output directory of a flavour is the one of that flavour.
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.3.13750724
         run: |
-          ./apps/android/scripts/check-16kb-alignment.sh apps/android/app/build/outputs/apk/debug/app-debug.apk
-          ./apps/android/scripts/check-16kb-alignment.sh apps/android/app/build/outputs/bundle/release/app-release.aab
+          ./apps/android/scripts/check-16kb-alignment.sh apps/android/app/build/outputs/apk/phone/debug/app-phone-debug.apk
+          ./apps/android/scripts/check-16kb-alignment.sh apps/android/app/build/outputs/apk/tv/debug/app-tv-debug.apk
+          ./apps/android/scripts/check-16kb-alignment.sh apps/android/app/build/outputs/bundle/phoneRelease/app-phone-release.aab
+          ./apps/android/scripts/check-16kb-alignment.sh apps/android/app/build/outputs/bundle/tvRelease/app-tv-release.aab
       - name: Upload Android coverage report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: android-coverage-report
-          path: apps/android/app/build/reports/jacoco/jacocoTestReport/
+          # WHY the directory and not the report of a single flavour: the
+          # coverage of the two flavours lives in two reports.
+          path: apps/android/app/build/reports/jacoco/
           if-no-files-found: ignore
           retention-days: 7

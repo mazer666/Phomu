@@ -48,6 +48,52 @@ document state, not as a version history.
   project state carries the two new tracks and the download area.
   (`ROADMAP.md`, `project/project.yaml`)
 
+### Added — The television tracks: three shells, three packages, a download area
+
+- **The television tracks exist.** `T2` (Android TV, Google TV, Fire TV) is a
+  new flavour of the Android shell — one source tree, a second application id,
+  the leanback declaration, a generated banner of 320×180 and a ten-foot
+  presentation with a larger type and a visible focus border.
+  (`apps/android/app/src/tv/`, `apps/android/app/src/main/kotlin/de/phomu/ui/theme/TelevisionFocus.kt`)
+- **`T2a` (LG webOS) and `T2b` (Samsung Tizen)** share one ten-foot web shell
+  (`apps/tenfoot/`) that drives the game through the WebAssembly bridge. The
+  packages are an `.ipk` and a `.wgt`; both are built without a network and
+  without an account. (`apps/webos/`, `apps/tizen/`)
+- The shell is shipped in **two bundles**: a module and a classic script. The
+  browser engines of the older televisions do not know an `import` statement,
+  and the package has to run on exactly the oldest televisions the track
+  claims to support. (`apps/tenfoot/build.mjs`)
+- **The download area** exists: the manifest of the published packages, the
+  page `/downloads` in both languages, the gate that checks the manifest
+  (with its negative self-test) and the release workflow that publishes the
+  packages with their checksums and their source.
+  (`public/downloads/releases.json`, `src/app/downloads/`,
+  `scripts/check-download-area.mjs`, `.github/workflows/release-tv.yml`)
+- The **installation instruction** per platform — ADB and the browser of the
+  television, the developer mode of webOS, the Tizen Studio — with the
+  verification of the download, the update, the removal and the error cases.
+  (`docs/guides/INSTALL-SMART-TV.md`)
+- The Java version of the Android build is **17** — the Java 27 of a current
+  machine breaks the build of the Android plugin with a message that names
+  only the version number. (`docs/releases/PUBLISHING.md` § 3.2)
+
+### Fixed — The build of the WebAssembly module finds its compiler
+
+- `scripts/build-wasm.mjs` resolves the cargo that carries the WebAssembly
+  target and puts **its** directory in front of the PATH of the build. A
+  machine with two Rust installations — a package manager build and a rustup
+  build — compiled the module with the `rustc` of the other installation and
+  failed with "can't find crate for `core`". The build now names the cargo it
+  uses, and the error names the two commands that fix the machine.
+- The Rust toolchain is **pinned** (`rust-toolchain.toml`, version 1.101.0
+  with the target `wasm32-unknown-unknown`). The module of the repository is
+  tracked, and with a moving "stable" it changed on every update of the
+  compiler. Two consecutive builds now produce the identical checksum
+  (`5ac09a9db101038f1e9ea05ec25b6ab9081867a20b498ccb63359f73bfec7c17`).
+- The tracked module was rebuilt with the pinned toolchain and therefore
+  differs from the previous one (692 744 bytes instead of 714 339) — the
+  source of the module did not change, the compiler did.
+
 ### Decided — The smart TV programme: all five platforms, one key per platform
 
 - The owner accepted the change request on 2027-01-01: the television

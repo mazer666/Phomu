@@ -11,7 +11,16 @@ export default defineConfig({
     // The tools of the conformance gate carry their own tests: the harness
     // replays the vectors against the web shell, and a harness that measures
     // itself instead of the shell would make the gate blind.
-    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'tools/**/*.test.ts'],
+    // The television packages carry their tests next to the package
+    // (apps/**/tests/*.spec.ts). They join the suite of the repository: a
+    // test that only runs when somebody remembers the package-local
+    // configuration is a test that is not a gate.
+    include: [
+      'src/**/*.test.ts',
+      'src/**/*.test.tsx',
+      'tools/**/*.test.ts',
+      'apps/**/*.spec.ts',
+    ],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html', 'lcov'],

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The shell runs on a telephone and a tablet in this flavour.
+  The value is read by the theme and by the focus border: the ten-foot
+  presentation is only switched on where it belongs.
+-->
+<resources>
+    <bool name="is_television">false</bool>
+</resources>

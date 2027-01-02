@@ -75,6 +75,12 @@ apps/android/*.iml
 apps/android/app/src/main/jniLibs/
 apps/android/bindings/
 
+# Die Fernseher-Pakete: die gebauten Artefakte sind keine Quelle.
+apps/tenfoot/dist/
+apps/webos/build/
+apps/tizen/build/
+apps/*/node_modules/
+
 # Alte Next.js-Builds (Backup-Verzeichnis eines Builds)
 .next.old/
 

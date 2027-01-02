@@ -241,8 +241,16 @@ platform_tracks:
       artifact, the SHA-256 checksum, the version label, the source and the
       installation instruction per platform.'
     requirement: 'SHELL-124, REL-120'
-    status: 'PLANNED'
+    status: 'IMPLEMENTED'
+    published_releases: []
     installation_guide: 'docs/guides/INSTALL-SMART-TV.md'
+    manifest: 'public/downloads/releases.json'
+    page: 'src/app/downloads/page.tsx'
+    gate: 'scripts/check-download-area.mjs'
+    gate_self_test: 'scripts/check-download-area.test.mjs'
+    manifest_writer: 'scripts/write-download-manifest.mjs'
+    release_workflow: '.github/workflows/release-tv.yml'
+    publishing_runbook: 'docs/releases/PUBLISHING.md'
   release_checklist: 'docs/releases/RELEASE-CHECKLIST.md'
   specification:
     srs: 'docs/spec/SRS.md'
@@ -289,31 +297,39 @@ platform_tracks:
     tv-android:
       name: 'Android TV / Google TV / Fire TV'
       order: 2
+      application: 'apps/android (the flavour "tv")'
       frontend: 'Kotlin + Jetpack Compose for TV, same source tree as the
         phone shell'
       distribution: 'Google Play (separate app id) + download area (.apk)'
       package_format: '.apk (download channel), .aab (store channel)'
-      status: 'PLANNED'
+      status: 'IMPLEMENTED'
+      acceptance: 'docs/acceptance/T2-TV-ALPHA-ACCEPTANCE.md'
     tv-webos:
       name: 'LG webOS 6.0 and newer'
       order: 2.5
       frontend: 'webOS application over the WASM bridge'
+      application: 'apps/webos'
+      shell: 'apps/tenfoot'
       distribution: 'download area (.ipk) - no third-party store route for
         consumer televisions'
       package_format: '.ipk - webOS accepts no APK'
-      status: 'PLANNED'
+      status: 'IMPLEMENTED'
       accepted_on: '2027-01-01'
+      acceptance: 'docs/acceptance/T2-TV-ALPHA-ACCEPTANCE.md'
       change_request: 'docs/cr/CR-0006-smart-tv-shells-and-downloadable-packages.md'
       installation_guide: 'docs/guides/INSTALL-SMART-TV.md'
     tv-tizen:
       name: 'Samsung Tizen 5.0 and newer'
       order: 2.6
       frontend: 'Tizen web application over the WASM bridge'
+      application: 'apps/tizen'
+      shell: 'apps/tenfoot'
       distribution: 'download area (.tpk / .wgt) - no third-party store route
         for consumer televisions'
       package_format: 'Tizen web application - Tizen accepts no APK'
-      status: 'PLANNED'
+      status: 'IMPLEMENTED'
       accepted_on: '2027-01-01'
+      acceptance: 'docs/acceptance/T2-TV-ALPHA-ACCEPTANCE.md'
       change_request: 'docs/cr/CR-0006-smart-tv-shells-and-downloadable-packages.md'
       installation_guide: 'docs/guides/INSTALL-SMART-TV.md'
     macos-linux:

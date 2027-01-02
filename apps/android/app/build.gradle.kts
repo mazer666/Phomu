@@ -251,6 +251,33 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // ─── The flavours of the shell ───────────────────────────────────────────
+    //
+    // WHY there is a flavour and not a second project: the requirement
+    // SHELL-104 asks the television to be built "from the same source tree as
+    // the Android phone shell". A flavour is the mechanism of Gradle for that:
+    // one module, one set of sources, two products.
+    //
+    // WHY the dimension is called "platform": the axis of the build is the
+    // platform the shell runs on, not the quality of the build. The build type
+    // (debug, release) stays the other axis.
+    flavorDimensions += "platform"
+    productFlavors {
+        // WHY the phone flavour declares nothing: the phone is the shell that
+        // exists today. Its application id, its resources and its behaviour
+        // stay exactly as they are.
+        create("phone") {
+            dimension = "platform"
+        }
+        // WHY the television has its own application id: the store asks for a
+        // separate listing of a television application, and a separate listing
+        // is a separate id (docs/spec/REQUIREMENTS-PLATFORM.md, REL-110).
+        create("tv") {
+            dimension = "platform"
+            applicationId = "de.phomu.tv"
+        }
+    }
+
     buildTypes {
         debug {
             isMinifyEnabled = false
@@ -538,6 +565,46 @@ val generateConfigProjection by tasks.registering(Exec::class) {
 
 android.sourceSets.getByName("main").kotlin.srcDir(generatedKotlinDirectory)
 
+// ─── The banner of the television ──────────────────────────────────────────
+//
+// WHY the banner is generated: the row of applications of a television shows
+// a banner of 320×180 pixels and not the icon of the phone
+// (docs/spec/REQUIREMENTS-PLATFORM.md, REL-110). The picture is written by a
+// script of the repository, so the artefact of the build is a function of the
+// source and not a binary that nobody can read.
+//
+// WHY the picture lives in the flavour and not in the main: the phone has no
+// banner — the row of the phone launcher shows the icon.
+val tvBannerFile: File = layout.buildDirectory
+    .dir("generated/tv-res/drawable-xhdpi/tv_banner.png").get().asFile
+
+val generateTvBanner by tasks.registering(Exec::class) {
+    group = "build"
+    description = "Generates the banner of the television shell (320x180 PNG)."
+    val generator = rootProject.projectDir.resolve("scripts/generate-tv-banner.mjs")
+    inputs.file(generator)
+    outputs.file(tvBannerFile)
+    commandLine(
+        "node",
+        generator.absolutePath,
+        "--out=" + tvBannerFile.absolutePath,
+    )
+}
+
+android.sourceSets.getByName("tv").res.srcDir(layout.buildDirectory.dir("generated/tv-res"))
+
+// WHY the task hangs on the build of every variant: the resources of the
+// flavour are merged before the application is packaged, and the banner has
+// to exist when they are merged.
+tasks.named("preBuild").configure {
+    dependsOn(generateTvBanner)
+}
+
+tasks.matching { it.name.startsWith("mergeTv") && it.name.endsWith("Resources") }
+    .configureEach {
+        dependsOn(generateTvBanner)
+    }
+
 androidComponents {
     onVariants { variant ->
         variant.sources.res?.addGeneratedSourceDirectory(generateStrings) { task ->
@@ -624,46 +691,79 @@ tasks.withType<Test>().configureEach {
     }
 }
 
-tasks.register<JacocoReport>("jacocoTestReport") {
+// WHY there is one report per flavour: the two flavours of the module compile
+// the classes of the shell under the same names, and a report that reads the
+// classes of both flavours fails with the duplicate classes of the shared
+// base. The report of a flavour therefore reads the classes of that flavour
+// only.
+val jacocoExcludes = listOf(
+    "**/R.class",
+    "**/R${'$'}*.class",
+    "**/BuildConfig.*",
+    "**/Manifest*.*",
+    "**/*Test*.*",
+    "**/org/phomu/bridge/**",
+    "**/de/phomu/config/Generated*.*",
+    "**/ComposableSingletons*.*",
+    "**/*${'$'}Lambda${'$'}*.*",
+    "**/*${'$'}inlined${'$'}*.*",
+)
+
+/**
+ * Registers the coverage report of one variant of the module.
+ *
+ * @param taskName the name of the report task
+ * @param variant the name of the variant, for example `phoneDebug`
+ * @param flavour the name of the flavour, for example `phone`
+ */
+fun registerJacocoReport(taskName: String, variant: String, flavour: String) {
+    tasks.register<JacocoReport>(taskName) {
+        group = "verification"
+        description = "Generates the JaCoCo code coverage report of the $variant variant."
+        dependsOn("test${variant.replaceFirstChar { it.uppercase() }}UnitTest")
+
+        reports {
+            xml.required.set(true)
+            html.required.set(true)
+        }
+
+        val kotlinClasses = fileTree(layout.buildDirectory.dir("tmp/kotlin-classes/$variant")) {
+            exclude(jacocoExcludes)
+        }
+        val javaClasses = fileTree(
+            layout.buildDirectory.dir(
+                "intermediates/javac/$variant/compile${variant.replaceFirstChar { it.uppercase() }}JavaWithJavac/classes",
+            ),
+        ) {
+            exclude(jacocoExcludes)
+        }
+
+        classDirectories.setFrom(files(kotlinClasses, javaClasses))
+        sourceDirectories.setFrom(
+            files(
+                "${project.projectDir}/src/main/kotlin",
+                "${project.projectDir}/src/$flavour/kotlin",
+            ),
+        )
+        executionData.setFrom(
+            fileTree(layout.buildDirectory) {
+                include(
+                    "jacoco/test${variant.replaceFirstChar { it.uppercase() }}UnitTest.exec",
+                    "outputs/unit_test_code_coverage/${variant.replaceFirstChar { it.lowercase() }}UnitTest/test${variant.replaceFirstChar { it.uppercase() }}UnitTest.exec",
+                )
+            },
+        )
+    }
+}
+
+registerJacocoReport("jacocoPhoneTestReport", "phoneDebug", "phone")
+registerJacocoReport("jacocoTvTestReport", "tvDebug", "tv")
+
+// WHY the task is an umbrella: the name of the report of the module is
+// `jacocoTestReport`, and the pipeline calls that name. The reports of the
+// two flavours live in two directories, and the pipeline reads both.
+tasks.register("jacocoTestReport") {
     group = "verification"
-    description = "Generates JaCoCo code coverage reports for debug unit tests."
-    dependsOn("testDebugUnitTest")
-
-    reports {
-        xml.required.set(true)
-        html.required.set(true)
-    }
-
-    val excludes = listOf(
-        "**/R.class",
-        "**/R${'$'}*.class",
-        "**/BuildConfig.*",
-        "**/Manifest*.*",
-        "**/*Test*.*",
-        "**/org/phomu/bridge/**",
-        "**/de/phomu/config/Generated*.*",
-        "**/ComposableSingletons*.*",
-        "**/*${'$'}Lambda${'$'}*.*",
-        "**/*${'$'}inlined${'$'}*.*",
-    )
-
-    val kotlinClasses = fileTree(layout.buildDirectory.dir("tmp/kotlin-classes/debug")) {
-        exclude(excludes)
-    }
-    val javaClasses = fileTree(
-        layout.buildDirectory.dir("intermediates/javac/debug/compileDebugJavaWithJavac/classes"),
-    ) {
-        exclude(excludes)
-    }
-
-    classDirectories.setFrom(files(kotlinClasses, javaClasses))
-    sourceDirectories.setFrom(files("${project.projectDir}/src/main/kotlin"))
-    executionData.setFrom(
-        fileTree(layout.buildDirectory) {
-            include(
-                "jacoco/testDebugUnitTest.exec",
-                "outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec",
-            )
-        },
-    )
+    description = "Generates the JaCoCo code coverage reports of both flavours of the module."
+    dependsOn("jacocoPhoneTestReport", "jacocoTvTestReport")
 }

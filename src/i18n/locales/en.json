@@ -13,6 +13,33 @@
     "footerGuide": "Game guide",
     "footerTerms": "Terms of Service"
   },
+  "downloads": {
+    "title": "TV downloads",
+    "subtitle": "The television packages of Phomu — next to the store channel.",
+    "platform": "Platform",
+    "version": "Version",
+    "size": "Size",
+    "checksum": "Checksum",
+    "checksumLabel": "SHA-256 checksum of the file",
+    "download": "Download the package",
+    "source": "Source code",
+    "signature": "Signature",
+    "installation": "Installation instructions",
+    "minimumVersion": "Minimum version",
+    "release": "Release notes",
+    "noReleaseTitle": "No television release yet",
+    "noReleaseDescription": "No package has been published for the television platforms yet. The packages appear here as soon as a release is published.",
+    "publishedAt": "Published on",
+    "pendingTitle": "In progress",
+    "pendingDescription": "These platforms are still being built:",
+    "pendingPlatform": "Platform",
+    "pendingPlatforms": {
+      "tv-android": "Android TV, Google TV, Fire TV",
+      "tv-webos": "LG webOS",
+      "tv-tizen": "Samsung Tizen"
+    },
+    "loadFailed": "The download overview could not be loaded."
+  },
   "settings": {
     "language": "Language",
     "theme": "Theme",
@@ -1536,6 +1563,7 @@
     "nav": {
       "lobby": "Lobby",
       "browse": "Browse",
+      "downloads": "Downloads",
       "admin": "Admin →"
     }
   },

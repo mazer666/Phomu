@@ -24,3 +24,10 @@ spreadsheet_data.json
 
 # Abhängigkeiten
 package-lock.json
+
+# Erzeugte Artefakte der Fernseher-Pakete — sie werden gebaut, nicht
+# formatiert. Die Quelle liegt in apps/tenfoot/src und apps/*/scripts.
+apps/tenfoot/dist/
+apps/webos/build/
+apps/tizen/build/
+apps/*/node_modules/

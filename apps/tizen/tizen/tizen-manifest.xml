@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The manifest of the Phomu Tizen web application.
+
+  WHAT: the package that the Tizen Studio builds and signs. The package is a
+  web application (`type="web"`), because a consumer television of Samsung
+  accepts web applications and no native application
+  (docs/design/PLATFORM-ARCHITECTURE.md § 7.4, SHELL-122).
+
+  WHY Tizen 5.0: the shell reaches the rules of the base through WebAssembly
+  (`platform/phomu-wasm`). The web engine of the television has to support
+  WebAssembly, and the first generation that does is Tizen 5.0 (2018 models).
+  The minimum version is therefore declared here — a television that is older
+  refuses the installation instead of starting an application that cannot load
+  the base (docs/guides/INSTALL-SMART-TV.md § 7).
+
+  WHY the internet privilege: the game plays previews and links to the media
+  providers. The game itself needs no network: the shell, the base and the
+  catalogue are inside the package (SHELL-116, PERF-107).
+
+  WHY no service and no native code: the package contains one entry page and
+  the files it loads. The rules of the game live in the WebAssembly module,
+  not in the package.
+-->
+<manifest
+  xmlns="http://tizen.org/ns/packages"
+  xmlns:tizen="http://tizen.org/ns/packages"
+  package="de.phomu.tizen"
+  version="1.0.0"
+  type="web"
+  required_version="5.0"
+>
+  <name>Phomu</name>
+  <description>Phomu — the modular music party platform, played with the remote control.</description>
+  <icon>icons/icon.png</icon>
+  <access>full</access>
+  <tizen:privileges name="http://tizen.org/privileges/internet" />
+  <content src="index.html" />
+</manifest>

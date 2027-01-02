@@ -1,0 +1,319 @@
+name: Release — Smart TV
+
+# The publication of the television packages.
+#
+# WHAT this workflow does:
+#   It builds the packages of the three television tracks — the Android-based
+#   televisions (`.apk`), LG webOS (`.ipk`) and Samsung Tizen (`.wgt`) — signs
+#   the package of the Android-based televisions, measures every artefact,
+#   publishes them as a GitHub release and writes the manifest of the download
+#   area.
+#
+# WHY the download area and the store channel are both fed:
+#   The store channel is the reviewed one and stays primary where the
+#   platform has one (`OD-15`); the download area serves the televisions
+#   without a store account and carries the source of the version
+#   (`CORE-002a`). Both point at the same tag.
+#
+# WHY the vendor packages are unsigned here:
+#   The webOS SDK and the Tizen Studio are not installed on the runner of the
+#   project, and their signing tools need a developer account of the vendor.
+#   The workflow therefore publishes the packages of these two platforms
+#   unsigned and names that fact in the release notes — a package that claims
+#   a signature it does not carry would be worse than one that names its
+#   state.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'The version of the television packages, e.g. 0.1.0-alpha.1'
+        required: true
+        type: string
+      prerelease:
+        description: 'Publish as a pre-release (a television release is a pre-release until the track reaches Stable)'
+        required: false
+        default: 'true'
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build and publish the television packages
+    runs-on: self-hosted
+    env:
+      TAG: ${{ inputs.version && format('tv-v{0}', inputs.version) }}
+      REPOSITORY: ${{ github.repository }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: 'wasm32-unknown-unknown'
+
+      - name: Setup the Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: >-
+            platform-tools
+            platforms;android-35
+            build-tools;35.0.0
+            cmake;3.22.1
+            ndk;27.3.13750724
+
+      - name: Write the local configuration
+        run: |
+          mkdir -p apps/android
+          cat > apps/android/local.properties <<EOF
+          sdk.dir=$ANDROID_HOME
+          ndk.dir=$ANDROID_HOME/ndk/27.3.13750724
+          EOF
+
+      - name: Check that the commit was checked
+        # WHY: a release is a promise — "this state was tested". The CI is
+        # the binding technical acceptance, so the release waits for it.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          runs=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=${SHA}" \
+            --jq '.workflow_runs | map({status: .status, conclusion: .conclusion})')
+          status=$(echo "${runs}" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s);console.log(r.length?r[0].status:"none")})')
+          conclusion=$(echo "${runs}" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s);console.log(r.length?(r[0].conclusion||"none"):"none")})')
+          echo "The CI of ${SHA}: status=${status}, conclusion=${conclusion}"
+          if [ "${status}" != "completed" ] || [ "${conclusion}" != "success" ]; then
+            echo "::error::The commit ${SHA} has no green CI run (${status}/${conclusion}) — a release is only made from a checked state."
+            exit 1
+          fi
+
+      - name: Install the dependencies
+        run: npm ci
+
+      - name: Build the bridge and the ten-foot shell
+        run: |
+          set -euo pipefail
+          npm run build:wasm
+          node apps/tenfoot/build.mjs
+
+      - name: Build the packages of the two web platforms
+        run: |
+          set -euo pipefail
+          node apps/webos/scripts/build-ipk.mjs
+          node apps/tizen/scripts/build-wgt.mjs
+
+      - name: Build the package of the Android-based televisions
+        working-directory: apps/android
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.3.13750724
+          VERSION: ${{ inputs.version }}
+          BUILD_CODE: ${{ github.run_number }}
+        run: ./gradlew --no-daemon :app:assembleTvRelease :app:bundleTvRelease -Pphomu.versionName="$VERSION" -Pphomu.versionCode="$BUILD_CODE"
+
+      - name: Sign the package of the Android-based televisions
+        # WHY the key is a secret: the package has to be installable and
+        # updatable — and only a key that lives outside the repository can
+        # sign two versions of the application in a row.
+        env:
+          KEYSTORE: ${{ secrets.PHOMU_RELEASE_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.PHOMU_RELEASE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.PHOMU_RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.PHOMU_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE}" ]; then
+            echo "::error::The secret PHOMU_RELEASE_KEYSTORE is missing — see docs/releases/PUBLISHING.md."
+            exit 1
+          fi
+          printf '%s' "${KEYSTORE}" | base64 --decode > "$RUNNER_TEMP/phomu.keystore"
+          APK=$(find apps/android/app/build/outputs/apk/tv -name '*release*.apk' | head -1)
+          test -n "${APK}" || { echo "::error::No APK of the television track was built."; exit 1; }
+          mkdir -p "$RUNNER_TEMP/tv-packages"
+          cp "${APK}" "$RUNNER_TEMP/tv-packages/phomu-tv-${VERSION}.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
+            --ks "$RUNNER_TEMP/phomu.keystore" \
+            --ks-key-alias "${KEY_ALIAS}" \
+            --ks-pass "pass:${KEYSTORE_PASSWORD}" \
+            --key-pass "pass:${KEY_PASSWORD}" \
+            "$RUNNER_TEMP/tv-packages/phomu-tv-${VERSION}.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$RUNNER_TEMP/tv-packages/phomu-tv-${VERSION}.apk"
+          echo "The signature is valid."
+
+      - name: Collect the packages of the two web platforms
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tv-packages"
+          find apps/webos/build -name '*.ipk' -exec cp {} "$RUNNER_TEMP/tv-packages/" \;
+          find apps/tizen/build -name '*.wgt' -exec cp {} "$RUNNER_TEMP/tv-packages/" \;
+          ls -la "$RUNNER_TEMP/tv-packages"
+
+      - name: Write the checksums
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/tv-packages"
+          shasum -a 256 * > checksums.txt
+          cat checksums.txt
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          set -euo pipefail
+          NOTES=$(mktemp)
+          {
+            echo "# Phomu Smart TV ${VERSION}"
+            echo
+            echo "The packages of the three television tracks. The rules of the game live"
+            echo "in the shared Rust base; these artefacts are the shells that draw them."
+            echo
+            echo "## What this build contains"
+            echo
+            echo "- the ten-foot shell at the commit \`${GITHUB_SHA}\`;"
+            echo "- the shared base at the version of the commit above;"
+            echo "- the checksums of every artefact in \`checksums.txt\`."
+            echo
+            echo "## The signatures"
+            echo
+            echo "The package of the Android-based televisions is signed with the release"
+            echo "key and can be updated in place. The packages of webOS and Tizen are"
+            echo "unsigned: the signing tools of the vendors are not installed on the"
+            echo "runner of the project. They are installed with the developer mode of the"
+            echo "television — see the installation instruction in the repository."
+            echo
+            echo "## How to install"
+            echo
+            echo "The instruction is in \`docs/guides/INSTALL-SMART-TV.md\` of the"
+            echo "repository and is linked from the download page of the project."
+            echo
+            echo "## The source"
+            echo
+            echo "The source of this version is the tag \`${TAG}\` of the repository —"
+            echo "the programme is licensed AGPL-3.0-or-later."
+          } > "${NOTES}"
+          gh release create "${TAG}" \
+            --target "${GITHUB_SHA}" \
+            --title "Phomu Smart TV ${VERSION}" \
+            --notes-file "${NOTES}" \
+            $(if [ "${PRERELEASE}" = "true" ]; then echo --prerelease; fi) \
+            "$RUNNER_TEMP/tv-packages"/*
+          echo "Published: ${TAG}"
+
+      - name: Describe the release
+        # WHY the description is built here and not in the manifest step: the
+        # file names of the artefacts are only known after the build, and the
+        # download URL of an entry has to name the file that is published.
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const dir = process.env.RUNNER_TEMP + "/tv-packages";
+            const version = process.env.VERSION;
+            const tag = "tv-v" + version;
+            const repository = "https://github.com/" + process.env.REPOSITORY;
+            const files = fs.readdirSync(dir).filter((name) => !name.endsWith(".txt"));
+            const platformOf = (name) => {
+              if (name.endsWith(".apk")) return "tv-android";
+              if (name.endsWith(".ipk")) return "tv-webos";
+              if (name.endsWith(".wgt")) return "tv-tizen";
+              return null;
+            };
+            const labelOf = {
+              "tv-android": "Android TV, Google TV, Fire TV",
+              "tv-webos": "LG webOS 6.0 and newer",
+              "tv-tizen": "Samsung Tizen 5.0 and newer",
+            };
+            const installationOf = {
+              "tv-android": "docs/guides/INSTALL-SMART-TV.md#2-android-tv--google-tv--fire-tv-apk",
+              "tv-webos": "docs/guides/INSTALL-SMART-TV.md#3-lg-webos-ipk",
+              "tv-tizen": "docs/guides/INSTALL-SMART-TV.md#4-samsung-tizen-tpk--wgt",
+            };
+            const minimumOf = {
+              "tv-android": "Android TV (leanback) / Fire OS",
+              "tv-webos": "webOS 6.0",
+              "tv-tizen": "Tizen 5.0",
+            };
+            const signatureOf = {
+              "tv-android": "apksigner verify --print-certs (signed with the release key)",
+              "tv-webos": "unsigned — the signing tool of the vendor is not installed on the runner",
+              "tv-tizen": "unsigned — the signing tool of the vendor is not installed on the runner",
+            };
+            const packages = files.map((file) => {
+              const platform = platformOf(file);
+              if (!platform) throw new Error("unknown package: " + file);
+              return {
+                platform,
+                label: labelOf[platform],
+                file,
+                path: path.join(dir, file),
+                format: file.split(".").pop(),
+                versionLabel: file.replace(/^phomu-tv-/, "").replace(/\.[a-z]+$/, ""),
+                downloadUrl: repository + "/releases/download/" + tag + "/" + file,
+                sourceUrl: repository + "/archive/refs/tags/" + tag + ".tar.gz",
+                signature: signatureOf[platform],
+                installation: installationOf[platform],
+                minimumVersion: minimumOf[platform],
+              };
+            });
+            const pending = ["tv-android", "tv-webos", "tv-tizen"].filter(
+              (platform) => !packages.some((entry) => entry.platform === platform),
+            );
+            fs.writeFileSync(
+              process.env.RUNNER_TEMP + "/release-description.json",
+              JSON.stringify(
+                {
+                  version,
+                  tag,
+                  publishedAt: new Date().toISOString().slice(0, 10),
+                  pending,
+                  packages,
+                },
+                null,
+                2,
+              ),
+            );
+            console.log("The release describes " + packages.length + " package(s).");
+          '
+
+      - name: Write the manifest of the download area
+        run: |
+          set -euo pipefail
+          node scripts/write-download-manifest.mjs \
+            --release="$RUNNER_TEMP/release-description.json" \
+            --out=public/downloads/releases.json
+
+      - name: Check the manifest
+        run: npm run check:download-area
+
+      - name: Commit the manifest of the download area
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/downloads/releases.json
+          git commit -m "chore(download): the manifest of the television release ${TAG}"
+          git push origin HEAD:main

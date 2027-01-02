@@ -2,7 +2,7 @@
  * NavBar
  *
  * Compact navigation bar:
- * - Main bar: logo | lobby | browse | [⚙️]
+ * - Main bar: logo | lobby | browse | downloads | [⚙️]
  * - Settings panel (open/closed): language, theme, admin link
  */
 'use client';
@@ -23,6 +23,7 @@ import { Icon } from '@/components/art/Icon';
 const NAV_LINKS = [
   { href: '/lobby', labelKey: 'ui.nav.lobby' },
   { href: '/browse', labelKey: 'ui.nav.browse' },
+  { href: '/downloads', labelKey: 'ui.nav.downloads' },
 ] as const;
 
 export function NavBar() {

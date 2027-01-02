@@ -148,7 +148,7 @@ jobs:
           VERSION: ${{ inputs.version }}
           # The build number grows with every build of the track.
           BUILD_CODE: ${{ github.run_number }}
-        run: ./gradlew --no-daemon :app:assembleRelease -Pphomu.versionName="$VERSION" -Pphomu.versionCode="$BUILD_CODE"
+        run: ./gradlew --no-daemon :app:assemblePhoneRelease -Pphomu.versionName="$VERSION" -Pphomu.versionCode="$BUILD_CODE"
 
       - name: Sign the artefact
         # WHY the key is a secret: the artefact of a beta has to be
@@ -166,7 +166,7 @@ jobs:
             exit 1
           fi
           printf '%s' "${KEYSTORE}" | base64 --decode > "$RUNNER_TEMP/phomu.keystore"
-          APK=apps/android/app/build/outputs/apk/release/app-release-unsigned.apk
+          APK=apps/android/app/build/outputs/apk/phone/release/app-phone-release-unsigned.apk
           test -f "${APK}" || { echo "::error::${APK} was not built."; exit 1; }
           cp "${APK}" "$RUNNER_TEMP/phomu-beta.apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \

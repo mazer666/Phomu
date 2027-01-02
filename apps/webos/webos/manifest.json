@@ -1,0 +1,11 @@
+{
+  "id": "de.phomu.webos",
+  "version": "0.1.0",
+  "type": "web",
+  "vendorName": "Phomu",
+  "icon": "icons/icon.png",
+  "largeIcon": "icons/largeIcon.png",
+  "minWebOSVersion": "6.0.0",
+  "bgColor": "#000000",
+  "handlesRelaunch": true
+}

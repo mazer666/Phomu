@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import de.phomu.ui.theme.televisionFocusBorder
 
 /**
  * The minimum size of a control of the shell.
@@ -54,10 +55,12 @@ fun PhomuIconButton(
     IconButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.defaultMinSize(
-            minWidth = MINIMUM_TOUCH_TARGET,
-            minHeight = MINIMUM_TOUCH_TARGET,
-        ),
+        modifier = modifier
+            .defaultMinSize(
+                minWidth = MINIMUM_TOUCH_TARGET,
+                minHeight = MINIMUM_TOUCH_TARGET,
+            )
+            .televisionFocusBorder(),
     ) {
         Icon(
             imageVector = icon,
@@ -88,7 +91,8 @@ fun PhomuPrimaryButton(
         enabled = enabled,
         modifier = modifier
             .defaultMinSize(minHeight = MINIMUM_TOUCH_TARGET)
-            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
+            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
+            .televisionFocusBorder(),
     ) {
         Text(text)
     }
@@ -116,7 +120,8 @@ fun PhomuSecondaryButton(
         enabled = enabled,
         modifier = modifier
             .defaultMinSize(minHeight = MINIMUM_TOUCH_TARGET)
-            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
+            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
+            .televisionFocusBorder(),
     ) {
         Text(text)
     }

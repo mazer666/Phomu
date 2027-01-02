@@ -49,6 +49,8 @@
     "check:gate-evidence:test": "node scripts/generate-gate-evidence.mjs --self-test",
     "check:license": "node scripts/check-license.mjs",
     "check:license:test": "node scripts/check-license.test.mjs",
+    "check:download-area": "node scripts/check-download-area.mjs",
+    "check:download-area:test": "node scripts/check-download-area.test.mjs",
     "measure:bundle": "node scripts/measure-bundle.mjs",
     "measure:bundle:test": "node scripts/measure-bundle.test.mjs",
     "check:crate-boundaries": "node scripts/check-crate-boundaries.mjs",

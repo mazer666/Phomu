@@ -68,7 +68,7 @@ function moduleUrl(): string {
  * at start-up, not in the middle of a round
  * (docs/design/BUILD-CONTRACT.md § 3.2).
  */
-const ABI_BRACKET = { min: '1.0.0', max: '1.99.0' };
+export const ABI_BRACKET = { min: '1.0.0', max: '1.99.0' };
 
 /**
  * Compares two versions of the surface.

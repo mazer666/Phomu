@@ -64,6 +64,8 @@ compares them (`REL-115`).
 # 1. The TV flavour of the Android shell — same source tree as the phone shell
 ./gradlew :app:bundleTvRelease          # → .aab for the store
 ./gradlew :app:assembleTvRelease        # → .apk for the download channel
+#    the flavour-specific names are the price of the second application id:
+#    :app:assemblePhoneRelease and :app:assembleTvRelease are two artefacts
 
 # 2. The signature of the artifact
 apksigner verify --print-certs app/build/outputs/apk/tv/release/app-tv-release.apk
@@ -82,8 +84,9 @@ Requirements of the artifact, checked by the pipeline:
 ### 3.2 `T2a` — LG webOS
 
 ```bash
-# 1. The package of the webOS shell
-cd apps/webos && npm run build:ipk      # → apps/webos/build/phomu-webos.ipk
+# 1. The shared ten-foot shell and the package of the webOS shell
+node apps/tenfoot/build.mjs                     # → apps/tenfoot/dist/
+cd apps/webos && node scripts/build-ipk.mjs      # → apps/webos/build/phomu-webos.ipk
 
 # 2. The installation and the signature check on the device
 ares-install --device <device> apps/webos/build/phomu-webos.ipk
@@ -97,7 +100,10 @@ webOS generation and is documented per generation in
 
 ```bash
 # 1. The package of the Tizen shell
-cd apps/tizen && npm run build:tpk      # → apps/tizen/build/phomu-tizen.tpk (contains the .wgt web application)
+cd apps/tizen && node scripts/build-wgt.mjs   # → apps/tizen/build/phomu-tizen.wgt
+cd apps/tizen && node scripts/build-tpk.mjs   # → apps/tizen/build/phomu-tizen.tpk
+#    the .tpk needs the signing tool of the vendor; without it the script
+#    stops with a named message and writes no file
 
 # 2. The installation and the signature check on the device
 #    (Tizen Studio, "Run on device"; the television is in developer mode)

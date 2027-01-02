@@ -1,0 +1,8 @@
+{
+  "$comment": "The manifest of the download area of Phomu — the second distribution channel of the native tracks (SHELL-124, REL-120). The gate scripts/check-download-area.mjs checks it: every published package carries its checksum, its version label, its source and its installation instruction, and the format matches the platform. The release workflow .github/workflows/release-tv.yml writes this file when a television release is published.",
+  "version": null,
+  "publishedAt": null,
+  "tag": null,
+  "pending": ["tv-android", "tv-webos", "tv-tizen"],
+  "packages": []
+}

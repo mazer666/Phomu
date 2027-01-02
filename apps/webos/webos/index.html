@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Phomu</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #000000;
+        color: #ffffff;
+        font-family: system-ui, sans-serif;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="tenfoot"></div>
+    <!--
+      The shell is loaded as a classic script and not as a module: the
+      browser engines of the televisions are older than the module syntax,
+      and a package that only ships a module bundle fails on exactly the
+      oldest televisions the track claims to support (ADR-0011, § 4).
+    -->
+    <script src="tenfoot.classic.js"></script>
+    <script>
+      // WHAT: the entry point of the webOS application. It loads the shell,
+      // the translation and the catalogue out of the package, mounts the
+      // shell into the page and wires the keys of the Magic Remote to it.
+      //
+      // WHY THE LANGUAGE FOLLOWS THE TELEVISION: the package carries both
+      // translations, and the television decides which one it speaks. The
+      // shell carries no text of its own (`AGENTS.md` rule 11).
+      //
+      // WHY THE URLs ARE RELATIVE: the application is served out of the
+      // package — there is no server and no network.
+      //
+      // WHY THE KEYS ARE WIRED HERE AND NOT IN THE SHELL: the shell speaks
+      // the key codes of the DOM and knows nothing of the platform. The
+      // package maps the events of the platform onto them
+      // (`apps/webos/INPUT-MODEL.md`).
+      (function () {
+        var shellApi = window.PhomuTenFoot;
+        var language = navigator.language.toLowerCase().indexOf('de') === 0
+          ? 'de'
+          : 'en';
+
+        function fail(error) {
+          // WHY NO TEXT OF THE INTERFACE HERE: the failure text comes from
+          // the translation of the repository.
+          var fallback = { 'errors.generic': String(error && error.message) };
+          var container = document.getElementById('tenfoot');
+          if (container) {
+            container.textContent = fallback['errors.generic'];
+          }
+        }
+
+        Promise.all([
+          fetch('./strings.' + language + '.json').then(function (response) {
+            return response.json();
+          }),
+          fetch('./catalogue.json.gz').then(function (response) {
+            return response.arrayBuffer();
+          }),
+        ])
+          .then(function (loaded) {
+            var strings = loaded[0];
+            var catalogue = loaded[1];
+            document.title = strings['common.appName'] || 'Phomu';
+
+            var shell = shellApi.mountTenFoot({
+              container: document.getElementById('tenfoot'),
+              catalogueBytes: new Uint8Array(catalogue),
+              language: language,
+              strings: strings,
+              wasmUrl: './phomu_core_bg.wasm',
+            });
+
+            // The keys of the Magic Remote: the arrows move the focus, the
+            // confirmation key activates and the back key closes the round.
+            window.addEventListener('keydown', function (event) {
+              shell.press(event.keyCode);
+              event.preventDefault();
+            });
+
+            // WHY THE HISTORY: the back button of the Magic Remote is
+            // delivered by the browser of webOS as a navigation of the
+            // history and not as a key. The package therefore holds a state
+            // of the history and turns the navigation back into the back key
+            // of the shell.
+            history.pushState({ phomu: true }, '');
+            window.addEventListener('popstate', function () {
+              shell.press(shellApi.KEY_BACK);
+              history.pushState({ phomu: true }, '');
+            });
+
+            return shell.start();
+          })
+          .catch(fail);
+      })();
+    </script>
+  </body>
+</html>

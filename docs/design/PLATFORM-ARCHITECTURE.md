@@ -778,12 +778,18 @@ system, and the base knows nothing about either.**
    The download area carries the source of the corresponding version, which is
    the AGPL obligation of `CORE-002a` on the native tracks.
 
-**What does not exist yet.** No television shell exists: `ls apps` returns
-`android` only. The two new tracks are **accepted** — the owner decided on
-2027-01-01 that all five platforms are in scope, and
-[`../adr/ADR-0011-smart-tv-tracks-and-package-formats.md`](../adr/ADR-0011-smart-tv-tracks-and-package-formats.md)
-extends the binding track order accordingly. The shells themselves are still
-to be built.
+**What exists today.** The three shells exist and are covered by tests:
+
+| Track | Where                                                    | The package |
+| ----- | -------------------------------------------------------- | ----------- |
+| `T2`  | `apps/android` — the flavour `tv` of the telephone shell | `.apk`      |
+| `T2a` | `apps/webos` — the shared shell `apps/tenfoot`           | `.ipk`      |
+| `T2b` | `apps/tizen` — the shared shell `apps/tenfoot`           | `.wgt`      |
+
+**What does not exist yet.** No television has run them: there is no
+television in the environment of the project, so the walkthrough on a device
+and the signatures of the two web packages are **NOT RUN** — the evidence is
+in [`../acceptance/T2-TV-ALPHA-ACCEPTANCE.md`](../acceptance/T2-TV-ALPHA-ACCEPTANCE.md).
 
 ---
 

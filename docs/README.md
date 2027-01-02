@@ -63,6 +63,7 @@ Phomu/
 │   ├── spec/                      Specification of the platform extension
 │   ├── releases/                  Release rules, plan, checklist, record
 │   │   ├── RELEASE-SMART-TV.md    Build, signing and publication of the TV packages
+│   │   ├── PUBLISHING.md          Where every app is published and what the owner has to provide
 │   ├── licensing/                 Licence decisions, distribution strategy
 │   ├── qa/                        Independent QA assessment (read-only), with evidence
 │   ├── remediation/               Execution record of the QA backlog
@@ -109,6 +110,7 @@ Phomu/
 | `spec/`                                                       | Specification of the multi-platform extension — SRS, platform requirements, traceability                                                                 | Architect, QA, developers                        |
 | `releases/`                                                   | Release rules: release plan, release checklist, the record of a release                                                                                  | Release, QA, owner                               |
 | `releases/RELEASE-SMART-TV.md`](releases/RELEASE-SMART-TV.md) | The runbook of the television tracks: the packages per platform, the signing profile, the download area                                                  | Release, QA, owner                               |
+| `releases/PUBLISHING.md`](releases/PUBLISHING.md)             | The publication of every app: the channels, the accounts and secrets the owner has to provide, the commands, the rollback                                | owner, Release                                   |
 | `qa/`                                                         | Independent QA assessment: scorecard, findings across eight dimensions, a prioritised remediation backlog and the raw command output behind every number | owner, QA, everyone who works on a finding       |
 | `remediation/`                                                | The execution record of the QA backlog: what is done, what is in flight, what the owner has to decide                                                    | owner, everyone who works on a finding           |
 | `deployment/`                                                 | The runbook of the web deployment: Cloudflare Pages, the account steps, the check of the delivery                                                        | owner, everyone who deploys                      |
