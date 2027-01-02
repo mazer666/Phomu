@@ -72,9 +72,5 @@
       ]
     }
   ],
-  "pending": [
-    "desktop-macos",
-    "desktop-linux",
-    "desktop-windows"
-  ]
+  "pending": ["desktop-macos", "desktop-linux", "desktop-windows"]
 }

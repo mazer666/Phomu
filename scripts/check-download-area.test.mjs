@@ -288,7 +288,9 @@ function runGate(manifest) {
   assert(
     'A package that points at another release turns the gate red',
     result.status === 1 &&
-      result.output.includes('does not point at the release "tv-v0.1.0-alpha.1"'),
+      result.output.includes(
+        'does not point at the release "tv-v0.1.0-alpha.1"'
+      ),
     `exit code ${result.status}`
   );
 }

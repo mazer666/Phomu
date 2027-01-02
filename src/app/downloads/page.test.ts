@@ -121,8 +121,12 @@ describe('DownloadsPage', () => {
     expect(container.textContent).toContain('a'.repeat(64));
 
     const targets = links().map((link) => link.href);
-    expect(targets).toContain(PUBLISHED_MANIFEST.releases[0].packages[0].downloadUrl);
-    expect(targets).toContain(PUBLISHED_MANIFEST.releases[0].packages[0].sourceUrl);
+    expect(targets).toContain(
+      PUBLISHED_MANIFEST.releases[0].packages[0].downloadUrl
+    );
+    expect(targets).toContain(
+      PUBLISHED_MANIFEST.releases[0].packages[0].sourceUrl
+    );
     expect(targets).toContain(
       'https://github.com/mazer666/Phomu/blob/main/docs/guides/INSTALL-SMART-TV.md#2-android-tv--google-tv--fire-tv-apk'
     );
